@@ -15,7 +15,9 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/stefanpejcic/gavran/internal/auth"
 	"github.com/stefanpejcic/gavran/internal/config"
+	"github.com/stefanpejcic/gavran/internal/dbx"
 	"github.com/stefanpejcic/gavran/internal/httpapi"
 	"github.com/stefanpejcic/gavran/internal/tlsx"
 	"github.com/stefanpejcic/gavran/internal/ui"
@@ -49,9 +51,41 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	}
 	slog.SetDefault(slog.New(slog.NewJSONHandler(logOut, &slog.HandlerOptions{Level: level})))
 
+	codec, err := auth.NewCodec(cfg.SecretKey)
+	if err != nil {
+		return err
+	}
+	roots, err := tlsx.RootCAs(cfg.TLSCA)
+	if err != nil {
+		return err
+	}
+	connector := &dbx.Connector{
+		TLS:          cfg.DBTLS,
+		RootCAs:      roots,
+		Guard:        cfg.DBMode == config.ModeAny,
+		AllowPrivate: cfg.DBAllowPrivate,
+	}
+	pool := dbx.NewPool(10 * time.Minute)
+	go pool.Run()
+	defer pool.Close()
+
+	handler := httpapi.New(httpapi.Options{
+		Version:    version,
+		Static:     ui.FS(),
+		HTTPS:      cfg.HTTPS(),
+		Codec:      codec,
+		Opener:     connector,
+		Pool:       pool,
+		Mode:       cfg.DBMode,
+		Servers:    cfg.DBHosts,
+		SSOEnabled: cfg.SSOEnabled(),
+		SessionTTL: cfg.SessionTTL,
+		TrustProxy: cfg.TrustProxy,
+	})
+
 	srv := &http.Server{
 		Addr:              cfg.Listen,
-		Handler:           httpapi.New(httpapi.Options{Version: version, Static: ui.FS(), HTTPS: cfg.HTTPS()}),
+		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       2 * time.Minute,
 		ErrorLog:          slog.NewLogLogger(slog.Default().Handler(), slog.LevelWarn),

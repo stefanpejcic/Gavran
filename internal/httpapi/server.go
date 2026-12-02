@@ -9,8 +9,14 @@ import (
 	"io/fs"
 	"mime"
 	"net/http"
+	"net/netip"
 	"path"
 	"strings"
+	"time"
+
+	"github.com/stefanpejcic/gavran/internal/auth"
+	"github.com/stefanpejcic/gavran/internal/config"
+	"github.com/stefanpejcic/gavran/internal/dbx"
 )
 
 // Options configures the HTTP handler.
@@ -18,6 +24,15 @@ type Options struct {
 	Version string
 	Static  fs.FS
 	HTTPS   bool
+
+	Codec      *auth.Codec
+	Opener     Opener
+	Pool       *dbx.Pool
+	Mode       config.Mode
+	Servers    []config.Server
+	SSOEnabled bool
+	SessionTTL time.Duration
+	TrustProxy []netip.Prefix
 }
 
 const appCSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; " +
@@ -30,6 +45,13 @@ func New(o Options) http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok", "version": o.Version})
 	})
+	if o.Codec != nil {
+		a := newAuthAPI(o)
+		mux.HandleFunc("GET /api/config", a.config)
+		mux.HandleFunc("POST /api/login", a.login)
+		mux.HandleFunc("GET /api/session", a.withSession(a.session))
+		mux.HandleFunc("POST /api/logout", a.withSession(a.logout))
+	}
 	mux.Handle("/", fallback(spa(o.Static)))
 	return securityHeaders(o.HTTPS, http.NewCrossOriginProtection().Handler(mux))
 }

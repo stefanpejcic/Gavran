@@ -92,11 +92,10 @@ func ServerConfig(r *Reloader) *tls.Config {
 	}
 }
 
-// ClientConfig returns the config for connecting to a database server, trusting caPath in addition to system roots.
-func ClientConfig(serverName, caPath string) (*tls.Config, error) {
-	cfg := &tls.Config{MinVersion: tls.VersionTLS12, ServerName: serverName}
+// RootCAs returns the system roots plus caPath, or nil for system roots only.
+func RootCAs(caPath string) (*x509.CertPool, error) {
 	if caPath == "" {
-		return cfg, nil
+		return nil, nil
 	}
 	pem, err := os.ReadFile(caPath)
 	if err != nil {
@@ -109,6 +108,5 @@ func ClientConfig(serverName, caPath string) (*tls.Config, error) {
 	if !pool.AppendCertsFromPEM(pem) {
 		return nil, errors.New("GAVRAN_TLS_CA: no certificates found in " + caPath)
 	}
-	cfg.RootCAs = pool
-	return cfg, nil
+	return pool, nil
 }

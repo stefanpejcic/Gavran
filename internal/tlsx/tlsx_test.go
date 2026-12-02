@@ -182,34 +182,31 @@ func TestServerConfig(t *testing.T) {
 	}
 }
 
-func TestClientConfig(t *testing.T) {
+func TestRootCAs(t *testing.T) {
 	dir := t.TempDir()
 	caPath, _ := writePair(t, dir, "ca.test")
 
-	cfg, err := ClientConfig("db.test", "")
+	pool, err := RootCAs("")
+	if err != nil || pool != nil {
+		t.Errorf("no CA: pool %v err %v", pool, err)
+	}
+
+	pool, err = RootCAs(caPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.RootCAs != nil || cfg.ServerName != "db.test" || cfg.InsecureSkipVerify {
-		t.Errorf("unexpected default client config: %+v", cfg)
+	if pool == nil {
+		t.Error("pool not set")
 	}
 
-	cfg, err = ClientConfig("db.test", caPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if cfg.RootCAs == nil {
-		t.Error("RootCAs not set")
-	}
-
-	if _, err := ClientConfig("db.test", filepath.Join(dir, "missing.pem")); err == nil {
+	if _, err := RootCAs(filepath.Join(dir, "missing.pem")); err == nil {
 		t.Error("expected error for missing CA")
 	}
 	bad := filepath.Join(dir, "bad.pem")
 	if err := os.WriteFile(bad, []byte("not pem"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := ClientConfig("db.test", bad); err == nil {
+	if _, err := RootCAs(bad); err == nil {
 		t.Error("expected error for CA without certificates")
 	}
 }

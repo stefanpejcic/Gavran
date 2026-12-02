@@ -113,6 +113,13 @@ jobs:
         run: ./e2e/seed.sh
       - name: healthz
         run: curl -fsS localhost:8080/healthz
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: integration tests
+        env:
+          GAVRAN_IT_SERVERS: 127.0.0.1:13306,127.0.0.1:13307,127.0.0.1:13308,127.0.0.1:13309
+        run: go test -run Integration -v ./...
       - name: logs on failure
         if: failure()
         run: docker compose -f e2e/docker-compose.yml logs
