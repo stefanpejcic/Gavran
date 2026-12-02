@@ -32,7 +32,7 @@ The name is Serbian for *raven*. Gavran is a sister project of [Golub](https://g
 - [ ] One fixed server (default), a list of named servers, or any server the user types (private addresses blocked unless allowed)
 - [ ] Single sign-on with temporary MySQL users scoped to the databases in the token
 - [ ] TLS to the database server, with a custom CA
-- [ ] Optional HTTPS with certificate reload, `/healthz`
+- [x] Optional HTTPS with certificate reload, `/healthz`
 
 **Navigation**
 - [ ] Database list with sizes; create and drop databases
