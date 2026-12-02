@@ -102,3 +102,17 @@ jobs:
           docker logs gavran
           exit 1
 
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: start stack
+        run: docker compose -f e2e/docker-compose.yml up -d --build --wait
+      - name: seed
+        run: ./e2e/seed.sh
+      - name: healthz
+        run: curl -fsS localhost:8080/healthz
+      - name: logs on failure
+        if: failure()
+        run: docker compose -f e2e/docker-compose.yml logs
