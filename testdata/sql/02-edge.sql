@@ -105,7 +105,7 @@ CREATE TABLE blobs (
   id INT PRIMARY KEY,
   small_bin BINARY(4),
   var_bin VARBINARY(16),
-  data BLOB,
+  data MEDIUMBLOB,
   uuid_bin BINARY(16)
 );
 INSERT INTO blobs VALUES

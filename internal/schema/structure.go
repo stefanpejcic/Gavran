@@ -5,6 +5,7 @@ package schema
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"strings"
 )
 
@@ -181,4 +182,41 @@ func RowKey(cols []Column, idx []Index) []string {
 		}
 	}
 	return nil
+}
+
+// Trigger is a trigger on a table.
+type Trigger struct {
+	Name      string `json:"name"`
+	Timing    string `json:"timing"`
+	Event     string `json:"event"`
+	Statement string `json:"statement"`
+}
+
+// Triggers lists a table's triggers.
+func Triggers(ctx context.Context, db *sql.DB, database, table string) ([]Trigger, error) {
+	rows, err := db.QueryContext(ctx, `SELECT TRIGGER_NAME, ACTION_TIMING, EVENT_MANIPULATION, ACTION_STATEMENT
+		FROM information_schema.TRIGGERS WHERE EVENT_OBJECT_SCHEMA = ? AND EVENT_OBJECT_TABLE = ? ORDER BY ACTION_ORDER, TRIGGER_NAME`, database, table)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Trigger{}
+	for rows.Next() {
+		var t Trigger
+		if err := rows.Scan(&t.Name, &t.Timing, &t.Event, &t.Statement); err != nil {
+			return nil, err
+		}
+		out = append(out, t)
+	}
+	return out, rows.Err()
+}
+
+// IsView reports whether the named table is a view.
+func IsView(ctx context.Context, db *sql.DB, database, table string) (bool, error) {
+	var typ string
+	err := db.QueryRowContext(ctx, "SELECT TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?", database, table).Scan(&typ)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	return typ == "VIEW", err
 }

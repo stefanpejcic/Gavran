@@ -73,6 +73,25 @@ func (c *client) do(method, path, body string, out any) int {
 	return rec.Code
 }
 
+// raw runs SQL as the logged-in user straight through the pool, for test setup only.
+func (c *client) raw(q string) (int64, error) {
+	c.t.Helper()
+	var body struct {
+		Results []struct{ Error *struct{ Message string } }
+	}
+	b, _ := json.Marshal(map[string]string{"sql": q})
+	code := c.do("POST", "/api/query", string(b), &body)
+	if code != 200 {
+		return 0, fmt.Errorf("query %d", code)
+	}
+	for _, r := range body.Results {
+		if r.Error != nil {
+			return 0, fmt.Errorf("%s", r.Error.Message)
+		}
+	}
+	return 0, nil
+}
+
 func TestIntegrationNavigation(t *testing.T) {
 	h, names := itServer(t)
 	for _, name := range names {

@@ -34,7 +34,10 @@ type Options struct {
 	SSO        *auth.SSOVerifier
 	TempUsers  TempUserStore
 	SessionTTL time.Duration
-	TrustProxy []netip.Prefix
+	// QueryTimeout caps every statement run for a user; MaxRows caps a page
+	QueryTimeout time.Duration
+	MaxRows      int
+	TrustProxy   []netip.Prefix
 }
 
 const appCSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; " +

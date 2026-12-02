@@ -167,3 +167,20 @@ func literal(v any) string {
 	}
 	return dialect.QuoteString(fmt.Sprint(v))
 }
+
+// BuildValue reads one full cell found by the row key, for downloads.
+func BuildValue(t Table, key []any, column string) (Query, error) {
+	c, ok := t.column(column)
+	if !ok {
+		return Query{}, bad("unknown column %q", column)
+	}
+	where, args, err := t.keyWhere(key)
+	if err != nil {
+		return Query{}, err
+	}
+	expr := dialect.QuoteIdent(c.Name)
+	if c.Kind == "spatial" {
+		expr = "ST_AsText(" + expr + ")"
+	}
+	return Query{SQL: "SELECT " + expr + " FROM " + t.from() + " WHERE " + where + " LIMIT 1", Args: args}, nil
+}

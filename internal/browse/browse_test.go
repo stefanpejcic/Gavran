@@ -170,3 +170,13 @@ func TestDisplayKeepsQuotedQuestionMarks(t *testing.T) {
 		t.Errorf("%s", d)
 	}
 }
+
+func TestBuildValue(t *testing.T) {
+	q, err := BuildValue(testTable, []any{"3"}, "photo")
+	if err != nil || q.SQL != "SELECT `photo` FROM `shop`.`or``ders` WHERE `id` = ? LIMIT 1" {
+		t.Errorf("%s %v", q.SQL, err)
+	}
+	if _, err := BuildValue(testTable, []any{"3"}, "nope"); !errors.Is(err, ErrBadRequest) {
+		t.Error("unknown column accepted")
+	}
+}

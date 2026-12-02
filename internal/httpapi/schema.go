@@ -25,12 +25,14 @@ import (
 type conn struct {
 	db  *sql.DB
 	srv dialect.Server
+	key string
 }
 
 type dataAPI struct {
 	*authAPI
 	// servers caches the detected version per pool key; it is cheap to lose
 	servers sync.Map
+	running running
 }
 
 // target maps a stored session back to where it connects.
@@ -82,7 +84,7 @@ func (d *dataAPI) withDB(next func(http.ResponseWriter, *http.Request, conn)) ht
 			}
 			d.servers.Store(key, srv)
 		}
-		next(w, r, conn{db: db, srv: srv})
+		next(w, r, conn{db: db, srv: srv, key: key})
 	})
 }
 
@@ -184,4 +186,7 @@ func (d *dataAPI) routes(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE /api/databases/{db}", d.withDB(d.dropDatabase))
 	mux.HandleFunc("GET /api/databases/{db}/tables", d.withDB(d.tables))
 	mux.HandleFunc("GET /api/collations", d.withDB(d.collations))
+	d.rowRoutes(mux)
+	mux.HandleFunc("POST /api/query", d.withDB(d.runQuery))
+	mux.HandleFunc("POST /api/query/cancel", d.withDB(d.cancelQuery))
 }
