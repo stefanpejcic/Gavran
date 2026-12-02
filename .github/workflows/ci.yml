@@ -139,3 +139,20 @@ jobs:
       - name: logs on failure
         if: failure()
         run: docker compose -f e2e/docker-compose.yml logs
+
+  perf:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: start MySQL 8.4
+        run: docker compose -f e2e/docker-compose.yml up -d --wait mysql84
+      - name: seed
+        run: SERVERS=mysql84 ./e2e/seed.sh
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      # first page of a 10M-row table under 300 ms; a 1 GB export at flat memory
+      - name: perf budgets
+        env:
+          GAVRAN_PERF_SERVER: 127.0.0.1:13307
+        run: go test -run Perf -v -timeout 30m ./internal/httpapi
