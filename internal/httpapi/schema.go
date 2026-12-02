@@ -1,0 +1,187 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package httpapi
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"log/slog"
+	"net"
+	"net/http"
+	"strconv"
+	"sync"
+
+	"github.com/go-sql-driver/mysql"
+
+	"github.com/stefanpejcic/gavran/internal/auth"
+	"github.com/stefanpejcic/gavran/internal/config"
+	"github.com/stefanpejcic/gavran/internal/dbx"
+	"github.com/stefanpejcic/gavran/internal/dialect"
+	"github.com/stefanpejcic/gavran/internal/schema"
+)
+
+// conn is what a data handler gets: the user's pool and what server it talks to.
+type conn struct {
+	db  *sql.DB
+	srv dialect.Server
+}
+
+type dataAPI struct {
+	*authAPI
+	// servers caches the detected version per pool key; it is cheap to lose
+	servers sync.Map
+}
+
+// target maps a stored session back to where it connects.
+func (a *authAPI) target(s auth.Session) (dbx.Target, bool) {
+	if a.o.Mode == config.ModeAny {
+		host, port, err := net.SplitHostPort(s.Server)
+		if err != nil {
+			return dbx.Target{}, false
+		}
+		p, err := strconv.Atoi(port)
+		return dbx.Target{Host: host, Port: p}, err == nil
+	}
+	for _, srv := range a.o.Servers {
+		if srv.Name == s.Server {
+			return dbx.Target{Host: srv.Host, Port: srv.Port}, true
+		}
+	}
+	return dbx.Target{}, false
+}
+
+// withDB adds the user's database connection to withSession; a restart or idle close just reconnects here.
+func (d *dataAPI) withDB(next func(http.ResponseWriter, *http.Request, conn)) http.HandlerFunc {
+	return d.withSession(func(w http.ResponseWriter, r *http.Request, s auth.Session) {
+		t, ok := d.target(s)
+		if !ok {
+			// the admin removed the server this session pointed at
+			writeError(w, http.StatusUnauthorized, "auth.required")
+			return
+		}
+		key := dbx.Key(s.Server, s.User, s.Password)
+		db, err := d.o.Pool.Get(r.Context(), key, func(ctx context.Context) (*sql.DB, error) {
+			return d.o.Opener.Open(ctx, t, s.User, s.Password)
+		})
+		if err != nil {
+			if errors.Is(err, dbx.ErrInvalidCredentials) {
+				writeError(w, http.StatusUnauthorized, "auth.required")
+				return
+			}
+			writeDBError(w, err)
+			return
+		}
+		var srv dialect.Server
+		if v, ok := d.servers.Load(key); ok {
+			srv = v.(dialect.Server)
+		} else {
+			if srv, err = schema.DetectServer(r.Context(), db); err != nil {
+				writeQueryError(w, err)
+				return
+			}
+			d.servers.Store(key, srv)
+		}
+		next(w, r, conn{db: db, srv: srv})
+	})
+}
+
+// writeQueryError reports a failed user action: MySQL's own error is the user's to read, anything else is ours.
+func writeQueryError(w http.ResponseWriter, err error) {
+	var me *mysql.MySQLError
+	switch {
+	case errors.As(err, &me):
+		writeJSON(w, http.StatusUnprocessableEntity, map[string]any{"error": "db.error", "number": me.Number, "message": me.Message})
+	case errors.Is(err, context.Canceled):
+		writeError(w, 499, "request.canceled")
+	default:
+		slog.Warn("query failed", "err", err)
+		writeError(w, http.StatusBadGateway, "db.unreachable")
+	}
+}
+
+func (d *dataAPI) server(w http.ResponseWriter, r *http.Request, c conn) {
+	var user string
+	if err := c.db.QueryRowContext(r.Context(), "SELECT CURRENT_USER()").Scan(&user); err != nil {
+		writeQueryError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"server": c.srv, "name": c.srv.Name(), "account": user})
+}
+
+func (d *dataAPI) databases(w http.ResponseWriter, r *http.Request, c conn) {
+	list, err := schema.Databases(r.Context(), c.db, c.srv)
+	if err != nil {
+		writeQueryError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, list)
+}
+
+type createDatabaseRequest struct {
+	Name      string `json:"name"`
+	Collation string `json:"collation"`
+}
+
+func (d *dataAPI) createDatabase(w http.ResponseWriter, r *http.Request, c conn) {
+	var req createDatabaseRequest
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	q, err := schema.CreateDatabaseSQL(req.Name, req.Collation)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "schema.invalid_name")
+		return
+	}
+	d.exec(w, r, c, q, http.StatusCreated)
+}
+
+func (d *dataAPI) dropDatabase(w http.ResponseWriter, r *http.Request, c conn) {
+	q, err := schema.DropDatabaseSQL(r.PathValue("db"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "schema.invalid_name")
+		return
+	}
+	d.exec(w, r, c, q, http.StatusOK)
+}
+
+// exec runs one generated statement and answers with the SQL, so the UI can show what ran.
+func (d *dataAPI) exec(w http.ResponseWriter, r *http.Request, c conn, q string, code int) {
+	if _, err := c.db.ExecContext(r.Context(), q); err != nil {
+		writeQueryError(w, err)
+		return
+	}
+	writeJSON(w, code, map[string]string{"sql": q})
+}
+
+func (d *dataAPI) tables(w http.ResponseWriter, r *http.Request, c conn) {
+	list, err := schema.Tables(r.Context(), c.db, c.srv, r.PathValue("db"))
+	if err != nil {
+		writeQueryError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, list)
+}
+
+func (d *dataAPI) collations(w http.ResponseWriter, r *http.Request, c conn) {
+	list, err := schema.Collations(r.Context(), c.db)
+	if err != nil {
+		writeQueryError(w, err)
+		return
+	}
+	def, err := schema.ServerCollation(r.Context(), c.db)
+	if err != nil {
+		writeQueryError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"default": def, "collations": list})
+}
+
+func (d *dataAPI) routes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/server", d.withDB(d.server))
+	mux.HandleFunc("GET /api/databases", d.withDB(d.databases))
+	mux.HandleFunc("POST /api/databases", d.withDB(d.createDatabase))
+	mux.HandleFunc("DELETE /api/databases/{db}", d.withDB(d.dropDatabase))
+	mux.HandleFunc("GET /api/databases/{db}/tables", d.withDB(d.tables))
+	mux.HandleFunc("GET /api/collations", d.withDB(d.collations))
+}
