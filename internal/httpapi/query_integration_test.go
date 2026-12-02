@@ -5,6 +5,7 @@ package httpapi
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 )
@@ -105,6 +106,41 @@ func TestIntegrationQuery(t *testing.T) {
 				}
 			case <-time.After(10 * time.Second):
 				t.Fatal("query not cancelled")
+			}
+		})
+	}
+}
+
+func TestIntegrationQueryTimeout(t *testing.T) {
+	h, names := itServerWith(t, func(o *Options) { o.QueryTimeout = 2 * time.Second })
+	for _, name := range names {
+		t.Run(name, func(t *testing.T) {
+			cookie, s := login(t, h, fmt.Sprintf(`{"server":%q,"user":"alice","password":%q}`, name, itPassword()))
+			c := &client{t: t, h: h, cookie: cookie, csrf: s.CSRF}
+			for _, q := range []string{
+				// a SELECT is stopped by the server's own statement limit
+				"SELECT COUNT(*) FROM information_schema.COLUMNS a, information_schema.COLUMNS b, information_schema.COLUMNS c",
+				// anything else by the deadline and KILL QUERY
+				"DO SLEEP(10)",
+			} {
+				start := time.Now()
+				var res queryResult
+				b, _ := json.Marshal(map[string]string{"sql": q})
+				c.do("POST", "/api/query", string(b), &res)
+				took := time.Since(start)
+				if took > 6*time.Second {
+					t.Errorf("%s ran %s past a 2s limit", q, took)
+				}
+				// an interrupted SLEEP may return 1 instead of failing, so only the SELECT must report an error
+				if len(res.Results) != 1 || (strings.HasPrefix(q, "SELECT") && res.Results[0].Error == nil) {
+					t.Errorf("%s: no error after %s: %+v", q, took, res)
+				}
+			}
+			// the session's pool still works afterwards
+			var res queryResult
+			c.do("POST", "/api/query", `{"sql":"SELECT 1"}`, &res)
+			if len(res.Results) != 1 || res.Results[0].Error != nil {
+				t.Errorf("after timeout %+v", res)
 			}
 		})
 	}

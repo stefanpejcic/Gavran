@@ -22,6 +22,12 @@ import (
 // itServer serves the real API in list mode over every server in GAVRAN_IT_SERVERS; without it the tests skip.
 func itServer(t *testing.T) (http.Handler, []string) {
 	t.Helper()
+	return itServerWith(t, func(*Options) {})
+}
+
+// itServerWith is itServer with options changed, such as a short query timeout.
+func itServerWith(t *testing.T, change func(*Options)) (http.Handler, []string) {
+	t.Helper()
 	v := os.Getenv("GAVRAN_IT_SERVERS")
 	if v == "" {
 		t.Skip("GAVRAN_IT_SERVERS not set")
@@ -36,10 +42,12 @@ func itServer(t *testing.T) (http.Handler, []string) {
 	}
 	pool := dbx.NewPool(time.Minute)
 	t.Cleanup(pool.Close)
-	return New(Options{
+	o := Options{
 		Static: testFS, Codec: testCodec(t), Opener: &dbx.Connector{TLS: config.TLSNone}, Pool: pool,
 		Mode: config.ModeList, Servers: servers, SessionTTL: time.Hour,
-	}), names
+	}
+	change(&o)
+	return New(o), names
 }
 
 func itPassword() string {
