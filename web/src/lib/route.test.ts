@@ -9,6 +9,14 @@ describe('routes', () => {
       expect(parseRoute(routePath(r))).toEqual(r);
     }
   });
+  it('carries filters and the SQL editor', () => {
+    const r = { db: 'shop', table: 'orders', filters: [{ column: 'customer_id', op: 'eq', value: '1' }] };
+    const [path, search] = routePath(r).split('?');
+    expect(parseRoute(path, '?' + search)).toEqual(r);
+    expect(parseRoute('/sql', '?db=shop')).toEqual({ sql: true, db: 'shop' });
+    expect(routePath({ sql: true, db: 'a b' })).toBe('/sql?db=a%20b');
+    expect(parseRoute('/db/shop/table/t', '?f=nope')).toEqual({ db: 'shop', table: 't' });
+  });
   it('ignores unknown or broken paths', () => {
     expect(parseRoute('/')).toEqual({});
     expect(parseRoute('/settings')).toEqual({});

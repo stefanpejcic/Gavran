@@ -40,12 +40,12 @@ The name is Serbian for *raven*. Gavran is a sister project of [Golub](https://g
 - [x] Quick filter for databases and tables
 
 **Browse and edit data**
-- [ ] Server-side paging, sorting and per-column filters
-- [ ] Insert, edit inline, duplicate and delete rows
+- [x] Server-side paging, sorting and per-column filters
+- [x] Insert, edit inline, duplicate and delete rows
 - [ ] Select many rows to delete or export
-- [ ] Foreign key values link to the referenced row
-- [ ] Correct handling of NULL, BLOB, BIT, JSON, ENUM/SET and large numbers
-- [ ] Download BLOB values
+- [x] Foreign key values link to the referenced row
+- [x] Correct handling of NULL, BLOB, BIT, JSON, ENUM/SET and large numbers
+- [x] Download BLOB values
 
 **SQL editor**
 - [ ] Syntax highlighting and autocomplete for databases, tables and columns
@@ -55,7 +55,7 @@ The name is Serbian for *raven*. Gavran is a sister project of [Golub](https://g
 - [ ] Cancel a running query; query time limit
 
 **Structure**
-- [ ] Columns, indexes, foreign keys and triggers at a glance
+- [x] Columns, indexes, foreign keys and triggers at a glance
 - [ ] Create, rename, copy, truncate and drop tables
 - [ ] Add, change, drop and reorder columns
 - [ ] Add and drop indexes and foreign keys
@@ -69,10 +69,10 @@ The name is Serbian for *raven*. Gavran is a sister project of [Golub](https://g
 - [ ] Import progress, and the exact statement where an import failed
 
 **Interface**
-- [ ] Light and dark themes
-- [ ] English and Serbian
+- [x] Light and dark themes
+- [x] English and Serbian
 - [ ] Keyboard shortcuts
-- [ ] Mobile layout
+- [x] Mobile layout
 
 ### 0.2: database objects and operations
 

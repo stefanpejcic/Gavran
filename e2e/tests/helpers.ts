@@ -35,3 +35,15 @@ export function ssoLink(databases: string[], lang = '', theme = ''): string {
   const sig = createHmac('sha256', SSO_SECRET).update(payload).digest();
   return `${SSO_URL}/sso?token=${b64url(payload)}.${b64url(sig)}`;
 }
+
+// runSQL runs statements as the logged-in user through the API, for test setup.
+export async function runSQL(page: Page, sql: string) {
+  const s = await (await page.request.get('/api/session')).json();
+  const res = await page.request.post('/api/query', {
+    headers: { 'X-CSRF-Token': s.csrf },
+    data: { sql, confirmed: true },
+  });
+  expect(res.status()).toBe(200);
+  const body = await res.json();
+  for (const r of body.results) if (r.error) throw new Error(r.error.message);
+}

@@ -1,13 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import type { Filter } from './cells';
+
 export interface Route {
   db?: string;
   table?: string;
+  // filters opened from a foreign key link travel in ?f=
+  filters?: Filter[];
+  // the SQL editor lives at /sql
+  sql?: boolean;
 }
 
 // Paths are /db/<name> and /db/<name>/table/<name>; names are percent-encoded so any character works.
-export function parseRoute(path: string): Route {
+export function parseRoute(path: string, search = ''): Route {
   const parts = path.split('/').filter(Boolean);
+  if (parts[0] === 'sql') {
+    const db = new URLSearchParams(search).get('db');
+    return db ? { sql: true, db } : { sql: true };
+  }
   const dec = (s: string) => {
     try {
       return decodeURIComponent(s);
@@ -20,13 +30,33 @@ export function parseRoute(path: string): Route {
   if (db === undefined) return {};
   if (parts[2] === 'table' && parts.length >= 4) {
     const table = dec(parts[3]);
-    if (table !== undefined) return { db, table };
+    if (table !== undefined) {
+      const filters = parseFilters(new URLSearchParams(search).get('f'));
+      return filters ? { db, table, filters } : { db, table };
+    }
   }
   return { db };
 }
 
+function parseFilters(v: string | null): Filter[] | undefined {
+  if (!v) return undefined;
+  try {
+    const list = JSON.parse(v);
+    if (!Array.isArray(list)) return undefined;
+    const ok = list.filter(
+      (f) => f && typeof f.column === 'string' && typeof f.op === 'string' && typeof f.value === 'string',
+    );
+    return ok.length ? ok.map((f) => ({ column: f.column, op: f.op, value: f.value })) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function routePath(r: Route): string {
+  if (r.sql) return r.db ? `/sql?db=${encodeURIComponent(r.db)}` : '/sql';
   if (!r.db) return '/';
   const db = `/db/${encodeURIComponent(r.db)}`;
-  return r.table === undefined ? db : `${db}/table/${encodeURIComponent(r.table)}`;
+  if (r.table === undefined) return db;
+  const path = `${db}/table/${encodeURIComponent(r.table)}`;
+  return r.filters?.length ? `${path}?f=${encodeURIComponent(JSON.stringify(r.filters))}` : path;
 }

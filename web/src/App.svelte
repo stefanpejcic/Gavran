@@ -7,6 +7,7 @@
   import Sidebar from './Sidebar.svelte';
   import ServerView from './ServerView.svelte';
   import DatabaseView from './DatabaseView.svelte';
+  import TableView from './TableView.svelte';
   import Dialog from './Dialog.svelte';
   import NoticeBar from './NoticeBar.svelte';
   import { i18n } from './lib/locale.svelte';
@@ -99,10 +100,9 @@
           <DatabaseView db={route.db} />
         {/key}
       {:else}
-        <section data-testid="table-view">
-          <h1 class="table-title">{route.table}</h1>
-          <p class="muted">{t('table.browse_soon')}</p>
-        </section>
+        {#key `${route.db}\u0000${route.table}\u0000${JSON.stringify(route.filters ?? [])}`}
+          <TableView db={route.db} table={route.table} initialFilters={route.filters} />
+        {/key}
       {/if}
     </main>
   </div>
@@ -180,11 +180,6 @@
     font-size: 0.8rem;
     background: var(--color-hover);
     border-radius: var(--radius);
-  }
-  .table-title {
-    margin-block: 0 var(--space-2);
-    font-size: 1.3rem;
-    word-break: break-all;
   }
   @media (max-width: 48rem) {
     .shell {

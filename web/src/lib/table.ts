@@ -1,0 +1,96 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import type { Cell, Filter } from './cells';
+
+export interface Column {
+  name: string;
+  type: string;
+  dataType: string;
+  nullable: boolean;
+  default: string | null;
+  key: string;
+  extra: string;
+  generated: boolean;
+  autoIncrement: boolean;
+  collation: string;
+  comment: string;
+  kind: string;
+}
+
+export interface Index {
+  name: string;
+  unique: boolean;
+  primary: boolean;
+  type: string;
+  columns: string[];
+}
+
+export interface ForeignKey {
+  name: string;
+  columns: string[];
+  refSchema: string;
+  refTable: string;
+  refColumns: string[];
+}
+
+export interface Trigger {
+  name: string;
+  timing: string;
+  event: string;
+  statement: string;
+}
+
+export interface Structure {
+  columns: Column[];
+  indexes: Index[];
+  foreignKeys: ForeignKey[];
+  triggers: Trigger[];
+  key: string[] | null;
+  view: boolean;
+}
+
+export interface Page {
+  rows: Cell[][];
+  keys: Cell[][];
+  total: number;
+  exact: boolean;
+  sql: string;
+  ms: number;
+}
+
+export interface Change {
+  sql: string;
+  affected: number;
+  insertId?: number;
+}
+
+export interface PageRequest {
+  offset: number;
+  limit: number;
+  sort: { column: string; desc: boolean } | null;
+  filters: Filter[];
+}
+
+export function tablePath(db: string, table: string): string {
+  return `/api/databases/${encodeURIComponent(db)}/tables/${encodeURIComponent(table)}`;
+}
+
+// enumValues reads the options out of enum('a','b''c') or set(...).
+export function enumValues(type: string): string[] {
+  const m = /^(?:enum|set)\((.*)\)$/is.exec(type.trim());
+  if (!m) return [];
+  const out: string[] = [];
+  const re = /'((?:[^']|'')*)'/g;
+  let x: RegExpExecArray | null;
+  while ((x = re.exec(m[1])) !== null) out.push(x[1].replaceAll("''", "'"));
+  return out;
+}
+
+// singleColumnFK maps a column to the table it references, for value links.
+export function fkTargets(s: Structure, db: string): Map<string, { db: string; table: string; column: string }> {
+  const out = new Map<string, { db: string; table: string; column: string }>();
+  for (const fk of s.foreignKeys) {
+    if (fk.columns.length === 1) out.set(fk.columns[0], { db: fk.refSchema || db, table: fk.refTable, column: fk.refColumns[0] });
+  }
+  return out;
+}

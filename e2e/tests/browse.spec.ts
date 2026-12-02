@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import { expect, test } from '@playwright/test';
+import { failOnDialog, login, runSQL } from './helpers';
+
+test('page, sort and filter rows', async ({ page }) => {
+  await login(page);
+  await page.goto('/db/shop/table/customers');
+  const grid = page.getByTestId('rows-grid');
+  await expect(grid.locator('tbody tr')).toHaveCount(5);
+  await expect(page.getByTestId('rows-range')).toHaveText('1–5 of 5');
+
+  await page.getByTestId('sort-name').click();
+  const first = grid.locator('tbody tr').first().locator('td[data-col="name"]');
+  const asc = await first.textContent();
+  await page.getByTestId('sort-name').click();
+  await expect(first).not.toHaveText(asc ?? '');
+
+  await page.getByTestId('rows-filter-toggle').click();
+  await page.getByTestId('filter-id').fill('<=2');
+  await page.getByTestId('filter-id').press('Enter');
+  await expect(grid.locator('tbody tr')).toHaveCount(2);
+  await expect(page.getByTestId('rows-range')).toHaveText('1–2 of 2');
+  await page.getByText('Show query').click();
+  await expect(page.getByTestId('rows-sql')).toContainText("WHERE `id` <= '2'");
+});
+
+test('foreign key values link to the referenced row', async ({ page }) => {
+  await login(page);
+  await page.goto('/db/shop/table/orders');
+  await page.getByTestId('rows-grid').locator('td[data-col="customer_id"] a').first().click();
+  await expect(page).toHaveURL(/\/db\/shop\/table\/customers\?f=/);
+  await expect(page.getByTestId('rows-grid').locator('tbody tr')).toHaveCount(1);
+  await expect(page.getByTestId('filter-id')).toHaveValue(/^=\d+$/);
+});
+
+test('odd values render safely', async ({ page }) => {
+  failOnDialog(page);
+  await login(page);
+  await page.goto('/db/edge_cases/table/xss');
+  const grid = page.getByTestId('rows-grid');
+  await expect(grid).toContainText('<script>alert(1)</script>');
+  await expect(grid).toContainText('<img src=x onerror=alert(1)>');
+  await page.goto('/db/edge_cases/table/blobs');
+  await expect(grid).toContainText('0x00FF10AB');
+  await expect(grid.getByRole('link', { name: '70,000 bytes' })).toBeVisible();
+  await page.goto('/db/edge_cases/table/numbers');
+  await expect(grid).toContainText('18446744073709551615');
+  await expect(grid.locator('.null').first()).toHaveText('NULL');
+});
+
+test('tables without a key are read-only', async ({ page }) => {
+  await login(page);
+  await page.goto('/db/edge_cases/table/no_primary_key');
+  await expect(page.getByTestId('readonly-notice')).toBeVisible();
+  await expect(page.getByTestId('row-insert')).toHaveCount(0);
+});
+
+test('structure tab lists columns, indexes, keys and triggers', async ({ page }) => {
+  await login(page);
+  await page.goto('/db/shop/table/orders');
+  await page.getByTestId('tab-structure').click();
+  await expect(page.getByTestId('structure-column')).toHaveCount(5);
+  await expect(page.getByTestId('structure-fk')).toContainText('customers');
+  await expect(page.getByTestId('structure-trigger')).toHaveCount(1);
+});
+
+test('insert, edit inline, duplicate and delete rows', async ({ page }) => {
+  const db = `alice_browse_${Date.now()}`;
+  await login(page);
+  await runSQL(page, `CREATE DATABASE ${db}; CREATE TABLE ${db}.notes (id INT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(50) NOT NULL, body TEXT NULL)`);
+  try {
+    await page.goto(`/db/${db}/table/notes`);
+    const grid = page.getByTestId('rows-grid');
+
+    await page.getByTestId('row-insert').click();
+    await page.getByTestId('field-title').fill('first note');
+    await page.getByTestId('row-form-save').click();
+    await expect(page.getByTestId('notice')).toContainText('1 row affected');
+    await expect(page.getByTestId('notice')).toContainText('INSERT INTO');
+    await expect(grid.locator('tbody tr')).toHaveCount(1);
+    await expect(grid.locator('td[data-col="body"]')).toHaveText('NULL');
+
+    await grid.locator('td[data-col="title"]').dblclick();
+    await page.getByTestId('cell-editor').fill("it's edited");
+    await page.getByTestId('cell-editor').press('Enter');
+    await expect(grid.locator('td[data-col="title"]')).toHaveText("it's edited");
+    await expect(page.getByTestId('notice')).toContainText('UPDATE');
+
+    await page.getByTestId('row-duplicate').click();
+    await page.getByTestId('row-form-save').click();
+    await expect(grid.locator('tbody tr')).toHaveCount(2);
+
+    await page.getByTestId('row-edit').first().click();
+    await page.getByTestId('null-body').uncheck();
+    await page.getByTestId('field-body').fill('line one\nline two');
+    await page.getByTestId('row-form-save').click();
+    await expect(grid.locator('tbody tr').first().locator('td[data-col="body"]')).toContainText('line one');
+
+    await grid.locator('tbody input[type="checkbox"]').first().check();
+    await grid.locator('tbody input[type="checkbox"]').nth(1).check();
+    await page.getByTestId('rows-delete-selected').click();
+    await expect(page.getByTestId('dialog')).toContainText('DELETE FROM');
+    await page.getByTestId('dialog-confirm').click();
+    await expect(page.getByText('No rows.')).toBeVisible();
+  } finally {
+    await runSQL(page, `DROP DATABASE ${db}`);
+  }
+});
