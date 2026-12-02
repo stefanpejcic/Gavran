@@ -128,7 +128,7 @@ func (d *dataAPI) queryRows(w http.ResponseWriter, r *http.Request, c conn, t br
 	for rows.Next() {
 		cells, key, err := page.Scan(t, rows)
 		if err != nil {
-			rows.Close()
+			_ = rows.Close()
 			writeQueryError(w, err)
 			return
 		}
@@ -137,7 +137,7 @@ func (d *dataAPI) queryRows(w http.ResponseWriter, r *http.Request, c conn, t br
 			resp.Keys = append(resp.Keys, key)
 		}
 	}
-	rows.Close()
+	_ = rows.Close()
 	if err := rows.Err(); err != nil {
 		writeQueryError(w, err)
 		return

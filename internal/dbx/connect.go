@@ -112,9 +112,9 @@ func classify(err error) error {
 	case errors.Is(err, ErrBlockedAddress):
 		return err
 	case errors.Is(err, mysql.ErrNoTLS), errors.As(err, &cert), errors.As(err, &unknownCA), errors.As(err, &hostname):
-		return fmt.Errorf("%w: %v", ErrTLS, err)
+		return fmt.Errorf("%w: %w", ErrTLS, err)
 	case errors.As(err, &netErr), errors.Is(err, context.DeadlineExceeded), errors.Is(err, mysql.ErrInvalidConn):
-		return fmt.Errorf("%w: %v", ErrUnreachable, err)
+		return fmt.Errorf("%w: %w", ErrUnreachable, err)
 	}
-	return fmt.Errorf("%w: %v", ErrUnreachable, err)
+	return fmt.Errorf("%w: %w", ErrUnreachable, err)
 }

@@ -29,13 +29,13 @@ var tempNameRe = regexp.MustCompile(`^gv_([0-9a-z]{1,13})_[0-9a-z]{12}$`)
 
 // randomString draws uniformly from alphabet, skipping bytes that would bias the modulo.
 func randomString(n int, alphabet string) string {
-	limit := byte(256 - 256%len(alphabet))
+	limit := 256 - 256%len(alphabet)
 	out := make([]byte, 0, n)
 	buf := make([]byte, 2*n)
 	for len(out) < n {
 		_, _ = rand.Read(buf)
 		for _, c := range buf {
-			if c < limit && len(out) < n {
+			if int(c) < limit && len(out) < n {
 				out = append(out, alphabet[int(c)%len(alphabet)])
 			}
 		}
@@ -102,6 +102,7 @@ func CreateTempUser(ctx context.Context, admin *sql.DB, dbs []string, grants str
 	host := safeHost(seen)
 	user, password = TempUserName(exp), tempPassword()
 
+	//nolint:gosec // the name, host and password are generated here and quoted
 	create := "CREATE USER " + account(user, host) + " IDENTIFIED BY " + dialect.QuoteString(password) +
 		" WITH MAX_USER_CONNECTIONS " + strconv.Itoa(tempMaxConnections)
 	if _, err := conn.ExecContext(ctx, create); err != nil {
@@ -129,12 +130,12 @@ func DropTempUser(ctx context.Context, admin *sql.DB, user string) error {
 	for rows.Next() {
 		var h string
 		if err := rows.Scan(&h); err != nil {
-			rows.Close()
+			_ = rows.Close()
 			return err
 		}
 		hosts = append(hosts, h)
 	}
-	rows.Close()
+	_ = rows.Close()
 	if err := rows.Err(); err != nil {
 		return err
 	}
@@ -157,14 +158,14 @@ func SweepTempUsers(ctx context.Context, admin *sql.DB, now time.Time) (int, err
 	for rows.Next() {
 		var u string
 		if err := rows.Scan(&u); err != nil {
-			rows.Close()
+			_ = rows.Close()
 			return 0, err
 		}
 		if exp, ok := ParseTempUser(u); ok && !now.Before(exp) && !slices.Contains(expired, u) {
 			expired = append(expired, u)
 		}
 	}
-	rows.Close()
+	_ = rows.Close()
 	if err := rows.Err(); err != nil {
 		return 0, err
 	}

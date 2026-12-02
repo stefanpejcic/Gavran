@@ -172,7 +172,7 @@ func validHost(h string) bool {
 			return false
 		}
 		for _, c := range label {
-			if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '-' || c == '_') {
+			if !isHostChar(c) {
 				return false
 			}
 		}
@@ -324,4 +324,8 @@ func writeDBError(w http.ResponseWriter, err error) {
 		slog.Warn("database unreachable", "err", err)
 		writeError(w, http.StatusBadGateway, "db.unreachable")
 	}
+}
+
+func isHostChar(c rune) bool {
+	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '-' || c == '_'
 }
