@@ -238,5 +238,8 @@
   "structure.move_up": "Move up",
   "structure.move_down": "Move down",
   "errors.ddl.invalid": "The definition is not valid.",
-  "errors.ddl.view": "Views cannot be copied or truncated."
+  "errors.ddl.view": "Views cannot be copied or truncated.",
+  "structure.create_table": "Create table",
+  "structure.created": "Table {name} created",
+  "structure.server_default": "Server default"
 }

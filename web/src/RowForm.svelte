@@ -56,8 +56,8 @@
         return {
           column: c,
           value: fromRow && !skipOnCopy ? (original ?? '') : '',
-          isNull: fromRow && !skipOnCopy ? cell === null : false,
-          useDefault: mode === 'insert' ? c.autoIncrement || c.default !== null || c.nullable : skipOnCopy,
+          isNull: fromRow && !skipOnCopy ? cell === null : mode === 'insert' && c.nullable && c.default === null && !c.autoIncrement,
+          useDefault: mode === 'insert' ? c.autoIncrement || c.default !== null : skipOnCopy,
           original,
           partial: partial && !skipOnCopy,
         };
@@ -177,14 +177,15 @@
                 {/each}
               </div>
             {:else if multiline(f.column)}
-              <textarea id="f-{f.column.name}" class="input" rows="3" bind:value={f.value} disabled={f.isNull || f.useDefault} data-testid="field-{f.column.name}"></textarea>
+              <textarea id="f-{f.column.name}" class="input" rows="3" bind:value={f.value} disabled={f.useDefault} oninput={() => (f.isNull = false)} placeholder={f.isNull ? t('cell.null') : ''} data-testid="field-{f.column.name}"></textarea>
             {:else}
               <input
                 id="f-{f.column.name}"
                 class="input"
                 bind:value={f.value}
-                disabled={f.isNull || f.useDefault}
-                placeholder={f.column.kind === 'binary' ? t('rows.hex_placeholder') : f.column.kind === 'spatial' ? 'POINT(0 0)' : ''}
+                disabled={f.useDefault}
+                oninput={() => (f.isNull = false)}
+                placeholder={f.isNull ? t('cell.null') : f.column.kind === 'binary' ? t('rows.hex_placeholder') : f.column.kind === 'spatial' ? 'POINT(0 0)' : ''}
                 data-testid="field-{f.column.name}"
               />
             {/if}
@@ -192,7 +193,7 @@
               {#if f.column.nullable}
                 <label><input type="checkbox" bind:checked={f.isNull} disabled={f.useDefault} data-testid="null-{f.column.name}" /> {t('cell.null')}</label>
               {/if}
-              {#if mode !== 'edit' && (f.column.autoIncrement || f.column.default !== null || f.column.nullable)}
+              {#if mode !== 'edit' && (f.column.autoIncrement || f.column.default !== null)}
                 <label title={f.column.default !== null ? f.column.default : ''}>
                   <input type="checkbox" bind:checked={f.useDefault} data-testid="default-{f.column.name}" />
                   {f.column.autoIncrement ? t('rows.auto') : t('rows.default')}

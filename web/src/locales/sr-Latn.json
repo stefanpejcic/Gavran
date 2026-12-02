@@ -246,5 +246,8 @@
   "structure.move_up": "Pomeri gore",
   "structure.move_down": "Pomeri dole",
   "errors.ddl.invalid": "Definicija nije ispravna.",
-  "errors.ddl.view": "Pogledi se ne mogu kopirati ni prazniti."
+  "errors.ddl.view": "Pogledi se ne mogu kopirati ni prazniti.",
+  "structure.create_table": "Napravi tabelu",
+  "structure.created": "Tabela {name} je napravljena",
+  "structure.server_default": "Podrazumevano za server"
 }

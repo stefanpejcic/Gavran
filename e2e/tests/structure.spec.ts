@@ -116,3 +116,28 @@ test('copy, rename, truncate and drop a table', async ({ page }) => {
     await runSQL(page, `DROP DATABASE ${db}`);
   }
 });
+
+test('create a table with columns and a primary key', async ({ page }) => {
+  const db = `alice_create_${Date.now()}`;
+  await login(page);
+  await runSQL(page, `CREATE DATABASE ${db}`);
+  try {
+    await page.goto(`/db/${db}`);
+    await page.getByTestId('table-create').click();
+    await page.getByTestId('create-table-name').fill('notes');
+    await page.getByTestId('create-table-add-column').click();
+    await page.getByTestId('column-name').fill('body');
+    await page.getByTestId('column-type').fill('text');
+    await page.getByTestId('column-form-submit').click();
+    await expect(page.getByTestId('create-table-column')).toHaveCount(2);
+    await page.getByTestId('create-table-submit').click();
+    await confirm(page, 'PRIMARY KEY (`id`)');
+    await expect(page).toHaveURL(new RegExp(`/db/${db}/table/notes$`));
+    await page.getByTestId('row-insert').click();
+    await page.getByTestId('field-body').fill('hello');
+    await page.getByTestId('row-form-save').click();
+    await expect(page.getByTestId('rows-grid')).toContainText('hello');
+  } finally {
+    await runSQL(page, `DROP DATABASE ${db}`);
+  }
+});

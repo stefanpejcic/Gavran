@@ -56,10 +56,10 @@ The name is Serbian for *raven*. Gavran is a sister project of [Golub](https://g
 
 **Structure**
 - [x] Columns, indexes, foreign keys and triggers at a glance
-- [ ] Create, rename, copy, truncate and drop tables
-- [ ] Add, change, drop and reorder columns
-- [ ] Add and drop indexes and foreign keys
-- [ ] Change engine, charset and collation
+- [x] Create, rename, copy, truncate and drop tables
+- [x] Add, change, drop and reorder columns
+- [x] Add and drop indexes and foreign keys
+- [x] Change engine, charset and collation
 
 **Export and import**
 - [ ] Export a database, several tables or one table as SQL or CSV

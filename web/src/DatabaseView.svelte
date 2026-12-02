@@ -9,11 +9,13 @@
   import { errorMessage } from './lib/errors';
   import { formatBytes, formatCount } from './lib/format';
   import { dropDatabaseSQL } from './lib/sql';
+  import CreateTableForm from './CreateTableForm.svelte';
 
   let { db }: { db: string } = $props();
 
   const t = $derived(i18n.t);
   const tables = $derived(nav.tablesOf(db));
+  let creating = $state(false);
   const totalSize = $derived((tables ?? []).reduce((n, x) => n + x.dataSize + x.indexSize, 0));
 
   async function drop() {
@@ -44,7 +46,10 @@
         <p class="muted">{t('db.summary', { count: tables.length, size: formatBytes(totalSize, i18n.locale) })}</p>
       {/if}
     </div>
-    <button class="btn" type="button" onclick={drop} data-testid="db-drop">{t('db.drop')}</button>
+    <div class="head-actions">
+      <button class="btn btn-primary" type="button" onclick={() => (creating = true)} data-testid="table-create">{t('structure.create_table')}</button>
+      <button class="btn" type="button" onclick={drop} data-testid="db-drop">{t('db.drop')}</button>
+    </div>
   </div>
 
   {#if tables}
@@ -92,7 +97,23 @@
   {/if}
 </section>
 
+{#if creating}
+  <CreateTableForm
+    {db}
+    onclose={() => (creating = false)}
+    oncreated={(name) => {
+      creating = false;
+      void nav.loadTables(db);
+      router.go({ db, table: name });
+    }}
+  />
+{/if}
+
 <style>
+  .head-actions {
+    display: flex;
+    gap: var(--space-2);
+  }
   .view {
     display: flex;
     flex-direction: column;
