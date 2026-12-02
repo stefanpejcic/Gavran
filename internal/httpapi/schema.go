@@ -199,6 +199,7 @@ func (d *dataAPI) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/collations", d.withDB(d.collations))
 	mux.HandleFunc("GET /api/databases/{db}/columns", d.withDB(d.completions))
 	d.rowRoutes(mux)
+	d.ddlRoutes(mux)
 	mux.HandleFunc("POST /api/query", d.withDB(d.runQuery))
 	mux.HandleFunc("POST /api/query/cancel", d.withDB(d.cancelQuery))
 }

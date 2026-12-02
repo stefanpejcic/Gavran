@@ -94,10 +94,6 @@ func (d *dataAPI) maxRows() int {
 	return 1000
 }
 
-func (d *dataAPI) structure(w http.ResponseWriter, _ *http.Request, _ conn, _ browse.Table, s structure) {
-	writeJSON(w, http.StatusOK, s)
-}
-
 type pageResponse struct {
 	Rows  [][]any `json:"rows"`
 	Keys  [][]any `json:"keys"`

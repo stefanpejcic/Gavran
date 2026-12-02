@@ -242,3 +242,38 @@ func ColumnNames(ctx context.Context, db *sql.DB, database string) (map[string][
 	}
 	return out, rows.Err()
 }
+
+// TableOptions are a table's engine, default collation and comment.
+type TableOptions struct {
+	Engine    string `json:"engine"`
+	Collation string `json:"collation"`
+	Comment   string `json:"comment"`
+}
+
+// Options reads a table's options.
+func Options(ctx context.Context, db *sql.DB, database, table string) (TableOptions, error) {
+	var o TableOptions
+	var engine, coll sql.NullString
+	err := db.QueryRowContext(ctx, `SELECT ENGINE, TABLE_COLLATION, TABLE_COMMENT FROM information_schema.TABLES
+		WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?`, database, table).Scan(&engine, &coll, &o.Comment)
+	o.Engine, o.Collation = engine.String, coll.String
+	return o, err
+}
+
+// Engines lists the storage engines the server supports, default first.
+func Engines(ctx context.Context, db *sql.DB) ([]string, error) {
+	rows, err := db.QueryContext(ctx, "SELECT ENGINE FROM information_schema.ENGINES WHERE SUPPORT IN ('YES', 'DEFAULT') ORDER BY SUPPORT = 'DEFAULT' DESC, ENGINE")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []string{}
+	for rows.Next() {
+		var e string
+		if err := rows.Scan(&e); err != nil {
+			return nil, err
+		}
+		out = append(out, e)
+	}
+	return out, rows.Err()
+}
