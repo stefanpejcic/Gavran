@@ -76,6 +76,11 @@ func TestIntegrationQuery(t *testing.T) {
 				t.Errorf("wide %d", len(res.Results[0].Columns))
 			}
 
+			var cols map[string][]string
+			if code := c.do("GET", "/api/databases/shop/columns", "", &cols); code != 200 || len(cols["customers"]) != 5 || cols["customers"][0] != "id" {
+				t.Errorf("columns %d %v", code, cols)
+			}
+
 			// cancel from a second request while a sleep runs
 			done := make(chan queryResult, 1)
 			go func() {

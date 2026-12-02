@@ -149,6 +149,7 @@ func (d *dataAPI) dropDatabase(w http.ResponseWriter, r *http.Request, c conn) {
 
 // exec runs one generated statement and answers with the SQL, so the UI can show what ran.
 func (d *dataAPI) exec(w http.ResponseWriter, r *http.Request, c conn, q string, code int) {
+	//nolint:gosec // q is generated DDL with quoted identifiers
 	if _, err := c.db.ExecContext(r.Context(), q); err != nil {
 		writeQueryError(w, err)
 		return
@@ -163,6 +164,16 @@ func (d *dataAPI) tables(w http.ResponseWriter, r *http.Request, c conn) {
 		return
 	}
 	writeJSON(w, http.StatusOK, list)
+}
+
+// completions feeds the SQL editor's autocomplete with one database's tables and columns.
+func (d *dataAPI) completions(w http.ResponseWriter, r *http.Request, c conn) {
+	m, err := schema.ColumnNames(r.Context(), c.db, r.PathValue("db"))
+	if err != nil {
+		writeQueryError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, m)
 }
 
 func (d *dataAPI) collations(w http.ResponseWriter, r *http.Request, c conn) {
@@ -186,6 +197,7 @@ func (d *dataAPI) routes(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE /api/databases/{db}", d.withDB(d.dropDatabase))
 	mux.HandleFunc("GET /api/databases/{db}/tables", d.withDB(d.tables))
 	mux.HandleFunc("GET /api/collations", d.withDB(d.collations))
+	mux.HandleFunc("GET /api/databases/{db}/columns", d.withDB(d.completions))
 	d.rowRoutes(mux)
 	mux.HandleFunc("POST /api/query", d.withDB(d.runQuery))
 	mux.HandleFunc("POST /api/query/cancel", d.withDB(d.cancelQuery))

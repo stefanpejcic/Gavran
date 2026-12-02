@@ -7,6 +7,8 @@ export class ApiError extends Error {
     // MySQL errors pass through with their number and server text
     readonly number?: number,
     readonly serverMessage?: string,
+    // the whole error body, for errors that carry more, such as the statements to confirm
+    readonly data?: Record<string, unknown>,
   ) {
     super(code);
   }
@@ -47,7 +49,7 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
   if (!res.ok) {
     const code = data && typeof data.error === 'string' ? data.error : 'server.error';
     if (res.status === 401 && code === 'auth.required') onUnauthorized();
-    throw new ApiError(code, res.status, data?.number, data?.message);
+    throw new ApiError(code, res.status, data?.number, data?.message, data);
   }
   return data as T;
 }

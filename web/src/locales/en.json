@@ -147,5 +147,37 @@
     "one": "{count} ms",
     "other": "{count} ms"
   },
-  "cell.null": "NULL"
+  "cell.null": "NULL",
+  "sql.placeholder": "Type SQL here. Ctrl+Enter runs everything, Ctrl+Shift+Enter runs the statement under the cursor.",
+  "sql.editor_label": "SQL editor",
+  "sql.database": "Database",
+  "sql.no_database": "No database selected",
+  "sql.run": "Run",
+  "sql.run_current": "Run current",
+  "sql.explain": "Explain",
+  "sql.cancel": "Cancel query",
+  "sql.running": "Running… {seconds} s",
+  "sql.hint": "Statements run as your MySQL account, one after another.",
+  "sql.confirm_title": "Run destructive statements?",
+  "sql.confirm_text": "These statements drop, truncate or change every row:",
+  "sql.run_anyway": "Run anyway",
+  "sql.failed": "failed",
+  "sql.truncated": "(limit reached, not all rows shown)",
+  "sql.insert_id": "insert id {id}",
+  "sql.line": "line {line}",
+  "sql.stopped": "Execution stopped at the failed statement; the statements after it did not run.",
+  "sql.open_editor": "SQL editor",
+  "errors.query.not_explainable": "EXPLAIN works with SELECT, INSERT, UPDATE, DELETE, REPLACE and TABLE statements.",
+  "errors.query.empty": "There is nothing to run.",
+  "errors.query.too_many_statements": "Too many statements at once. Use import for large scripts.",
+  "sql.rows": {
+    "one": "{count} row",
+    "other": "{count} rows"
+  },
+  "sql.warnings": {
+    "one": "{count} warning",
+    "other": "{count} warnings"
+  },
+  "sql.shortcut_run": "Ctrl+Enter",
+  "sql.shortcut_current": "Ctrl+Shift+Enter"
 }

@@ -93,7 +93,13 @@
     <Sidebar />
     <main>
       <NoticeBar />
-      {#if route.db === undefined}
+      {#if route.sql}
+        {#key route.db ?? ''}
+          {#await import('./SqlView.svelte') then m}
+            <m.default db={route.db ?? ''} />
+          {/await}
+        {/key}
+      {:else if route.db === undefined}
         <ServerView />
       {:else if route.table === undefined}
         {#key route.db}

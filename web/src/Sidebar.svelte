@@ -3,7 +3,7 @@
   import { i18n } from './lib/locale.svelte';
   import { nav } from './lib/nav.svelte';
   import { router } from './lib/router.svelte';
-  import { routePath } from './lib/route';
+  import { routePath, type Route } from './lib/route';
 
   const t = $derived(i18n.t);
   const route = $derived(router.route);
@@ -24,7 +24,7 @@
     }
   });
 
-  function open(e: MouseEvent, r: { db?: string; table?: string }) {
+  function open(e: MouseEvent, r: Route) {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
     router.go(r);
@@ -42,6 +42,16 @@
         {route.db}
       </a>
     {/if}
+    <a
+      class="sql-link"
+      class:active={route.sql}
+      href={routePath({ sql: true, db: route.db })}
+      onclick={(e) => open(e, { sql: true, db: route.db })}
+      data-testid="nav-sql"
+    >
+      <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 5L2 8l3 3M11 5l3 3-3 3M9.5 3l-3 10" /></svg>
+      {t('sql.open_editor')}
+    </a>
     <input
       class="input"
       type="search"
@@ -89,6 +99,22 @@
 </nav>
 
 <style>
+  .sql-link {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    padding: 0.35rem 0.5rem;
+    color: var(--color-text);
+    text-decoration: none;
+    border-radius: var(--radius);
+  }
+  .sql-link:hover {
+    background: var(--color-hover);
+  }
+  .sql-link.active {
+    color: var(--color-accent);
+    background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  }
   .sidebar {
     display: flex;
     flex-direction: column;

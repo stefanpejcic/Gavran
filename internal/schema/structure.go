@@ -220,3 +220,22 @@ func IsView(ctx context.Context, db *sql.DB, database, table string) (bool, erro
 	}
 	return typ == "VIEW", err
 }
+
+// ColumnNames maps every table of a database to its column names, for editor autocomplete.
+func ColumnNames(ctx context.Context, db *sql.DB, database string) (map[string][]string, error) {
+	rows, err := db.QueryContext(ctx, `SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS
+		WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION`, database)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string][]string{}
+	for rows.Next() {
+		var t, c string
+		if err := rows.Scan(&t, &c); err != nil {
+			return nil, err
+		}
+		out[t] = append(out[t], c)
+	}
+	return out, rows.Err()
+}

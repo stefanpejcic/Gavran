@@ -153,5 +153,39 @@
     "few": "{count} ms",
     "other": "{count} ms"
   },
-  "cell.null": "NULL"
+  "cell.null": "NULL",
+  "sql.placeholder": "Unesite SQL. Ctrl+Enter izvršava sve, Ctrl+Shift+Enter naredbu pod kursorom.",
+  "sql.editor_label": "SQL editor",
+  "sql.database": "Baza",
+  "sql.no_database": "Bez izabrane baze",
+  "sql.run": "Izvrši",
+  "sql.run_current": "Izvrši tekuću",
+  "sql.explain": "Objasni",
+  "sql.cancel": "Prekini upit",
+  "sql.running": "Izvršava se… {seconds} s",
+  "sql.hint": "Naredbe se izvršavaju vašim MySQL nalogom, jedna za drugom.",
+  "sql.confirm_title": "Izvršiti destruktivne naredbe?",
+  "sql.confirm_text": "Ove naredbe brišu, prazne ili menjaju sve redove:",
+  "sql.run_anyway": "Ipak izvrši",
+  "sql.failed": "neuspešno",
+  "sql.truncated": "(dostignut limit, nisu prikazani svi redovi)",
+  "sql.insert_id": "insert id {id}",
+  "sql.line": "red {line}",
+  "sql.stopped": "Izvršavanje je stalo na neuspešnoj naredbi; naredbe posle nje nisu izvršene.",
+  "sql.open_editor": "SQL editor",
+  "errors.query.not_explainable": "EXPLAIN radi sa naredbama SELECT, INSERT, UPDATE, DELETE, REPLACE i TABLE.",
+  "errors.query.empty": "Nema šta da se izvrši.",
+  "errors.query.too_many_statements": "Previše naredbi odjednom. Za velike skripte koristite uvoz.",
+  "sql.rows": {
+    "one": "{count} red",
+    "few": "{count} reda",
+    "other": "{count} redova"
+  },
+  "sql.warnings": {
+    "one": "{count} upozorenje",
+    "few": "{count} upozorenja",
+    "other": "{count} upozorenja"
+  },
+  "sql.shortcut_run": "Ctrl+Enter",
+  "sql.shortcut_current": "Ctrl+Shift+Enter"
 }

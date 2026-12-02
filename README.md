@@ -48,11 +48,11 @@ The name is Serbian for *raven*. Gavran is a sister project of [Golub](https://g
 - [x] Download BLOB values
 
 **SQL editor**
-- [ ] Syntax highlighting and autocomplete for databases, tables and columns
-- [ ] Run several statements at once, with one result per statement
-- [ ] Affected rows, warnings and timing
-- [ ] EXPLAIN
-- [ ] Cancel a running query; query time limit
+- [x] Syntax highlighting and autocomplete for databases, tables and columns
+- [x] Run several statements at once, with one result per statement
+- [x] Affected rows, warnings and timing
+- [x] EXPLAIN
+- [x] Cancel a running query; query time limit
 
 **Structure**
 - [x] Columns, indexes, foreign keys and triggers at a glance

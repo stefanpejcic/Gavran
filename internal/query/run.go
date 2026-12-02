@@ -101,7 +101,7 @@ func firstKeyword(q string) string {
 			if strings.HasPrefix(q, "(") {
 				return "("
 			}
-			end := strings.IndexFunc(q, func(r rune) bool { return !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r == '_') })
+			end := strings.IndexFunc(q, func(r rune) bool { return (r < 'a' || r > 'z') && (r < 'A' || r > 'Z') && r != '_' })
 			if end < 0 {
 				end = len(q)
 			}
@@ -162,7 +162,7 @@ func Open(ctx context.Context, db *sql.DB, o Options) (*Session, error) {
 	}
 	s := &Session{conn: conn, db: db, o: o}
 	if err := conn.QueryRowContext(ctx, "SELECT CONNECTION_ID()").Scan(&s.id); err != nil {
-		conn.Close()
+		_ = conn.Close()
 		return nil, err
 	}
 	if o.Timeout > 0 {
@@ -174,13 +174,13 @@ func Open(ctx context.Context, db *sql.DB, o Options) (*Session, error) {
 			set = "SET SESSION max_execution_time = " + strconv.FormatInt(o.Timeout.Milliseconds(), 10)
 		}
 		if _, err := conn.ExecContext(ctx, set); err != nil {
-			conn.Close()
+			_ = conn.Close()
 			return nil, err
 		}
 	}
 	if o.Database != "" {
 		if _, err := conn.ExecContext(ctx, "USE "+dialect.QuoteIdent(o.Database)); err != nil {
-			conn.Close()
+			_ = conn.Close()
 			return nil, err
 		}
 	}
