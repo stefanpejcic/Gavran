@@ -283,6 +283,10 @@ func dataColumns(ctx context.Context, conn *sql.Conn, database, table string) ([
 }
 
 func writeRows(ctx context.Context, conn *sql.Conn, w *bufio.Writer, database, table string) error {
+	return writeRowsWhere(ctx, conn, w, database, table, "", nil)
+}
+
+func writeRowsWhere(ctx context.Context, conn *sql.Conn, w *bufio.Writer, database, table, where string, args []any) error {
 	all, err := dataColumns(ctx, conn, database, table)
 	if err != nil {
 		return err
@@ -300,7 +304,11 @@ func writeRows(ctx context.Context, conn *sql.Conn, w *bufio.Writer, database, t
 	}
 	list := strings.Join(names, ", ")
 	//nolint:gosec // identifiers are quoted
-	rows, err := conn.QueryContext(ctx, "SELECT "+list+" FROM "+qualified(database, table))
+	q := "SELECT " + list + " FROM " + qualified(database, table)
+	if where != "" {
+		q += " WHERE " + where
+	}
+	rows, err := conn.QueryContext(ctx, q, args...)
 	if err != nil {
 		return err
 	}
@@ -371,4 +379,21 @@ func Literal(kind string, b []byte) string {
 		return "0x" + hex.EncodeToString(b)
 	}
 	return dialect.QuoteString(string(b))
+}
+
+// ExportInserts writes the matching rows of one table as INSERT statements, without the dump header.
+func ExportInserts(ctx context.Context, db *sql.DB, database, table, where string, args []any, out io.Writer) error {
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = conn.Close() }()
+	if _, err := conn.ExecContext(ctx, "SET SESSION time_zone = '+00:00'"); err != nil {
+		return err
+	}
+	w := bufio.NewWriterSize(out, 64<<10)
+	if err := writeRowsWhere(ctx, conn, w, database, table, where, args); err != nil {
+		return err
+	}
+	return w.Flush()
 }

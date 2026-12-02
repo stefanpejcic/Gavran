@@ -153,6 +153,20 @@ func TestIntegrationDumpRoundTrip(t *testing.T) {
 					if a, b := c.fingerprint("shop", []string{"customers"}), c.fingerprint(dst, []string{"customers"}); a["customers"] != b["customers"] {
 						t.Errorf("csv round trip\n%s\n%s", a, b)
 					}
+					// a selection of rows
+					var sel struct{ Error string }
+					if code := c.do("POST", "/api/databases/shop/tables/customers/rows/export", `{"keys":[["1"],["3"]],"format":"bogus"}`, &sel); code != 400 {
+						t.Errorf("bad format %d", code)
+					}
+					rr := httptest.NewRequest("POST", "/api/databases/shop/tables/customers/rows/export", strings.NewReader(`{"keys":[["1"],["3"]],"format":"csv"}`))
+					rr.Header.Set("Content-Type", "application/json")
+					rr.AddCookie(c.cookie)
+					rr.Header.Set(CSRFHeader, c.csrf)
+					rec := serve(c.h, rr)
+					if lines := strings.Split(strings.TrimSpace(rec.Body.String()), "\n"); rec.Code != 200 || len(lines) != 3 || !strings.HasPrefix(lines[2], "3,") {
+						t.Errorf("selection %d %q", rec.Code, rec.Body)
+					}
+
 					// a failing statement is reported with its number and line
 					res := c.importFile("/api/databases/"+dst+"/import?format=sql", []byte("SELECT 1;\n\nINSERT INTO nope VALUES (1);\nSELECT 3;"))
 					if res.Error == nil || res.Error.Statement != 2 || res.Error.Line != 3 || res.Error.Number != 1146 {

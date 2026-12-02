@@ -101,3 +101,27 @@ export async function runImport(
   }
   return last;
 }
+
+// downloadSelection fetches the selected rows and saves them through a temporary link.
+export async function downloadSelection(db: string, table: string, keys: unknown[][], format: 'csv' | 'sql'): Promise<void> {
+  const res = await fetch(`/api/databases/${encodeURIComponent(db)}/tables/${encodeURIComponent(table)}/rows/export`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken() },
+    body: JSON.stringify({ keys, format }),
+  }).catch(() => {
+    throw new ApiError('network', 0);
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => undefined);
+    throw new ApiError(data?.error ?? 'server.error', res.status, data?.number, data?.message, data);
+  }
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${db}-${table}-selection.${format}`;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}

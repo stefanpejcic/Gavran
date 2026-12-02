@@ -268,5 +268,7 @@
   "dump.imported": {
     "one": "Import finished: {count} statement",
     "other": "Import finished: {count} statements"
-  }
+  },
+  "rows.export_csv": "Export selected as CSV",
+  "rows.export_sql": "Export selected as SQL"
 }

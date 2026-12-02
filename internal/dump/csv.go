@@ -33,6 +33,11 @@ func csvSafe(s string) string {
 // ExportCSV writes one table with a header row. Bytes are written as 0x hex, BIT as binary digits,
 // spatial values as WKT, NULL as \N: the same forms ImportCSV and the row editor read.
 func ExportCSV(ctx context.Context, db *sql.DB, database, table string, out io.Writer) error {
+	return ExportCSVWhere(ctx, db, database, table, "", nil, out)
+}
+
+// ExportCSVWhere is ExportCSV limited by a condition built from placeholders.
+func ExportCSVWhere(ctx context.Context, db *sql.DB, database, table, where string, args []any, out io.Writer) error {
 	conn, err := db.Conn(ctx)
 	if err != nil {
 		return err
@@ -58,7 +63,11 @@ func ExportCSV(ctx context.Context, db *sql.DB, database, table string, out io.W
 		}
 	}
 	//nolint:gosec // identifiers are quoted
-	rows, err := conn.QueryContext(ctx, "SELECT "+strings.Join(exprs, ", ")+" FROM "+qualified(database, table))
+	q := "SELECT " + strings.Join(exprs, ", ") + " FROM " + qualified(database, table)
+	if where != "" {
+		q += " WHERE " + where
+	}
+	rows, err := conn.QueryContext(ctx, q, args...)
 	if err != nil {
 		return err
 	}

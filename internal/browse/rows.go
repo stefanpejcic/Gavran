@@ -184,3 +184,21 @@ func BuildValue(t Table, key []any, column string) (Query, error) {
 	}
 	return Query{SQL: "SELECT " + expr + " FROM " + t.from() + " WHERE " + where + " LIMIT 1", Args: args}, nil
 }
+
+// KeysWhere matches any of the given rows by key, for exporting a selection.
+func KeysWhere(t Table, keys [][]any) (string, []any, error) {
+	if len(keys) == 0 {
+		return "", nil, bad("no rows selected")
+	}
+	parts := make([]string, len(keys))
+	var args []any
+	for i, k := range keys {
+		w, a, err := t.keyWhere(k)
+		if err != nil {
+			return "", nil, err
+		}
+		parts[i] = "(" + w + ")"
+		args = append(args, a...)
+	}
+	return strings.Join(parts, " OR "), args, nil
+}

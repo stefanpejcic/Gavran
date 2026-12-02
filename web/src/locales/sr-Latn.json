@@ -277,5 +277,7 @@
     "one": "Uvoz završen: {count} naredba",
     "few": "Uvoz završen: {count} naredbe",
     "other": "Uvoz završen: {count} naredbi"
-  }
+  },
+  "rows.export_csv": "Izvezi izabrane kao CSV",
+  "rows.export_sql": "Izvezi izabrane kao SQL"
 }

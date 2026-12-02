@@ -21,6 +21,7 @@
   } from './lib/cells';
   import { fkTargets, tablePath, type Change, type Column, type Page, type Structure } from './lib/table';
   import RowForm from './RowForm.svelte';
+  import { downloadSelection } from './lib/dump';
   import StructureView from './StructureView.svelte';
 
   let { db, table, initialFilters = [] }: { db: string; table: string; initialFilters?: Filter[] } = $props();
@@ -169,6 +170,16 @@
     await change('POST', `${base}/rows/delete`, { keys: rows.map((r) => page!.keys[r]) });
   }
 
+  async function exportSelected(format: 'csv' | 'sql') {
+    if (!page) return;
+    const keys = [...selected].sort((a, b) => a - b).map((r) => page!.keys[r]);
+    try {
+      await downloadSelection(db, table, keys, format);
+    } catch (e) {
+      notice.show({ kind: 'error', text: errorMessage(t, e) });
+    }
+  }
+
   function valueURL(row: number, col: number): string {
     const c = structure!.columns[col];
     return `${base}/rows/value?column=${encodeURIComponent(c.name)}&key=${encodeURIComponent(JSON.stringify(page!.keys[row]))}`;
@@ -252,6 +263,10 @@
         >
           {t('rows.delete_selected', { count: selected.size })}
         </button>
+        {#if selected.size > 0}
+          <button class="btn" type="button" onclick={() => exportSelected('csv')} data-testid="rows-export-csv">{t('rows.export_csv')}</button>
+          <button class="btn" type="button" onclick={() => exportSelected('sql')} data-testid="rows-export-sql">{t('rows.export_sql')}</button>
+        {/if}
       {/if}
       <button class="btn" type="button" aria-pressed={showFilters} onclick={() => (showFilters = !showFilters)} data-testid="rows-filter-toggle">
         {t('rows.filter')}{filters.length ? ` (${filters.length})` : ''}

@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/stefanpejcic/gavran/internal/browse"
 	"github.com/stefanpejcic/gavran/internal/dump"
 	"github.com/stefanpejcic/gavran/internal/schema"
 )
@@ -166,4 +167,42 @@ func (d *dataAPI) importData(w http.ResponseWriter, r *http.Request, c conn) {
 func (d *dataAPI) dumpRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/databases/{db}/export", d.withDB(d.export))
 	mux.HandleFunc("POST /api/databases/{db}/import", d.withDB(d.importData))
+	mux.HandleFunc("POST /api/databases/{db}/tables/{table}/rows/export", d.withTable(d.exportRows))
+}
+
+// exportRows sends the rows selected in the grid as CSV or INSERT statements.
+func (d *dataAPI) exportRows(w http.ResponseWriter, r *http.Request, c conn, t browse.Table, _ structure) {
+	var req struct {
+		Keys   [][]any `json:"keys"`
+		Format string  `json:"format"`
+	}
+	if !decodeJSONLimit(w, r, &req, 4<<20) {
+		return
+	}
+	if len(req.Keys) > d.maxRows() || req.Format != "csv" && req.Format != "sql" {
+		writeError(w, http.StatusBadRequest, "request.invalid")
+		return
+	}
+	where, args, err := browse.KeysWhere(t, req.Keys)
+	if err != nil {
+		writeBrowseError(w, err)
+		return
+	}
+	name := t.Database + "-" + t.Name + "-selection." + req.Format
+	ctype := "text/csv; charset=utf-8"
+	if req.Format == "sql" {
+		ctype = "application/sql; charset=utf-8"
+	}
+	h := w.Header()
+	h.Set("Content-Type", ctype)
+	h.Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": name}))
+	if req.Format == "csv" {
+		err = dump.ExportCSVWhere(r.Context(), c.db, t.Database, t.Name, where, args, w)
+	} else {
+		err = dump.ExportInserts(r.Context(), c.db, t.Database, t.Name, where, args, w)
+	}
+	if err != nil {
+		slog.Warn("export failed", "err", err)
+		panic(http.ErrAbortHandler)
+	}
 }

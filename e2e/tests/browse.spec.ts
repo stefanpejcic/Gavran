@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { failOnDialog, login, runSQL } from './helpers';
 
@@ -106,4 +107,18 @@ test('insert, edit inline, duplicate and delete rows', async ({ page }) => {
   } finally {
     await runSQL(page, `DROP DATABASE ${db}`);
   }
+});
+
+test('export selected rows and jump to the filter with /', async ({ page }) => {
+  await login(page);
+  await page.goto('/db/shop/table/customers');
+  const grid = page.getByTestId('rows-grid');
+  await grid.locator('tbody input[type="checkbox"]').nth(0).check();
+  await grid.locator('tbody input[type="checkbox"]').nth(2).check();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('rows-export-csv').click()]);
+  expect(download.suggestedFilename()).toBe('shop-customers-selection.csv');
+  const text = (await readFile(await download.path())).toString().trim().split('\n');
+  expect(text).toHaveLength(3);
+  await page.locator('body').press('/');
+  await expect(page.getByTestId('nav-filter')).toBeFocused();
 });

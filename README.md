@@ -42,7 +42,7 @@ The name is Serbian for *raven*. Gavran is a sister project of [Golub](https://g
 **Browse and edit data**
 - [x] Server-side paging, sorting and per-column filters
 - [x] Insert, edit inline, duplicate and delete rows
-- [ ] Select many rows to delete or export
+- [x] Select many rows to delete or export
 - [x] Foreign key values link to the referenced row
 - [x] Correct handling of NULL, BLOB, BIT, JSON, ENUM/SET and large numbers
 - [x] Download BLOB values
@@ -71,7 +71,7 @@ The name is Serbian for *raven*. Gavran is a sister project of [Golub](https://g
 **Interface**
 - [x] Light and dark themes
 - [x] English and Serbian
-- [ ] Keyboard shortcuts
+- [x] Keyboard shortcuts
 - [x] Mobile layout
 
 ### 0.2: database objects and operations
@@ -122,6 +122,17 @@ Some phpMyAdmin features do not fit a stateless tool or are better done elsewher
 - **Normalization wizard.**
 - **Setup script.** Configuration is environment variables only.
 - **Browser transformations plugins.** Common cases (images, hex, JSON) are shown built in.
+
+## Keyboard shortcuts
+
+| Keys | Where | Does |
+| --- | --- | --- |
+| `/` | anywhere | Focus the database or table filter in the sidebar |
+| `Ctrl+Enter` | SQL editor | Run everything, or the selection |
+| `Ctrl+Shift+Enter` | SQL editor | Run the statement under the cursor |
+| `Ctrl+Space` | SQL editor | Suggest keywords, tables and columns |
+| Double-click | table grid | Edit a cell; `Enter` saves, `Esc` cancels |
+| `Enter` | column filter | Apply the filters |
 
 ## Single sign-on
 

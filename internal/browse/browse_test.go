@@ -188,3 +188,13 @@ func TestYearTravelsAsNumber(t *testing.T) {
 		t.Errorf("%#v %v", q.Args, err)
 	}
 }
+
+func TestKeysWhere(t *testing.T) {
+	w, args, err := KeysWhere(testTable, [][]any{{"1"}, {"2"}})
+	if err != nil || w != "(`id` = ?) OR (`id` = ?)" || !reflect.DeepEqual(args, []any{"1", "2"}) {
+		t.Errorf("%s %v %v", w, args, err)
+	}
+	if _, _, err := KeysWhere(testTable, nil); !errors.Is(err, ErrBadRequest) {
+		t.Error("empty selection accepted")
+	}
+}

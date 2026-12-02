@@ -49,7 +49,20 @@
     await session.logout();
     router.go({}, true);
   }
+
+  // "/" jumps to the sidebar filter, unless the user is typing somewhere
+  function shortcut(e: KeyboardEvent) {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+    const el = e.target as HTMLElement | null;
+    if (el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.closest('.cm-editor'))) return;
+    const filter = document.querySelector<HTMLInputElement>('[data-testid="nav-filter"]');
+    if (!filter) return;
+    e.preventDefault();
+    filter.focus();
+  }
 </script>
+
+<svelte:window onkeydown={shortcut} />
 
 {#if session.status === 'anonymous'}
   <Login />
