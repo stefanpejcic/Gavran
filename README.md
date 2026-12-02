@@ -1,2 +1,130 @@
-# Gavran
-Lightweight phpMyAdmin alternative in Go for MySQL and MariaDB. One small container, no PHP.
+<h1 align="center">Gavran: self-hosted MySQL and MariaDB web client in Go</h1>
+
+<p align="center">
+  A lightweight phpMyAdmin alternative in one small container: no PHP, no database of its own, no tracking.
+</p>
+
+---
+
+> **Status: in development.** There is no release yet. The roadmap below shows what is planned and in which order.
+
+**Gavran is a free, open-source web client for MySQL and MariaDB, written in Go.** It lets people browse and edit data, run SQL, change table structure, and export or import databases from the browser. It ships as one small container, with nothing to install next to it and nothing written to disk.
+
+The name is Serbian for *raven*. Gavran is a sister project of [Golub](https://github.com/stefanpejcic/Golub), the Go webmail client.
+
+## Goals
+
+- **One small container.** A single Go binary with the interface built in. No PHP, no web server, no extensions.
+- **Stateless.** No configuration storage database and no files written at runtime. Sessions live in an encrypted cookie; preferences, query history and saved queries stay in the browser. Restart it whenever you like.
+- **MySQL decides who sees what.** Every query runs as a real MySQL account, so access is limited by MySQL's own privileges, not by the web interface.
+- **Single sign-on for hosting panels.** A host app signs a short-lived token with the list of databases a user may open; Gavran creates a temporary MySQL user limited to exactly those databases and drops it on logout or expiry.
+- **Fast on big tables.** Paging, sorting and filtering happen on the server, results stream to the browser, and long queries can be cancelled.
+- **Safe by default.** Strict Content Security Policy, CSRF protection, login rate limiting, and every value escaped on screen.
+- **Shows its SQL.** Every action in the interface shows the statement it ran, so you can learn from it and copy it.
+- Dark mode, a mobile layout, keyboard shortcuts, English and Serbian.
+
+## Roadmap
+
+### 0.1: first usable release
+
+**Login and connections**
+- [ ] Log in with a MySQL username and password
+- [ ] One fixed server (default), a list of named servers, or any server the user types (private addresses blocked unless allowed)
+- [ ] Single sign-on with temporary MySQL users scoped to the databases in the token
+- [ ] TLS to the database server, with a custom CA
+- [ ] Optional HTTPS with certificate reload, `/healthz`
+
+**Navigation**
+- [ ] Database list with sizes; create and drop databases
+- [ ] Table and view list with row counts, sizes, engine and collation
+- [ ] Quick filter for databases and tables
+
+**Browse and edit data**
+- [ ] Server-side paging, sorting and per-column filters
+- [ ] Insert, edit inline, duplicate and delete rows
+- [ ] Select many rows to delete or export
+- [ ] Foreign key values link to the referenced row
+- [ ] Correct handling of NULL, BLOB, BIT, JSON, ENUM/SET and large numbers
+- [ ] Download BLOB values
+
+**SQL editor**
+- [ ] Syntax highlighting and autocomplete for databases, tables and columns
+- [ ] Run several statements at once, with one result per statement
+- [ ] Affected rows, warnings and timing
+- [ ] EXPLAIN
+- [ ] Cancel a running query; query time limit
+
+**Structure**
+- [ ] Columns, indexes, foreign keys and triggers at a glance
+- [ ] Create, rename, copy, truncate and drop tables
+- [ ] Add, change, drop and reorder columns
+- [ ] Add and drop indexes and foreign keys
+- [ ] Change engine, charset and collation
+
+**Export and import**
+- [ ] Export a database, several tables or one table as SQL or CSV
+- [ ] Structure only, data only, or both
+- [ ] Import SQL and CSV files, gzip compressed or not
+- [ ] Streaming in both directions, so large databases work at constant memory
+- [ ] Import progress, and the exact statement where an import failed
+
+**Interface**
+- [ ] Light and dark themes
+- [ ] English and Serbian
+- [ ] Keyboard shortcuts
+- [ ] Mobile layout
+
+### 0.2: database objects and operations
+
+- [ ] Views: create, edit and drop
+- [ ] Stored procedures and functions: create, edit, drop and execute
+- [ ] Triggers and events: create, edit and drop
+- [ ] Table maintenance: check, analyze, optimize and repair
+- [ ] Rename and copy databases
+- [ ] Search for a value in all tables of a database
+- [ ] Find and replace in a column
+- [ ] Choose a display column for foreign keys and pick values from a dropdown
+- [ ] Query history and saved queries, kept in the browser
+- [ ] Export as JSON, Markdown and XLSX
+
+### 0.3: server
+
+- [ ] Server overview: version, uptime, connections and traffic
+- [ ] Running processes, with kill
+- [ ] Server variables and status variables, with search
+- [ ] Character sets, collations, storage engines and plugins
+- [ ] Binary log viewer
+- [ ] Replication status (read only)
+
+### 0.4: users and privileges
+
+- [ ] User accounts: create, edit, lock and drop
+- [ ] Global, database, table and column privileges
+- [ ] Roles (MySQL 8 and MariaDB)
+- [ ] Change your own password
+
+### Later
+
+- [ ] Designer: diagram of tables and relations, export as SVG
+- [ ] Charts from query results
+- [ ] Partitions: view and manage
+- [ ] Spatial data preview on a map
+- [ ] Visual query builder
+- [ ] Import from XLSX and JSON
+- [ ] PostgreSQL support
+
+### Not planned
+
+Some phpMyAdmin features do not fit a stateless tool or are better done elsewhere:
+
+- **Configuration storage database** (bookmarks, tracking, central columns, favorites on the server). Gavran keeps nothing on the server; history and saved queries live in the browser.
+- **Change tracking of tables.** Use the binary log or audit plugins.
+- **Normalization wizard.**
+- **Setup script.** Configuration is environment variables only.
+- **Browser transformations plugins.** Common cases (images, hex, JSON) are shown built in.
+
+## License
+
+Gavran is free software under the [GNU General Public License v3.0 or later](LICENSE).
+
+Gavran is not affiliated with or endorsed by the phpMyAdmin project. phpMyAdmin is a trademark of Software Freedom Conservancy.
