@@ -13,5 +13,12 @@ export default defineConfig({
     baseURL: process.env.GAVRAN_URL ?? 'http://localhost:8080',
     trace: 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /https\.spec\.ts/ },
+    {
+      name: 'https',
+      testMatch: /https\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], baseURL: process.env.GAVRAN_TLS_URL ?? 'https://localhost:8443', ignoreHTTPSErrors: true },
+    },
+  ],
 });

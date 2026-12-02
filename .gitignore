@@ -8,3 +8,4 @@
 /e2e/playwright-report/
 /testdata/tls/*.pem
 /test-results/
+/e2e/tls/
