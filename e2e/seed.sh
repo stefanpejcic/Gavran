@@ -31,6 +31,7 @@ GRANT CREATE USER ON *.* TO 'gavran_sso'@'%';
 GRANT SELECT ON mysql.user TO 'gavran_sso'@'%';
 GRANT ALL PRIVILEGES ON shop.* TO 'gavran_sso'@'%' WITH GRANT OPTION;
 GRANT ALL PRIVILEGES ON edge_cases.* TO 'gavran_sso'@'%' WITH GRANT OPTION;
+GRANT ALL PRIVILEGES ON \`sso%\`.* TO 'gavran_sso'@'%' WITH GRANT OPTION;
 SQL
 }
 
