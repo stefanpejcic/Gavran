@@ -344,6 +344,12 @@ func writeValue(c schema.Column, v any) (any, string, error) {
 	}
 	switch x := v.(type) {
 	case string:
+		// a YEAR given as the string '0000' would be stored as 2000; as a number it stays 0
+		if strings.EqualFold(c.DataType, "year") {
+			if n, err := strconv.Atoi(x); err == nil {
+				return n, "?", nil
+			}
+		}
 		return x, "?", nil
 	case bool:
 		return strconv.FormatBool(x), "?", nil

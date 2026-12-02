@@ -180,3 +180,11 @@ func TestBuildValue(t *testing.T) {
 		t.Error("unknown column accepted")
 	}
 }
+
+func TestYearTravelsAsNumber(t *testing.T) {
+	tb := Table{Database: "d", Name: "t", Columns: []schema.Column{col("y", "year")}, Key: nil}
+	q, err := BuildInsert(tb, map[string]any{"y": "0000"})
+	if err != nil || !reflect.DeepEqual(q.Args, []any{0}) {
+		t.Errorf("%#v %v", q.Args, err)
+	}
+}
