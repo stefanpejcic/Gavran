@@ -1,0 +1,169 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package httpapi
+
+import (
+	"compress/gzip"
+	"encoding/json"
+	"errors"
+	"io"
+	"log/slog"
+	"mime"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/stefanpejcic/gavran/internal/dump"
+	"github.com/stefanpejcic/gavran/internal/schema"
+)
+
+// export streams a dump straight to the response. Once bytes are sent the status cannot change,
+// so a failure midway aborts the connection and the browser marks the download as failed.
+func (d *dataAPI) export(w http.ResponseWriter, r *http.Request, c conn) {
+	q := r.URL.Query()
+	database := r.PathValue("db")
+	format := q.Get("format")
+	var tables []string
+	if v := q.Get("tables"); v != "" {
+		if err := json.Unmarshal([]byte(v), &tables); err != nil {
+			writeError(w, http.StatusBadRequest, "request.invalid")
+			return
+		}
+	}
+	if format != "sql" && format != "csv" || format == "csv" && len(tables) != 1 {
+		writeError(w, http.StatusBadRequest, "request.invalid")
+		return
+	}
+	name := database
+	if len(tables) == 1 {
+		name += "-" + tables[0]
+	}
+	name += "-" + time.Now().UTC().Format("20060102-150405") + "." + format
+	compress := q.Get("gzip") == "1"
+	ctype := "application/sql; charset=utf-8"
+	if format == "csv" {
+		ctype = "text/csv; charset=utf-8"
+	}
+	if compress {
+		name += ".gz"
+		ctype = "application/gzip"
+	}
+	h := w.Header()
+	h.Set("Content-Type", ctype)
+	h.Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": name}))
+	h.Set("Content-Security-Policy", "default-src 'none'; sandbox")
+
+	out := io.Writer(w)
+	var gz *gzip.Writer
+	if compress {
+		gz = gzip.NewWriter(w)
+		out = gz
+	}
+	var err error
+	if format == "csv" {
+		err = dump.ExportCSV(r.Context(), c.db, database, tables[0], out)
+	} else {
+		err = dump.ExportSQL(r.Context(), c.db, c.srv, dump.Options{
+			Database: database, Tables: tables, Version: d.o.Version,
+			Structure: q.Get("structure") != "0", Data: q.Get("data") != "0", Drop: q.Get("drop") != "0",
+		}, out)
+	}
+	if err == nil && gz != nil {
+		err = gz.Close()
+	}
+	if err != nil {
+		slog.Warn("export failed", "err", err)
+		panic(http.ErrAbortHandler)
+	}
+}
+
+type importEvent struct {
+	Progress *dump.Progress `json:"progress,omitempty"`
+	Done     *dump.Progress `json:"done,omitempty"`
+	Failure  *dump.Failure  `json:"error,omitempty"`
+}
+
+// importData reads the upload as it arrives and answers with one JSON line per progress step.
+func (d *dataAPI) importData(w http.ResponseWriter, r *http.Request, c conn) {
+	q := r.URL.Query()
+	database := r.PathValue("db")
+	format := q.Get("format")
+	if format != "sql" && format != "csv" {
+		writeError(w, http.StatusBadRequest, "request.invalid")
+		return
+	}
+	limit := d.o.ImportMaxSize
+	if limit <= 0 {
+		limit = 512 << 20
+	}
+	if r.ContentLength > limit {
+		writeError(w, http.StatusRequestEntityTooLarge, "import.too_large")
+		return
+	}
+	body := http.MaxBytesReader(w, r.Body, limit)
+
+	var cols []schema.Column
+	var key []string
+	if format == "csv" {
+		table := q.Get("table")
+		var err error
+		if cols, err = schema.Columns(r.Context(), c.db, database, table); err != nil {
+			writeQueryError(w, err)
+			return
+		}
+		if len(cols) == 0 {
+			writeError(w, http.StatusNotFound, "schema.table_not_found")
+			return
+		}
+		idx, err := schema.Indexes(r.Context(), c.db, database, table)
+		if err != nil {
+			writeQueryError(w, err)
+			return
+		}
+		key = schema.RowKey(cols, idx)
+	}
+
+	w.Header().Set("Content-Type", "application/x-ndjson")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(http.StatusOK)
+	// reading the body and writing the response at once needs full duplex on HTTP/1
+	rc := http.NewResponseController(w)
+	_ = rc.EnableFullDuplex()
+	var mu sync.Mutex
+	enc := json.NewEncoder(w)
+	send := func(e importEvent) {
+		mu.Lock()
+		defer mu.Unlock()
+		_ = enc.Encode(e)
+		_ = rc.Flush()
+	}
+	report := func(p dump.Progress) { send(importEvent{Progress: &p}) }
+
+	var p dump.Progress
+	var err error
+	if format == "csv" {
+		p, err = dump.ImportCSV(r.Context(), c.db, database, q.Get("table"), cols, key, body, report)
+	} else {
+		p, err = dump.ImportSQL(r.Context(), c.db, database, body, d.o.QueryTimeout, report)
+	}
+	if err != nil {
+		var f *dump.Failure
+		var tooBig *http.MaxBytesError
+		switch {
+		case errors.As(err, &f):
+		case errors.As(err, &tooBig):
+			f = &dump.Failure{Statement: p.Statements + 1, Message: "the file is larger than the import limit"}
+		default:
+			f = &dump.Failure{Statement: p.Statements + 1, Message: strings.TrimSpace(err.Error())}
+		}
+		send(importEvent{Failure: f, Progress: &p})
+		return
+	}
+	send(importEvent{Done: &p})
+}
+
+func (d *dataAPI) dumpRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/databases/{db}/export", d.withDB(d.export))
+	mux.HandleFunc("POST /api/databases/{db}/import", d.withDB(d.importData))
+}

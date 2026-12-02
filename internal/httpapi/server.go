@@ -37,7 +37,9 @@ type Options struct {
 	// QueryTimeout caps every statement run for a user; MaxRows caps a page
 	QueryTimeout time.Duration
 	MaxRows      int
-	TrustProxy   []netip.Prefix
+	// ImportMaxSize caps an upload in bytes
+	ImportMaxSize int64
+	TrustProxy    []netip.Prefix
 }
 
 const appCSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; " +

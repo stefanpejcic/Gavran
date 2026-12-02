@@ -19,13 +19,15 @@ services:
   mysql80:
     image: docker.io/library/mysql:8.0
     env_file: test.env
-    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    # hosting servers commonly allow triggers without SUPER; dumps with triggers need it to restore
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci", "--log-bin-trust-function-creators=1"]
     ports: ["127.0.0.1:${E2E_MYSQL80_PORT:-13306}:3306"]
     healthcheck: *mysql-health
 
   mysql84:
     image: docker.io/library/mysql:8.4
     env_file: test.env
+    command: ["--log-bin-trust-function-creators=1"]
     ports: ["127.0.0.1:${E2E_MYSQL84_PORT:-13307}:3306"]
     healthcheck: *mysql-health
 

@@ -79,7 +79,7 @@ func (c *client) raw(q string) (int64, error) {
 	var body struct {
 		Results []struct{ Error *struct{ Message string } }
 	}
-	b, _ := json.Marshal(map[string]string{"sql": q})
+	b, _ := json.Marshal(map[string]any{"sql": q, "confirmed": true})
 	code := c.do("POST", "/api/query", string(b), &body)
 	if code != 200 {
 		return 0, fmt.Errorf("query %d", code)

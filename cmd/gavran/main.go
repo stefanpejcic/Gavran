@@ -71,19 +71,20 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	defer pool.Close()
 
 	opts := httpapi.Options{
-		Version:      version,
-		Static:       ui.FS(),
-		HTTPS:        cfg.HTTPS(),
-		Codec:        codec,
-		Opener:       connector,
-		Pool:         pool,
-		Mode:         cfg.DBMode,
-		Servers:      cfg.DBHosts,
-		SSOEnabled:   cfg.SSOEnabled(),
-		SessionTTL:   cfg.SessionTTL,
-		QueryTimeout: cfg.QueryTimeout,
-		MaxRows:      cfg.MaxRows,
-		TrustProxy:   cfg.TrustProxy,
+		Version:       version,
+		Static:        ui.FS(),
+		HTTPS:         cfg.HTTPS(),
+		Codec:         codec,
+		Opener:        connector,
+		Pool:          pool,
+		Mode:          cfg.DBMode,
+		Servers:       cfg.DBHosts,
+		SSOEnabled:    cfg.SSOEnabled(),
+		SessionTTL:    cfg.SessionTTL,
+		QueryTimeout:  cfg.QueryTimeout,
+		MaxRows:       cfg.MaxRows,
+		ImportMaxSize: cfg.ImportMaxSize,
+		TrustProxy:    cfg.TrustProxy,
 	}
 	if cfg.SSOEnabled() {
 		srv := cfg.DBHosts[0]
