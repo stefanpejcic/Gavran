@@ -13,6 +13,12 @@ export class ApiError extends Error {
 }
 
 let csrf = '';
+let onUnauthorized: () => void = () => {};
+
+// setUnauthorizedHandler is called when the server says the session is gone, so the app can show the login.
+export function setUnauthorizedHandler(fn: () => void): void {
+  onUnauthorized = fn;
+}
 
 // setCSRF stores the session token sent with every change.
 export function setCSRF(token: string): void {
@@ -40,6 +46,7 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
   const data = await res.json().catch(() => undefined);
   if (!res.ok) {
     const code = data && typeof data.error === 'string' ? data.error : 'server.error';
+    if (res.status === 401 && code === 'auth.required') onUnauthorized();
     throw new ApiError(code, res.status, data?.number, data?.message);
   }
   return data as T;

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { api, ApiError, setCSRF } from './api';
+import { api, ApiError, setCSRF, setUnauthorizedHandler } from './api';
 
 export interface ServerConfig {
   mode: 'fixed' | 'list' | 'any';
@@ -41,6 +41,8 @@ function forget() {
   state.info = null;
   state.status = 'anonymous';
 }
+
+setUnauthorizedHandler(() => forget());
 
 export const session = {
   get status() {

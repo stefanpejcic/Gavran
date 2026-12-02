@@ -4,50 +4,121 @@
   import Login from './Login.svelte';
   import ThemeSwitch from './ThemeSwitch.svelte';
   import LanguageSelect from './LanguageSelect.svelte';
+  import Sidebar from './Sidebar.svelte';
+  import ServerView from './ServerView.svelte';
+  import DatabaseView from './DatabaseView.svelte';
+  import Dialog from './Dialog.svelte';
+  import NoticeBar from './NoticeBar.svelte';
   import { i18n } from './lib/locale.svelte';
   import { session } from './lib/session.svelte';
+  import { nav } from './lib/nav.svelte';
+  import { router } from './lib/router.svelte';
+  import { notice } from './lib/notice.svelte';
+  import { routePath } from './lib/route';
 
   const t = $derived(i18n.t);
+  const route = $derived(router.route);
+  let menuOpen = $state(false);
 
   void session.load();
+
+  $effect(() => {
+    if (session.status === 'authenticated') {
+      void nav.loadServer().catch(() => undefined);
+      void nav.loadDatabases();
+    } else {
+      nav.reset();
+    }
+  });
+
+  $effect(() => {
+    if (session.status === 'authenticated' && route.db !== undefined) void nav.loadTables(route.db);
+  });
+
+  // a notice belongs to the page it was shown on
+  let lastPath = '';
+  $effect(() => {
+    const p = routePath(route);
+    if (lastPath && p !== lastPath && notice.current?.kind === 'error') notice.clear();
+    lastPath = p;
+    menuOpen = false;
+  });
+
+  async function logout() {
+    await session.logout();
+    router.go({}, true);
+  }
 </script>
 
 {#if session.status === 'anonymous'}
   <Login />
 {:else if session.status === 'authenticated' && session.info}
-  <div class="shell">
+  <div class="shell" class:menu-open={menuOpen}>
     <header>
       <div class="brand">
-        <Logo />
-        <span class="name">{t('app.name')}</span>
+        <button
+          class="menu"
+          type="button"
+          aria-label={t('nav.menu')}
+          aria-expanded={menuOpen}
+          onclick={() => (menuOpen = !menuOpen)}
+        >
+          <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" /></svg>
+        </button>
+        <a
+          class="home"
+          href="/"
+          onclick={(e) => {
+            e.preventDefault();
+            router.go({});
+          }}
+        >
+          <Logo />
+          <span class="name">{t('app.name')}</span>
+        </a>
       </div>
       <div class="tools">
         <span class="who" data-testid="session-user">
           {t('session.user_at_server', { user: session.info.user, server: session.info.server })}
+          {#if nav.server}
+            <span class="version" data-testid="server-version">{nav.server.name} {nav.server.server.version}</span>
+          {/if}
         </span>
         <LanguageSelect />
         <ThemeSwitch />
-        <button type="button" class="logout" onclick={() => session.logout()} data-testid="logout">
-          {t('session.logout')}
-        </button>
+        <button type="button" class="btn" onclick={logout} data-testid="logout">{t('session.logout')}</button>
       </div>
     </header>
+    <Sidebar />
     <main>
-      <section class="welcome" data-testid="welcome">
-        <h1>{t('welcome.title')}</h1>
-        <p>{t('welcome.body')}</p>
-      </section>
+      <NoticeBar />
+      {#if route.db === undefined}
+        <ServerView />
+      {:else if route.table === undefined}
+        {#key route.db}
+          <DatabaseView db={route.db} />
+        {/key}
+      {:else}
+        <section data-testid="table-view">
+          <h1 class="table-title">{route.table}</h1>
+          <p class="muted">{t('table.browse_soon')}</p>
+        </section>
+      {/if}
     </main>
   </div>
+  <Dialog />
 {/if}
 
 <style>
   .shell {
     display: grid;
+    grid-template-columns: var(--sidebar-width) 1fr;
     grid-template-rows: var(--header-height) 1fr;
+    grid-template-areas: 'header header' 'sidebar main';
     block-size: 100%;
   }
   header {
+    grid-area: header;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -56,14 +127,39 @@
     border-block-end: 1px solid var(--color-border);
     background: var(--color-surface-raised);
   }
+  .shell > :global(.sidebar) {
+    grid-area: sidebar;
+  }
+  main {
+    grid-area: main;
+    min-inline-size: 0;
+    padding: var(--space-4);
+    overflow: auto;
+    background: var(--color-surface);
+  }
   .brand {
     display: flex;
     align-items: center;
     gap: var(--space-2);
   }
+  .home {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--color-text);
+    text-decoration: none;
+  }
   .name {
     font-weight: 600;
     font-size: 1.05rem;
+  }
+  .menu {
+    display: none;
+    padding: var(--space-1);
+    color: var(--color-text);
+    background: none;
+    border: none;
+    cursor: pointer;
   }
   .tools {
     display: flex;
@@ -77,38 +173,39 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .logout {
-    padding-block: 0.3rem;
-    padding-inline: 0.75rem;
-    font: inherit;
-    color: var(--color-text);
-    background: var(--color-surface-raised);
-    border: 1px solid var(--color-input-border);
-    border-radius: var(--radius);
-    cursor: pointer;
-  }
-  .logout:hover {
+  .version {
+    margin-inline-start: var(--space-2);
+    padding-block: 0.1rem;
+    padding-inline: 0.4rem;
+    font-size: 0.8rem;
     background: var(--color-hover);
+    border-radius: var(--radius);
   }
-  main {
-    display: grid;
-    place-items: center;
-    background: var(--color-surface);
-  }
-  .welcome {
-    max-inline-size: 32rem;
-    padding: var(--space-4);
-    text-align: center;
-  }
-  h1 {
+  .table-title {
     margin-block: 0 var(--space-2);
-    font-size: 1.5rem;
+    font-size: 1.3rem;
+    word-break: break-all;
   }
-  p {
-    margin: 0;
-    color: var(--color-text-muted);
-  }
-  @media (max-width: 40rem) {
+  @media (max-width: 48rem) {
+    .shell {
+      grid-template-columns: 1fr;
+      grid-template-areas: 'header' 'main';
+    }
+    .shell > :global(.sidebar) {
+      display: none;
+    }
+    .shell.menu-open {
+      grid-template-areas: 'header' 'sidebar';
+    }
+    .shell.menu-open > :global(.sidebar) {
+      display: flex;
+    }
+    .shell.menu-open main {
+      display: none;
+    }
+    .menu {
+      display: block;
+    }
     .who {
       display: none;
     }
