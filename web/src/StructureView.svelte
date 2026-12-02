@@ -12,6 +12,8 @@
   import ForeignKeyForm from './ForeignKeyForm.svelte';
   import TableOptionsForm from './TableOptionsForm.svelte';
   import MoveTableForm from './MoveTableForm.svelte';
+  import ExportForm from './ExportForm.svelte';
+  import ImportForm from './ImportForm.svelte';
 
   let { db, table, structure, onchanged }: { db: string; table: string; structure: Structure; onchanged: () => void } = $props();
 
@@ -27,7 +29,9 @@
     | { kind: 'fk' }
     | { kind: 'options' }
     | { kind: 'rename' }
-    | { kind: 'copy' };
+    | { kind: 'copy' }
+    | { kind: 'export' }
+    | { kind: 'import' };
   let form = $state<Form | null>(null);
 
   async function alter(ops: unknown[], title: string, opts: { danger?: boolean } = {}) {
@@ -128,6 +132,10 @@
     {#if editable}
       <button class="btn" type="button" onclick={() => (form = { kind: 'options' })} data-testid="table-options">{t('structure.options')}</button>
       <button class="btn" type="button" onclick={() => (form = { kind: 'copy' })} data-testid="table-copy">{t('structure.copy')}</button>
+    {/if}
+    <button class="btn" type="button" onclick={() => (form = { kind: 'export' })} data-testid="table-export">{t('dump.export')}</button>
+    {#if editable}
+      <button class="btn" type="button" onclick={() => (form = { kind: 'import' })} data-testid="table-import">{t('dump.import')}</button>
     {/if}
     <button class="btn" type="button" onclick={() => (form = { kind: 'rename' })} data-testid="table-rename">{t('structure.rename')}</button>
     {#if editable}
@@ -281,6 +289,10 @@
   <ForeignKeyForm {db} columns={names} onsave={saveForeignKey} onclose={() => (form = null)} />
 {:else if form?.kind === 'options' && structure.options}
   <TableOptionsForm initial={structure.options} onsave={saveOptions} onclose={() => (form = null)} />
+{:else if form?.kind === 'export'}
+  <ExportForm {db} {table} onclose={() => (form = null)} />
+{:else if form?.kind === 'import'}
+  <ImportForm {db} {table} onclose={() => (form = null)} ondone={() => ((form = null), onchanged())} />
 {:else if form?.kind === 'rename' || form?.kind === 'copy'}
   {@const mode = form.kind}
   <MoveTableForm {mode} {db} {table} onsave={(r) => saveMove(mode, r)} onclose={() => (form = null)} />

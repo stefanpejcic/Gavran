@@ -241,5 +241,32 @@
   "errors.ddl.view": "Views cannot be copied or truncated.",
   "structure.create_table": "Create table",
   "structure.created": "Table {name} created",
-  "structure.server_default": "Server default"
+  "structure.server_default": "Server default",
+  "dump.export": "Export",
+  "dump.import": "Import",
+  "dump.export_title": "Export {name}",
+  "dump.import_title": "Import into {name}",
+  "dump.tables": "Tables",
+  "dump.all_tables": "All tables and views",
+  "dump.format": "Format",
+  "dump.format_sql": "SQL",
+  "dump.format_csv": "CSV",
+  "dump.csv_one_table": "CSV holds one table; select exactly one.",
+  "dump.structure": "Structure",
+  "dump.data": "Data",
+  "dump.drop": "Add DROP statements",
+  "dump.gzip": "Compress with gzip",
+  "dump.file": "File (.sql, .csv, optionally .gz)",
+  "dump.detected": "{format}, {size}",
+  "dump.into_table": "Into table",
+  "dump.pick_table": "Choose the table to import the CSV into.",
+  "dump.csv_hint": "The first row must name the columns. \\N means NULL; bytes are written as 0x hex.",
+  "dump.progress": "{count} statements, {size} read",
+  "dump.failed_at": "Stopped at statement {statement}, line {line}.",
+  "dump.failed_note": "Statements before this one have been applied.",
+  "errors.import.too_large": "The file is larger than the import limit.",
+  "dump.imported": {
+    "one": "Import finished: {count} statement",
+    "other": "Import finished: {count} statements"
+  }
 }

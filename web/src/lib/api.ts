@@ -27,6 +27,11 @@ export function setCSRF(token: string): void {
   csrf = token;
 }
 
+// csrfToken is for requests that cannot go through api(), such as file uploads.
+export function csrfToken(): string {
+  return csrf;
+}
+
 export async function api<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
   const init: RequestInit & { headers: Record<string, string> } = {
     method,

@@ -1,0 +1,103 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import { ApiError, csrfToken } from './api';
+
+export interface ExportOptions {
+  format: 'sql' | 'csv';
+  tables: string[];
+  structure: boolean;
+  data: boolean;
+  drop: boolean;
+  gzip: boolean;
+}
+
+export function exportURL(db: string, o: ExportOptions): string {
+  const q = new URLSearchParams({ format: o.format, gzip: o.gzip ? '1' : '0' });
+  if (o.tables.length) q.set('tables', JSON.stringify(o.tables));
+  if (o.format === 'sql') {
+    q.set('structure', o.structure ? '1' : '0');
+    q.set('data', o.data ? '1' : '0');
+    q.set('drop', o.drop ? '1' : '0');
+  }
+  return `/api/databases/${encodeURIComponent(db)}/export?${q}`;
+}
+
+export interface ImportProgress {
+  statements: number;
+  bytes: number;
+}
+
+export interface ImportFailure {
+  statement: number;
+  line: number;
+  sql: string;
+  number?: number;
+  message: string;
+}
+
+export interface ImportEvent {
+  progress?: ImportProgress;
+  done?: ImportProgress;
+  error?: ImportFailure;
+}
+
+// formatOf guesses the import format from the file name.
+export function formatOf(name: string): 'sql' | 'csv' {
+  return /\.csv(\.gz)?$/i.test(name) ? 'csv' : 'sql';
+}
+
+// parseLines splits a chunked NDJSON stream; it returns the complete events and the unfinished rest.
+export function parseLines(buffer: string): { events: ImportEvent[]; rest: string } {
+  const parts = buffer.split('\n');
+  const rest = parts.pop() ?? '';
+  const events: ImportEvent[] = [];
+  for (const p of parts) if (p.trim()) events.push(JSON.parse(p));
+  return { events, rest };
+}
+
+// runImport uploads a file and reports each event the server streams back; it resolves with the last one.
+export async function runImport(
+  db: string,
+  file: File,
+  format: 'sql' | 'csv',
+  table: string,
+  onEvent: (e: ImportEvent) => void,
+  signal?: AbortSignal,
+): Promise<ImportEvent> {
+  const q = new URLSearchParams({ format });
+  if (format === 'csv') q.set('table', table);
+  let res: Response;
+  try {
+    res = await fetch(`/api/databases/${encodeURIComponent(db)}/import?${q}`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/octet-stream', 'X-CSRF-Token': csrfToken() },
+      body: file,
+      signal,
+    });
+  } catch {
+    throw new ApiError('network', 0);
+  }
+  if (!res.ok || !res.body) {
+    const data = await res.json().catch(() => undefined);
+    throw new ApiError(data?.error ?? 'server.error', res.status, data?.number, data?.message, data);
+  }
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = '';
+  let last: ImportEvent = {};
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    const { events, rest } = parseLines(buffer + value);
+    buffer = rest;
+    for (const e of events) {
+      last = e;
+      onEvent(e);
+    }
+  }
+  if (buffer.trim()) {
+    last = JSON.parse(buffer);
+    onEvent(last);
+  }
+  return last;
+}

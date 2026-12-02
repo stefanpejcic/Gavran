@@ -62,11 +62,11 @@ The name is Serbian for *raven*. Gavran is a sister project of [Golub](https://g
 - [x] Change engine, charset and collation
 
 **Export and import**
-- [ ] Export a database, several tables or one table as SQL or CSV
-- [ ] Structure only, data only, or both
-- [ ] Import SQL and CSV files, gzip compressed or not
-- [ ] Streaming in both directions, so large databases work at constant memory
-- [ ] Import progress, and the exact statement where an import failed
+- [x] Export a database, several tables or one table as SQL or CSV
+- [x] Structure only, data only, or both
+- [x] Import SQL and CSV files, gzip compressed or not
+- [x] Streaming in both directions, so large databases work at constant memory
+- [x] Import progress, and the exact statement where an import failed
 
 **Interface**
 - [x] Light and dark themes

@@ -10,12 +10,15 @@
   import { formatBytes, formatCount } from './lib/format';
   import { dropDatabaseSQL } from './lib/sql';
   import CreateTableForm from './CreateTableForm.svelte';
+  import ExportForm from './ExportForm.svelte';
+  import ImportForm from './ImportForm.svelte';
 
   let { db }: { db: string } = $props();
 
   const t = $derived(i18n.t);
   const tables = $derived(nav.tablesOf(db));
   let creating = $state(false);
+  let transfer = $state<'export' | 'import' | null>(null);
   const totalSize = $derived((tables ?? []).reduce((n, x) => n + x.dataSize + x.indexSize, 0));
 
   async function drop() {
@@ -48,6 +51,8 @@
     </div>
     <div class="head-actions">
       <button class="btn btn-primary" type="button" onclick={() => (creating = true)} data-testid="table-create">{t('structure.create_table')}</button>
+      <button class="btn" type="button" onclick={() => (transfer = 'export')} data-testid="db-export">{t('dump.export')}</button>
+      <button class="btn" type="button" onclick={() => (transfer = 'import')} data-testid="db-import">{t('dump.import')}</button>
       <button class="btn" type="button" onclick={drop} data-testid="db-drop">{t('db.drop')}</button>
     </div>
   </div>
@@ -96,6 +101,12 @@
     {/if}
   {/if}
 </section>
+
+{#if transfer === 'export'}
+  <ExportForm {db} onclose={() => (transfer = null)} />
+{:else if transfer === 'import'}
+  <ImportForm {db} onclose={() => (transfer = null)} ondone={() => (transfer = null)} />
+{/if}
 
 {#if creating}
   <CreateTableForm
