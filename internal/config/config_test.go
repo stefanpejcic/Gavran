@@ -1,0 +1,253 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package config
+
+import (
+	"encoding/base64"
+	"net/netip"
+	"strings"
+	"testing"
+	"time"
+)
+
+var testKey = base64.StdEncoding.EncodeToString([]byte("0123456789abcdef0123456789abcdef"))
+
+func env(m map[string]string) func(string) string {
+	return func(k string) string { return m[k] }
+}
+
+func base() map[string]string {
+	return map[string]string{
+		"GAVRAN_DB_HOST":    "db.example.com",
+		"GAVRAN_SECRET_KEY": testKey,
+	}
+}
+
+func with(kv ...string) map[string]string {
+	m := base()
+	for i := 0; i < len(kv); i += 2 {
+		if kv[i+1] == "" {
+			delete(m, kv[i])
+			continue
+		}
+		m[kv[i]] = kv[i+1]
+	}
+	return m
+}
+
+func publicLookup(string) ([]netip.Addr, error) {
+	return []netip.Addr{netip.MustParseAddr("203.0.113.10")}, nil
+}
+
+func privateLookup(string) ([]netip.Addr, error) {
+	return []netip.Addr{netip.MustParseAddr("10.0.0.5")}, nil
+}
+
+func TestDefaults(t *testing.T) {
+	c, err := Load(env(base()), publicLookup)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Listen != ":8080" {
+		t.Errorf("Listen = %q", c.Listen)
+	}
+	if c.DBMode != ModeFixed || len(c.DBHosts) != 1 || c.DBHosts[0] != (Server{Name: "db.example.com", Host: "db.example.com", Port: 3306}) {
+		t.Errorf("mode %q hosts %+v", c.DBMode, c.DBHosts)
+	}
+	if c.DBTLS != TLSPreferred {
+		t.Errorf("DBTLS = %q", c.DBTLS)
+	}
+	if c.SessionTTL != 12*time.Hour || c.QueryTimeout != 5*time.Minute {
+		t.Errorf("SessionTTL = %v QueryTimeout = %v", c.SessionTTL, c.QueryTimeout)
+	}
+	if c.MaxRows != 1000 || c.ImportMaxSize != 512<<20 {
+		t.Errorf("MaxRows = %d ImportMaxSize = %d", c.MaxRows, c.ImportMaxSize)
+	}
+	if c.DefaultLocale != "en" || c.DefaultTheme != "system" || c.LogLevel != "info" {
+		t.Errorf("defaults = %q %q %q", c.DefaultLocale, c.DefaultTheme, c.LogLevel)
+	}
+	if len(c.SecretKey) != 32 || c.HTTPS() || c.SSOEnabled() {
+		t.Errorf("key %d https %v sso %v", len(c.SecretKey), c.HTTPS(), c.SSOEnabled())
+	}
+}
+
+func TestFixedPort(t *testing.T) {
+	c, err := Load(env(with("GAVRAN_DB_PORT", "3307")), publicLookup)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.DBHosts[0].Port != 3307 || c.DBHosts[0].Addr() != "db.example.com:3307" {
+		t.Errorf("hosts = %+v", c.DBHosts)
+	}
+}
+
+func TestListMode(t *testing.T) {
+	c, err := Load(env(with(
+		"GAVRAN_DB_MODE", "list",
+		"GAVRAN_DB_HOST", "",
+		"GAVRAN_DB_HOSTS", "Primary=db1.example.com:3306, Replica = [2001:db8::1]:3307,local=db3",
+	)), publicLookup)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []Server{
+		{Name: "Primary", Host: "db1.example.com", Port: 3306},
+		{Name: "Replica", Host: "2001:db8::1", Port: 3307},
+		{Name: "local", Host: "db3", Port: 3306},
+	}
+	if len(c.DBHosts) != len(want) {
+		t.Fatalf("hosts = %+v", c.DBHosts)
+	}
+	for i := range want {
+		if c.DBHosts[i] != want[i] {
+			t.Errorf("host %d = %+v, want %+v", i, c.DBHosts[i], want[i])
+		}
+	}
+	if s, ok := c.Server("Replica"); !ok || s.Addr() != "[2001:db8::1]:3307" {
+		t.Errorf("Server(Replica) = %+v %v", s, ok)
+	}
+	if _, ok := c.Server("db1.example.com"); ok {
+		t.Error("Server must match names, not hosts")
+	}
+}
+
+func TestAnyMode(t *testing.T) {
+	c, err := Load(env(with("GAVRAN_DB_MODE", "any", "GAVRAN_DB_HOST", "", "GAVRAN_DB_ALLOW_PRIVATE", "true")), publicLookup)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.DBMode != ModeAny || len(c.DBHosts) != 0 || !c.DBAllowPrivate {
+		t.Errorf("c = %+v", c)
+	}
+}
+
+func TestSSO(t *testing.T) {
+	c, err := Load(env(with(
+		"GAVRAN_SSO_SECRET", strings.Repeat("s", 32),
+		"GAVRAN_SSO_ADMIN_USER", "gavran_admin",
+		"GAVRAN_SSO_ADMIN_PASSWORD", "pw",
+		"GAVRAN_SSO_GRANTS", "select, insert,UPDATE",
+	)), publicLookup)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !c.SSOEnabled() || c.SSOGrants != "SELECT, INSERT, UPDATE" {
+		t.Errorf("sso %v grants %q", c.SSOEnabled(), c.SSOGrants)
+	}
+
+	c, err = Load(env(with(
+		"GAVRAN_SSO_SECRET", strings.Repeat("s", 32),
+		"GAVRAN_SSO_ADMIN_USER", "gavran_admin",
+		"GAVRAN_SSO_ADMIN_PASSWORD", "pw",
+	)), publicLookup)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.SSOGrants != "ALL PRIVILEGES" {
+		t.Errorf("default grants %q", c.SSOGrants)
+	}
+}
+
+func TestImportSize(t *testing.T) {
+	for in, want := range map[string]int64{"1024": 1024, "10K": 10 << 10, "64M": 64 << 20, "2G": 2 << 30, "5m": 5 << 20} {
+		c, err := Load(env(with("GAVRAN_IMPORT_MAX_SIZE", in)), publicLookup)
+		if err != nil {
+			t.Fatalf("%s: %v", in, err)
+		}
+		if c.ImportMaxSize != want {
+			t.Errorf("%s = %d, want %d", in, c.ImportMaxSize, want)
+		}
+	}
+}
+
+func TestTLSNoneOnPrivateHost(t *testing.T) {
+	if _, err := Load(env(with("GAVRAN_DB_TLS", "none")), privateLookup); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestTrustProxy(t *testing.T) {
+	c, err := Load(env(with("GAVRAN_TRUST_PROXY", "10.0.0.1/8, 192.168.1.0/24")), publicLookup)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(c.TrustProxy) != 2 || c.TrustProxy[0].String() != "10.0.0.0/8" {
+		t.Errorf("TrustProxy = %v", c.TrustProxy)
+	}
+}
+
+func TestInvalid(t *testing.T) {
+	sso := []string{"GAVRAN_SSO_SECRET", strings.Repeat("s", 32), "GAVRAN_SSO_ADMIN_USER", "a", "GAVRAN_SSO_ADMIN_PASSWORD", "p"}
+	cases := []struct {
+		name   string
+		env    map[string]string
+		lookup LookupFunc
+		want   string
+	}{
+		{"no secret key", with("GAVRAN_SECRET_KEY", ""), nil, "GAVRAN_SECRET_KEY"},
+		{"bad base64 key", with("GAVRAN_SECRET_KEY", "!!!"), nil, "GAVRAN_SECRET_KEY"},
+		{"short key", with("GAVRAN_SECRET_KEY", base64.StdEncoding.EncodeToString([]byte("short"))), nil, "GAVRAN_SECRET_KEY"},
+		{"cert without key", with("GAVRAN_TLS_CERT", "/c.pem"), nil, "GAVRAN_TLS_KEY"},
+		{"key without cert", with("GAVRAN_TLS_KEY", "/k.pem"), nil, "GAVRAN_TLS_CERT"},
+		{"bad proxy", with("GAVRAN_TRUST_PROXY", "nope"), nil, "GAVRAN_TRUST_PROXY"},
+		{"bad mode", with("GAVRAN_DB_MODE", "all"), nil, "GAVRAN_DB_MODE"},
+		{"fixed without host", with("GAVRAN_DB_HOST", ""), nil, "GAVRAN_DB_HOST"},
+		{"fixed with list", with("GAVRAN_DB_HOSTS", "a=b"), nil, "GAVRAN_DB_HOSTS"},
+		{"fixed with allow private", with("GAVRAN_DB_ALLOW_PRIVATE", "true"), nil, "GAVRAN_DB_ALLOW_PRIVATE"},
+		{"bad port", with("GAVRAN_DB_PORT", "70000"), nil, "GAVRAN_DB_PORT"},
+		{"host with port", with("GAVRAN_DB_HOST", "db:3306"), nil, "GAVRAN_DB_HOST"},
+		{"list without hosts", with("GAVRAN_DB_MODE", "list", "GAVRAN_DB_HOST", ""), nil, "GAVRAN_DB_HOSTS"},
+		{"list with host", with("GAVRAN_DB_MODE", "list", "GAVRAN_DB_HOSTS", "a=b"), nil, "GAVRAN_DB_HOST"},
+		{"list with port", with("GAVRAN_DB_MODE", "list", "GAVRAN_DB_HOST", "", "GAVRAN_DB_HOSTS", "a=b", "GAVRAN_DB_PORT", "3306"), nil, "GAVRAN_DB_PORT"},
+		{"list entry without name", with("GAVRAN_DB_MODE", "list", "GAVRAN_DB_HOST", "", "GAVRAN_DB_HOSTS", "db1:3306"), nil, "GAVRAN_DB_HOSTS"},
+		{"list duplicate name", with("GAVRAN_DB_MODE", "list", "GAVRAN_DB_HOST", "", "GAVRAN_DB_HOSTS", "a=b,a=c"), nil, "GAVRAN_DB_HOSTS"},
+		{"list bad port", with("GAVRAN_DB_MODE", "list", "GAVRAN_DB_HOST", "", "GAVRAN_DB_HOSTS", "a=b:x"), nil, "GAVRAN_DB_HOSTS"},
+		{"any with host", with("GAVRAN_DB_MODE", "any"), nil, "GAVRAN_DB_HOST"},
+		{"bad allow private", with("GAVRAN_DB_MODE", "any", "GAVRAN_DB_HOST", "", "GAVRAN_DB_ALLOW_PRIVATE", "maybe"), nil, "GAVRAN_DB_ALLOW_PRIVATE"},
+		{"bad db tls", with("GAVRAN_DB_TLS", "skip-verify"), nil, "GAVRAN_DB_TLS"},
+		{"tls none on public host", with("GAVRAN_DB_TLS", "none"), publicLookup, "GAVRAN_DB_TLS"},
+		{"tls none in any mode", with("GAVRAN_DB_MODE", "any", "GAVRAN_DB_HOST", "", "GAVRAN_DB_TLS", "none"), privateLookup, "GAVRAN_DB_TLS"},
+		{"tls ca with none", with("GAVRAN_DB_TLS", "none", "GAVRAN_TLS_CA", "/ca.pem"), privateLookup, "GAVRAN_TLS_CA"},
+		{"short sso secret", with("GAVRAN_SSO_SECRET", "short", "GAVRAN_SSO_ADMIN_USER", "a", "GAVRAN_SSO_ADMIN_PASSWORD", "p"), nil, "GAVRAN_SSO_SECRET"},
+		{"sso without admin", with("GAVRAN_SSO_SECRET", strings.Repeat("s", 32)), nil, "GAVRAN_SSO_ADMIN_USER"},
+		{"sso without password", with("GAVRAN_SSO_SECRET", strings.Repeat("s", 32), "GAVRAN_SSO_ADMIN_USER", "a"), nil, "GAVRAN_SSO_ADMIN_PASSWORD"},
+		{"sso admin without secret", with("GAVRAN_SSO_ADMIN_USER", "a"), nil, "GAVRAN_SSO_SECRET"},
+		{"sso grants without secret", with("GAVRAN_SSO_GRANTS", "SELECT"), nil, "GAVRAN_SSO_SECRET"},
+		{"sso in any mode", with(append(sso, "GAVRAN_DB_MODE", "any", "GAVRAN_DB_HOST", "")...), nil, "GAVRAN_DB_MODE"},
+		{"sso unknown grant", with(append(sso, "GAVRAN_SSO_GRANTS", "SELECT; DROP USER x")...), nil, "GAVRAN_SSO_GRANTS"},
+		{"sso grant option", with(append(sso, "GAVRAN_SSO_GRANTS", "GRANT OPTION")...), nil, "GAVRAN_SSO_GRANTS"},
+		{"sso all mixed", with(append(sso, "GAVRAN_SSO_GRANTS", "ALL PRIVILEGES, SELECT")...), nil, "GAVRAN_SSO_GRANTS"},
+		{"bad ttl", with("GAVRAN_SESSION_TTL", "-1h"), nil, "GAVRAN_SESSION_TTL"},
+		{"bad timeout", with("GAVRAN_QUERY_TIMEOUT", "soon"), nil, "GAVRAN_QUERY_TIMEOUT"},
+		{"bad max rows", with("GAVRAN_MAX_ROWS", "0"), nil, "GAVRAN_MAX_ROWS"},
+		{"huge max rows", with("GAVRAN_MAX_ROWS", "10000000"), nil, "GAVRAN_MAX_ROWS"},
+		{"bad import size", with("GAVRAN_IMPORT_MAX_SIZE", "lots"), nil, "GAVRAN_IMPORT_MAX_SIZE"},
+		{"bad locale", with("GAVRAN_DEFAULT_LOCALE", "xx"), nil, "GAVRAN_DEFAULT_LOCALE"},
+		{"bad theme", with("GAVRAN_DEFAULT_THEME", "pink"), nil, "GAVRAN_DEFAULT_THEME"},
+		{"bad log level", with("GAVRAN_LOG_LEVEL", "loud"), nil, "GAVRAN_LOG_LEVEL"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			lookup := tc.lookup
+			if lookup == nil {
+				lookup = publicLookup
+			}
+			_, err := Load(env(tc.env), lookup)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("err = %v, want mention of %s", err, tc.want)
+			}
+		})
+	}
+}
+
+func TestReportsAllErrors(t *testing.T) {
+	_, err := Load(env(map[string]string{"GAVRAN_LOG_LEVEL": "loud"}), publicLookup)
+	if err == nil {
+		t.Fatal("want error")
+	}
+	for _, name := range []string{"GAVRAN_DB_HOST", "GAVRAN_SECRET_KEY", "GAVRAN_LOG_LEVEL"} {
+		if !strings.Contains(err.Error(), name) {
+			t.Errorf("missing %s in %v", name, err)
+		}
+	}
+}

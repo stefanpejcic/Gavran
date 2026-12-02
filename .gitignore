@@ -1,0 +1,10 @@
+/gavran
+/bin/
+/web/node_modules/
+/internal/ui/dist/*
+!/internal/ui/dist/.gitkeep
+/e2e/node_modules/
+/e2e/test-results/
+/e2e/playwright-report/
+/testdata/tls/*.pem
+/test-results/
