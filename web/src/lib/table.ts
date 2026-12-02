@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import type { Cell, Filter } from './cells';
+import type { ColumnDef, TableOptions } from './ddl';
 
 export interface Column {
   name: string;
@@ -15,6 +16,7 @@ export interface Column {
   collation: string;
   comment: string;
   kind: string;
+  expression?: string;
 }
 
 export interface Index {
@@ -47,6 +49,9 @@ export interface Structure {
   triggers: Trigger[];
   key: string[] | null;
   view: boolean;
+  // only the structure endpoint sends these, for editing
+  definitions?: ColumnDef[];
+  options?: TableOptions;
 }
 
 export interface Page {

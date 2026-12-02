@@ -235,7 +235,7 @@
   {/if}
 
   {#if tab === 'structure' && structure}
-    <StructureView {structure} />
+    <StructureView {db} {table} {structure} onchanged={() => loadStructure()} />
   {:else if structure}
     {#if !editable}
       <p class="readonly" data-testid="readonly-notice">{structure.view ? t('rows.view_readonly') : t('rows.no_key')}</p>
