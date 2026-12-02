@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import { expect, test } from '@playwright/test';
+import { failOnDialog, login } from './helpers';
+
+test('browse from databases to a table and back', async ({ page }) => {
+  await login(page);
+  const dbs = page.getByTestId('db-table');
+  await expect(dbs).toContainText('shop');
+  await expect(dbs).toContainText('edge_cases');
+  await dbs.getByRole('link', { name: 'shop', exact: true }).click();
+  await expect(page).toHaveURL(/\/db\/shop$/);
+  const tables = page.getByTestId('tables-table');
+  await expect(tables.getByRole('row', { name: /order_totals/ })).toContainText('View');
+  await expect(tables.getByRole('row', { name: /^orders/ })).toContainText('InnoDB');
+  await page.getByTestId('nav-tables').getByRole('link', { name: 'customers' }).click();
+  await expect(page).toHaveURL(/\/db\/shop\/table\/customers$/);
+  await expect(page.getByTestId('table-view')).toContainText('customers');
+  await page.goBack();
+  await expect(page.getByTestId('database-view')).toBeVisible();
+  await page.getByTestId('nav-back').click();
+  await expect(page.getByTestId('server-view')).toBeVisible();
+});
+
+test('deep links open directly', async ({ page }) => {
+  await login(page);
+  await page.goto('/db/edge_cases/table/' + encodeURIComponent('back`tick table'));
+  await expect(page.getByTestId('table-view')).toContainText('back`tick table');
+});
+
+test('filter narrows the sidebar', async ({ page }) => {
+  await login(page);
+  await page.getByTestId('nav-filter').fill('edge');
+  await expect(page.getByTestId('nav-databases').getByRole('link')).toHaveCount(1);
+});
+
+test('hostile names render as text', async ({ page }) => {
+  failOnDialog(page);
+  await login(page);
+  await page.goto('/db/edge_cases');
+  const tables = page.getByTestId('tables-table');
+  await expect(tables).toContainText("<script>alert('table')</script>");
+  await expect(tables).toContainText('ćirilica_ћирилица');
+  await expect(page.locator('script:not([src])')).toHaveCount(0);
+});
+
+test('bob only sees what MySQL grants him', async ({ page }) => {
+  await login(page, 'bob');
+  const dbs = page.getByTestId('db-table');
+  await expect(dbs).toContainText('shop');
+  await expect(dbs).not.toContainText('edge_cases');
+});
+
+test('create and drop a database, with the SQL shown', async ({ page }) => {
+  const name = `alice_e2e_${Date.now()}`;
+  await login(page);
+  await page.getByTestId('db-create').click();
+  await page.getByTestId('db-create-name').fill(name);
+  await page.getByTestId('db-create-collation').selectOption('utf8mb4_general_ci');
+  await page.getByTestId('db-create-submit').click();
+  await expect(page.getByTestId('notice-sql')).toHaveText(`CREATE DATABASE \`${name}\` COLLATE utf8mb4_general_ci`);
+  await expect(page.getByTestId('db-empty')).toBeVisible();
+
+  await page.getByTestId('db-drop').click();
+  await expect(page.getByTestId('dialog-sql')).toHaveText(`DROP DATABASE \`${name}\``);
+  await page.getByTestId('dialog-cancel').click();
+  await expect(page.getByTestId('database-view')).toBeVisible();
+
+  await page.getByTestId('db-drop').click();
+  await page.getByTestId('dialog-confirm').click();
+  await expect(page.getByTestId('notice-sql')).toHaveText(`DROP DATABASE \`${name}\``);
+  await expect(page.getByTestId('db-table')).not.toContainText(name);
+});
+
+test('a refused action shows the MySQL error', async ({ page }) => {
+  await login(page, 'bob');
+  await page.getByTestId('db-create').click();
+  await page.getByTestId('db-create-name').fill('bob_not_allowed');
+  await page.getByTestId('db-create-submit').click();
+  await expect(page.getByTestId('notice')).toContainText('MySQL error 1044');
+});

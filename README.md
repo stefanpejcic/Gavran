@@ -35,9 +35,9 @@ The name is Serbian for *raven*. Gavran is a sister project of [Golub](https://g
 - [x] Optional HTTPS with certificate reload, `/healthz`
 
 **Navigation**
-- [ ] Database list with sizes; create and drop databases
-- [ ] Table and view list with row counts, sizes, engine and collation
-- [ ] Quick filter for databases and tables
+- [x] Database list with sizes; create and drop databases
+- [x] Table and view list with row counts, sizes, engine and collation
+- [x] Quick filter for databases and tables
 
 **Browse and edit data**
 - [ ] Server-side paging, sorting and per-column filters

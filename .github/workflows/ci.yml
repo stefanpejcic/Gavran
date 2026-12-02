@@ -120,6 +120,22 @@ jobs:
         env:
           GAVRAN_IT_SERVERS: 127.0.0.1:13306,127.0.0.1:13307,127.0.0.1:13308,127.0.0.1:13309
         run: go test -run Integration -v ./...
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - name: playwright
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: e2e/playwright-report
       - name: logs on failure
         if: failure()
         run: docker compose -f e2e/docker-compose.yml logs
