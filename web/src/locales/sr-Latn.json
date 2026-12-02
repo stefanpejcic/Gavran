@@ -1,0 +1,12 @@
+{
+  "app.name": "Gavran",
+  "welcome.title": "Gavran se sprema",
+  "welcome.body": "Lagan veb klijent za MySQL i MariaDB. Prijava stiže uskoro.",
+  "settings.theme": "Tema",
+  "settings.theme.system": "Sistemska",
+  "settings.theme.light": "Svetla",
+  "settings.theme.dark": "Tamna",
+  "settings.language": "Jezik",
+  "language.en": "English",
+  "language.sr-Latn": "Srpski"
+}

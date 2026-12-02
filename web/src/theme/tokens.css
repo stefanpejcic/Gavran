@@ -1,0 +1,87 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+
+:root {
+  color-scheme: light;
+  --color-bg: #ffffff;
+  --color-surface: #f6f6f9;
+  --color-surface-raised: #ffffff;
+  --color-hover: #ececf2;
+  --color-border: #e3e3ea;
+  --color-input-border: #d6d6df;
+  --color-input-bg: #ffffff;
+  --color-text: #17151f;
+  --color-text-muted: #6a6878;
+  --color-accent: #5b4bd6;
+  --color-accent-text: #ffffff;
+  --color-link: #4a3bc2;
+  --color-focus: #5b4bd6;
+  --color-focus-ring: rgb(91 75 214 / 0.2);
+  --color-danger: #c62828;
+  --color-danger-text: #ffffff;
+  --color-success: #15803d;
+  --color-logo-bg: #1e1b2e;
+  --color-logo-fg: #f4f1fb;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.06);
+  --font-system: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Inter Variable", Inter, var(--font-system);
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  --radius: 0.5rem;
+  --radius-lg: 1rem;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --header-height: 3.25rem;
+  --sidebar-width: 16rem;
+}
+
+/* Kept in sync with the system dark block below; one is for explicit choice, one for system. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #15141b;
+  --color-surface: #0f0e14;
+  --color-surface-raised: #1e1c26;
+  --color-hover: #262430;
+  --color-border: #2a2834;
+  --color-input-border: #393645;
+  --color-input-bg: #1e1c26;
+  --color-text: #ecebf2;
+  --color-text-muted: #9c99ab;
+  --color-accent: #8f82ff;
+  --color-accent-text: #0f0e14;
+  --color-link: #a99fff;
+  --color-focus: #8f82ff;
+  --color-focus-ring: rgb(143 130 255 / 0.25);
+  --color-danger: #f87171;
+  --color-danger-text: #0f0e14;
+  --color-success: #4ade80;
+  --color-logo-bg: #f4f1fb;
+  --color-logo-fg: #1e1b2e;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.4);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    color-scheme: dark;
+    --color-bg: #15141b;
+    --color-surface: #0f0e14;
+    --color-surface-raised: #1e1c26;
+    --color-hover: #262430;
+    --color-border: #2a2834;
+    --color-input-border: #393645;
+    --color-input-bg: #1e1c26;
+    --color-text: #ecebf2;
+    --color-text-muted: #9c99ab;
+    --color-accent: #8f82ff;
+    --color-accent-text: #0f0e14;
+    --color-link: #a99fff;
+    --color-focus: #8f82ff;
+    --color-focus-ring: rgb(143 130 255 / 0.25);
+    --color-danger: #f87171;
+    --color-danger-text: #0f0e14;
+    --color-success: #4ade80;
+    --color-logo-bg: #f4f1fb;
+    --color-logo-fg: #1e1b2e;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.4);
+  }
+}

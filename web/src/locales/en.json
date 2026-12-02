@@ -1,0 +1,12 @@
+{
+  "app.name": "Gavran",
+  "welcome.title": "Gavran is getting ready",
+  "welcome.body": "A lightweight web client for MySQL and MariaDB. Sign-in comes next.",
+  "settings.theme": "Theme",
+  "settings.theme.system": "System",
+  "settings.theme.light": "Light",
+  "settings.theme.dark": "Dark",
+  "settings.language": "Language",
+  "language.en": "English",
+  "language.sr-Latn": "Srpski"
+}
