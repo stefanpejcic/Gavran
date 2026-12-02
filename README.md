@@ -28,10 +28,10 @@ The name is Serbian for *raven*. Gavran is a sister project of [Golub](https://g
 ### 0.1: first usable release
 
 **Login and connections**
-- [ ] Log in with a MySQL username and password
-- [ ] One fixed server (default), a list of named servers, or any server the user types (private addresses blocked unless allowed)
-- [ ] Single sign-on with temporary MySQL users scoped to the databases in the token
-- [ ] TLS to the database server, with a custom CA
+- [x] Log in with a MySQL username and password
+- [x] One fixed server (default), a list of named servers, or any server the user types (private addresses blocked unless allowed)
+- [x] Single sign-on with temporary MySQL users scoped to the databases in the token
+- [x] TLS to the database server, with a custom CA
 - [x] Optional HTTPS with certificate reload, `/healthz`
 
 **Navigation**
@@ -122,6 +122,36 @@ Some phpMyAdmin features do not fit a stateless tool or are better done elsewher
 - **Normalization wizard.**
 - **Setup script.** Configuration is environment variables only.
 - **Browser transformations plugins.** Common cases (images, hex, JSON) are shown built in.
+
+## Single sign-on
+
+A host app (a control panel, for example) can open Gavran for a user without asking for a MySQL password. It needs `GAVRAN_DB_MODE=fixed`, `GAVRAN_SSO_SECRET` (at least 32 characters), and an admin account in `GAVRAN_SSO_ADMIN_USER` and `GAVRAN_SSO_ADMIN_PASSWORD`.
+
+The host app builds the payload
+
+```
+user|db1,db2|expiry|nonce|lang|theme
+```
+
+- `user`: who this is in the host app, only logged
+- `db1,db2`: the databases the user may open
+- `expiry`: Unix time, at most 60 seconds ahead
+- `nonce`: at least 16 random characters; each token works once
+- `lang` and `theme`: optional, `en` or `sr-Latn`, and `system`, `light` or `dark`
+
+and redirects to `/sso?token=<base64url(payload)>.<base64url(HMAC-SHA256(secret, payload))>`, without padding. [`e2e/sso-link.sh`](e2e/sso-link.sh) shows it in a few lines of shell.
+
+Gavran then creates a temporary MySQL user named `gv_<expiry>_<random>` with a random password, grants it `GAVRAN_SSO_GRANTS` (default `ALL PRIVILEGES`, never `GRANT OPTION`) on exactly those databases, and runs all of the user's work as that account, so MySQL itself enforces the scope. The user is dropped on logout, and every Gavran instance drops expired `gv_` users on startup and every five minutes, so several replicas can share one server.
+
+The admin account never runs user SQL. It needs:
+
+```sql
+CREATE USER 'gavran_sso'@'%' IDENTIFIED BY '...';
+GRANT CREATE USER ON *.* TO 'gavran_sso'@'%';
+GRANT SELECT ON mysql.user TO 'gavran_sso'@'%';
+-- for every database (or name pattern) users may be given, the privileges Gavran hands out:
+GRANT ALL PRIVILEGES ON `customer\_%`.* TO 'gavran_sso'@'%' WITH GRANT OPTION;
+```
 
 ## License
 

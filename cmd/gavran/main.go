@@ -5,6 +5,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"io"
@@ -69,7 +70,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 	go pool.Run()
 	defer pool.Close()
 
-	handler := httpapi.New(httpapi.Options{
+	opts := httpapi.Options{
 		Version:    version,
 		Static:     ui.FS(),
 		HTTPS:      cfg.HTTPS(),
@@ -81,7 +82,24 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		SSOEnabled: cfg.SSOEnabled(),
 		SessionTTL: cfg.SessionTTL,
 		TrustProxy: cfg.TrustProxy,
-	})
+	}
+	if cfg.SSOEnabled() {
+		srv := cfg.DBHosts[0]
+		target := dbx.Target{Host: srv.Host, Port: srv.Port}
+		adminKey := dbx.Key(srv.Name, cfg.SSOAdminUser, cfg.SSOAdminPassword)
+		temp := &auth.TempUsers{
+			Grants: cfg.SSOGrants,
+			Admin: func(ctx context.Context) (*sql.DB, error) {
+				return pool.Get(ctx, adminKey, func(ctx context.Context) (*sql.DB, error) {
+					return connector.Open(ctx, target, cfg.SSOAdminUser, cfg.SSOAdminPassword)
+				})
+			},
+		}
+		opts.SSO = auth.NewSSOVerifier(cfg.SSOSecret)
+		opts.TempUsers = temp
+		go sweepTempUsers(ctx, temp)
+	}
+	handler := httpapi.New(opts)
 
 	srv := &http.Server{
 		Addr:              cfg.Listen,
@@ -124,6 +142,27 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		return err
 	}
 	return nil
+}
+
+// sweepTempUsers drops expired temporary users on startup and every few minutes; replicas may all do it.
+func sweepTempUsers(ctx context.Context, temp *auth.TempUsers) {
+	t := time.NewTicker(5 * time.Minute)
+	defer t.Stop()
+	for {
+		sctx, cancel := context.WithTimeout(ctx, time.Minute)
+		n, err := temp.Sweep(sctx, time.Now())
+		cancel()
+		if err != nil {
+			slog.Warn("temporary user sweep failed", "err", err)
+		} else if n > 0 {
+			slog.Info("temporary users swept", "dropped", n)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+	}
 }
 
 func reloadOnHUP(ctx context.Context, r *tlsx.Reloader) {

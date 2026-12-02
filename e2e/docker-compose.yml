@@ -58,3 +58,19 @@ services:
       mariadb1011: { condition: service_healthy }
       mariadb114: { condition: service_healthy }
     ports: ["127.0.0.1:${E2E_HTTP_PORT:-8080}:8080"]
+
+  gavran-sso:
+    build:
+      context: ..
+      args:
+        VERSION: e2e
+    env_file: test.env
+    environment:
+      GAVRAN_DB_HOST: mysql84
+      GAVRAN_DB_TLS: none
+      GAVRAN_SSO_SECRET: e2e-only-sso-secret-at-least-32-characters
+      GAVRAN_SSO_ADMIN_USER: gavran_sso
+      GAVRAN_SSO_ADMIN_PASSWORD: sso-admin-e2e-only
+    depends_on:
+      mysql84: { condition: service_healthy }
+    ports: ["127.0.0.1:${E2E_SSO_HTTP_PORT:-8081}:8080"]

@@ -6,6 +6,7 @@
   import { i18n } from './lib/locale.svelte';
   import { session } from './lib/session.svelte';
   import { errorMessage } from './lib/errors';
+  import { ApiError } from './lib/api';
   import { loadRemembered, saveRemembered } from './lib/remember';
 
   const t = $derived(i18n.t);
@@ -19,7 +20,15 @@
   let user = $state(remembered.user ?? '');
   let password = $state('');
   let busy = $state(false);
-  let error = $state('');
+  // kept as the raw error so the message follows a language switch
+  let failure = $state<unknown>(null);
+
+  // SSO failures land here as ?error=code
+  const fromRedirect = new URLSearchParams(location.search).get('error');
+  if (fromRedirect) {
+    failure = new ApiError(fromRedirect, 0);
+    history.replaceState(null, '', location.pathname);
+  }
 
   $effect(() => {
     if (mode === 'list' && servers.length && !servers.includes(server)) server = servers[0];
@@ -28,7 +37,7 @@
   async function submit(e: SubmitEvent) {
     e.preventDefault();
     busy = true;
-    error = '';
+    failure = null;
     const p = port ? Number(port) : undefined;
     try {
       await session.login({
@@ -41,7 +50,7 @@
       saveRemembered({ server, host: host.trim(), port: p, user });
       password = '';
     } catch (err) {
-      error = errorMessage(t, err);
+      failure = err;
     } finally {
       busy = false;
     }
@@ -107,8 +116,8 @@
       <input bind:value={password} name="password" type="password" autocomplete="current-password" data-testid="login-password" />
     </label>
 
-    {#if error}
-      <p class="error" role="alert" data-testid="login-error">{error}</p>
+    {#if failure}
+      <p class="error" role="alert" data-testid="login-error">{errorMessage(t, failure)}</p>
     {/if}
 
     <button type="submit" disabled={busy} data-testid="login-submit">

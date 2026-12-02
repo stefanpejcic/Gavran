@@ -176,3 +176,37 @@ func SweepTempUsers(ctx context.Context, admin *sql.DB, now time.Time) (int, err
 	}
 	return len(expired), errors.Join(errs...)
 }
+
+// TempUsers creates and drops temporary users through the SSO admin account.
+type TempUsers struct {
+	// Admin returns the SSO admin connection; it never runs user SQL.
+	Admin  func(ctx context.Context) (*sql.DB, error)
+	Grants string
+}
+
+// Create makes a temporary user for dbs that expires at exp.
+func (m *TempUsers) Create(ctx context.Context, dbs []string, exp time.Time) (string, string, error) {
+	admin, err := m.Admin(ctx)
+	if err != nil {
+		return "", "", err
+	}
+	return CreateTempUser(ctx, admin, dbs, m.Grants, exp)
+}
+
+// Drop removes a temporary user.
+func (m *TempUsers) Drop(ctx context.Context, user string) error {
+	admin, err := m.Admin(ctx)
+	if err != nil {
+		return err
+	}
+	return DropTempUser(ctx, admin, user)
+}
+
+// Sweep drops expired temporary users.
+func (m *TempUsers) Sweep(ctx context.Context, now time.Time) (int, error) {
+	admin, err := m.Admin(ctx)
+	if err != nil {
+		return 0, err
+	}
+	return SweepTempUsers(ctx, admin, now)
+}

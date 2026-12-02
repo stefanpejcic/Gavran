@@ -33,6 +33,19 @@ type Opener interface {
 	Open(ctx context.Context, t dbx.Target, user, password string) (*sql.DB, error)
 }
 
+// TempUserStore creates and drops the temporary users behind SSO sessions.
+type TempUserStore interface {
+	Create(ctx context.Context, dbs []string, exp time.Time) (user, password string, err error)
+	Drop(ctx context.Context, user string) error
+}
+
+// Pref cookies are read by the pre-paint script and hold no secrets.
+const (
+	langCookie       = "gavran_lang"
+	themeCookie      = "gavran_theme"
+	prefCookieMaxAge = 365 * 24 * 3600
+)
+
 type authAPI struct {
 	o       Options
 	limiter *failLimiter
@@ -211,11 +224,65 @@ func (a *authAPI) login(w http.ResponseWriter, r *http.Request) {
 
 func (a *authAPI) logout(w http.ResponseWriter, r *http.Request, s auth.Session) {
 	a.o.Pool.Drop(dbx.Key(s.Server, s.User, s.Password))
+	if s.Temp && a.o.TempUsers != nil {
+		// a failed drop is not fatal: the sweep removes the user once it expires
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 10*time.Second)
+		if err := a.o.TempUsers.Drop(ctx, s.User); err != nil {
+			slog.Warn("dropping temporary user failed", "err", err)
+		}
+		cancel()
+	}
 	http.SetCookie(w, &http.Cookie{ //nolint:gosec // Secure follows the request scheme so plain-HTTP setups behind a proxy still work
 		Name: SessionCookie, Value: "", Path: "/", MaxAge: -1,
 		HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: isSecure(r, a.o.HTTPS, a.o.TrustProxy),
 	})
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (a *authAPI) sso(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	fail := func(code string) {
+		http.Redirect(w, r, "/?error="+code, http.StatusSeeOther)
+	}
+	ip := clientIP(r, a.o.TrustProxy)
+	claims, err := a.o.SSO.Verify(r.URL.Query().Get("token"))
+	if err != nil {
+		slog.Info("sso token rejected", "err", err, "ip", ip)
+		fail("auth.sso_invalid")
+		return
+	}
+	srv := a.o.Servers[0]
+	exp := a.now().Add(a.o.SessionTTL)
+	user, password, err := a.o.TempUsers.Create(r.Context(), claims.Databases, exp)
+	if err != nil {
+		slog.Error("sso temporary user failed", "err", err, "sso_user", claims.User)
+		fail("auth.sso_failed")
+		return
+	}
+	target := dbx.Target{Host: srv.Host, Port: srv.Port}
+	if _, err := a.o.Pool.Get(r.Context(), dbx.Key(srv.Name, user, password), func(ctx context.Context) (*sql.DB, error) {
+		return a.o.Opener.Open(ctx, target, user, password)
+	}); err != nil {
+		slog.Error("sso temporary user cannot log in", "err", err, "sso_user", claims.User)
+		_ = a.o.TempUsers.Drop(context.WithoutCancel(r.Context()), user)
+		fail("auth.sso_failed")
+		return
+	}
+	s := auth.Session{Server: srv.Name, User: user, Password: password, Temp: true, CSRF: auth.RandomToken(), Expires: exp.Unix()}
+	if !a.issue(w, r, &s) {
+		return
+	}
+	secure := isSecure(r, a.o.HTTPS, a.o.TrustProxy)
+	for name, val := range map[string]string{langCookie: claims.Lang, themeCookie: claims.Theme} {
+		if val == "" {
+			continue
+		}
+		http.SetCookie(w, &http.Cookie{ //nolint:gosec // read by the pre-paint script, holds no secrets
+			Name: name, Value: val, Path: "/", MaxAge: prefCookieMaxAge, SameSite: http.SameSiteLaxMode, Secure: secure,
+		})
+	}
+	slog.Info("sso login", "ip", ip, "sso_user", claims.User, "databases", len(claims.Databases))
+	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
 // issue sets the session cookie; it writes an error response on failure.

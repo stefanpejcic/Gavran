@@ -32,5 +32,7 @@
   "errors.db.error": "MySQL error {number}: {message}",
   "errors.request.invalid": "The request was not valid.",
   "errors.network": "No connection to Gavran. Check your network.",
-  "errors.unknown": "Something went wrong. Try again."
+  "errors.unknown": "Something went wrong. Try again.",
+  "errors.auth.sso_invalid": "The sign-in link is invalid or has expired. Open the database again from your control panel.",
+  "errors.auth.sso_failed": "Single sign-on could not set up your database access. Try again, or contact your provider."
 }

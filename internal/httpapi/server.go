@@ -31,6 +31,8 @@ type Options struct {
 	Mode       config.Mode
 	Servers    []config.Server
 	SSOEnabled bool
+	SSO        *auth.SSOVerifier
+	TempUsers  TempUserStore
 	SessionTTL time.Duration
 	TrustProxy []netip.Prefix
 }
@@ -51,6 +53,9 @@ func New(o Options) http.Handler {
 		mux.HandleFunc("POST /api/login", a.login)
 		mux.HandleFunc("GET /api/session", a.withSession(a.session))
 		mux.HandleFunc("POST /api/logout", a.withSession(a.logout))
+		if o.SSO != nil && o.TempUsers != nil {
+			mux.HandleFunc("GET /sso", a.sso)
+		}
 	}
 	mux.Handle("/", fallback(spa(o.Static)))
 	return securityHeaders(o.HTTPS, http.NewCrossOriginProtection().Handler(mux))

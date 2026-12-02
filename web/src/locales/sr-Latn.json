@@ -32,5 +32,7 @@
   "errors.db.error": "MySQL greška {number}: {message}",
   "errors.request.invalid": "Zahtev nije ispravan.",
   "errors.network": "Nema veze sa Gavranom. Proverite mrežu.",
-  "errors.unknown": "Nešto nije u redu. Pokušajte ponovo."
+  "errors.unknown": "Nešto nije u redu. Pokušajte ponovo.",
+  "errors.auth.sso_invalid": "Link za prijavu nije ispravan ili je istekao. Otvorite bazu ponovo iz kontrolnog panela.",
+  "errors.auth.sso_failed": "Jedinstvena prijava nije mogla da podesi pristup bazi. Pokušajte ponovo ili se obratite provajderu."
 }
