@@ -98,6 +98,15 @@ func TestIntegrationSchema(t *testing.T) {
 				}
 			}
 
+			cols, err := Columns(ctx, db, "shop", "customers")
+			if err != nil || len(cols) != 5 || cols[4].Name != "created_at" || cols[4].Generated || cols[4].Default == nil {
+				t.Errorf("customers.created_at %+v %v", cols, err)
+			}
+			cols, _ = Columns(ctx, db, "edge_cases", "generated_cols")
+			if !cols[3].Generated || !strings.Contains(cols[3].Expression, "price") || !cols[4].Generated || cols[1].Generated || cols[1].Expression != "" {
+				t.Errorf("generated %+v", cols)
+			}
+
 			colls, err := Collations(ctx, db)
 			if err != nil || len(colls) < 50 {
 				t.Fatalf("collations %d %v", len(colls), err)

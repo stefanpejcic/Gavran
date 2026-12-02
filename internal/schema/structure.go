@@ -22,6 +22,8 @@ type Column struct {
 	AutoIncr  bool    `json:"autoIncrement"`
 	Collation string  `json:"collation"`
 	Comment   string  `json:"comment"`
+	// Expression is the generation expression of a generated column
+	Expression string `json:"expression,omitempty"`
 	// Kind tells the grid how values travel: number, text, binary, bit, spatial, json, date, enum, set
 	Kind string `json:"kind"`
 }
@@ -70,7 +72,7 @@ func Kind(dataType string) string {
 // Columns lists a table's columns in order.
 func Columns(ctx context.Context, db *sql.DB, database, table string) ([]Column, error) {
 	rows, err := db.QueryContext(ctx, `SELECT COLUMN_NAME, COLUMN_TYPE, DATA_TYPE, IS_NULLABLE, COLUMN_DEFAULT,
-			COLUMN_KEY, EXTRA, COALESCE(COLLATION_NAME, ''), COLUMN_COMMENT
+			COLUMN_KEY, EXTRA, COALESCE(COLLATION_NAME, ''), COLUMN_COMMENT, COALESCE(GENERATION_EXPRESSION, '')
 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? ORDER BY ORDINAL_POSITION`, database, table)
 	if err != nil {
 		return nil, err
@@ -81,7 +83,7 @@ func Columns(ctx context.Context, db *sql.DB, database, table string) ([]Column,
 		var c Column
 		var nullable string
 		var def sql.NullString
-		if err := rows.Scan(&c.Name, &c.Type, &c.DataType, &nullable, &def, &c.Key, &c.Extra, &c.Collation, &c.Comment); err != nil {
+		if err := rows.Scan(&c.Name, &c.Type, &c.DataType, &nullable, &def, &c.Key, &c.Extra, &c.Collation, &c.Comment, &c.Expression); err != nil {
 			return nil, err
 		}
 		c.Nullable = nullable == "YES"
@@ -89,7 +91,8 @@ func Columns(ctx context.Context, db *sql.DB, database, table string) ([]Column,
 			c.Default = &def.String
 		}
 		extra := strings.ToUpper(c.Extra)
-		c.Generated = strings.Contains(extra, "GENERATED") || strings.Contains(extra, "VIRTUAL") || strings.Contains(extra, "PERSISTENT") || strings.Contains(extra, "STORED")
+		// MySQL marks expression defaults DEFAULT_GENERATED, which is not a generated column
+		c.Generated = strings.Contains(extra, "VIRTUAL") || strings.Contains(extra, "PERSISTENT") || strings.Contains(extra, "STORED")
 		c.AutoIncr = strings.Contains(extra, "AUTO_INCREMENT")
 		c.Kind = Kind(c.DataType)
 		out = append(out, c)
