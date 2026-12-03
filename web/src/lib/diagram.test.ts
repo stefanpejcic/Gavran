@@ -51,6 +51,26 @@ describe('designer layout', () => {
   });
 });
 
+describe('join lines', () => {
+  const box = (x: number, y: number, w = 200) => ({ x, y, w, h: 100 });
+  const ends = (p: string) => {
+    const n = p.match(/-?\d+(\.\d+)?/g)!.map(Number);
+    return { x1: n[0], x2: n[n.length - 2] };
+  };
+
+  it('goes straight between facing sides, even when the tables overlap a little', () => {
+    expect(ends(edgePath(box(0, 0), 0, box(300, 0), 0))).toEqual({ x1: 200, x2: 300 });
+    expect(ends(edgePath(box(0, 0), 0, box(190, 150), 0))).toEqual({ x1: 200, x2: 190 });
+    expect(ends(edgePath(box(300, 0), 0, box(0, 0), 0))).toEqual({ x1: 300, x2: 200 });
+    expect(ends(edgePath(box(441, 0, 422), 0, box(181, 175, 270), 0))).toEqual({ x1: 441, x2: 451 });
+  });
+
+  it('keeps to the nearer side when tables are stacked', () => {
+    expect(ends(edgePath(box(0, 0, 300), 0, box(0, 200, 200), 0))).toEqual({ x1: 0, x2: 0 });
+    expect(ends(edgePath(box(100, 0, 200), 0, box(0, 200, 300), 0))).toEqual({ x1: 300, x2: 300 });
+  });
+});
+
 describe('designer svg', () => {
   it('escapes names and uses the colors it is given', () => {
     const svg = toSVG(d, layout(d, {}), { bg: '#111', surface: '#222', border: '#333', text: '#444', muted: '#555', accent: '#666' });

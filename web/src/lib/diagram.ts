@@ -50,6 +50,8 @@ export const HEAD = 30;
 export const ROW = 20;
 const PAD = 10;
 const GAP = 56;
+// how far tables may overlap sideways and still be joined between their facing sides
+const SLACK = 60;
 // a monospace character is about 0.6em; the designer draws at 12px
 const CHAR = 7.2;
 
@@ -129,13 +131,18 @@ export function edgePath(from: Box, fromRow: number, to: Box, toRow: number): st
     const x = from.x + from.w;
     return `M${x} ${y1} C${x + 40} ${y1} ${x + 40} ${y2 + (y1 === y2 ? ROW : 0)} ${x} ${y2}`;
   }
-  const right = to.x + to.w / 2 >= from.x + from.w / 2;
-  const x1 = right ? from.x + from.w : from.x;
-  // when the boxes overlap sideways, both lines leave on the same side
-  const overlap = right ? to.x < x1 : to.x + to.w > x1;
-  const x2 = overlap ? (right ? to.x + to.w : to.x) : right ? to.x : to.x + to.w;
-  const d1 = right ? 1 : -1;
-  const d2 = overlap ? d1 : -d1;
+  // facing sides while the tables are apart or overlap only a little; stacked tables keep to the nearer side
+  const gapRight = to.x - (from.x + from.w);
+  const gapLeft = from.x - (to.x + to.w);
+  let x1: number, x2: number, d1: number, d2: number;
+  if (Math.max(gapRight, gapLeft) >= -SLACK) {
+    const right = gapRight >= gapLeft;
+    [x1, x2, d1, d2] = right ? [from.x + from.w, to.x, 1, -1] : [from.x, to.x + to.w, -1, 1];
+  } else if (Math.abs(from.x - to.x) < Math.abs(from.x + from.w - (to.x + to.w))) {
+    [x1, x2, d1, d2] = [from.x, to.x, -1, -1];
+  } else {
+    [x1, x2, d1, d2] = [from.x + from.w, to.x + to.w, 1, 1];
+  }
   const bend = Math.max(40, Math.abs(x2 - x1) / 2);
   return `M${x1} ${y1} C${x1 + d1 * bend} ${y1} ${x2 + d2 * bend} ${y2} ${x2} ${y2}`;
 }
