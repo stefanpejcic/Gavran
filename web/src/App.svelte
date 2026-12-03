@@ -119,8 +119,8 @@
           <DatabaseView db={route.db} />
         {/key}
       {:else}
-        {#key `${route.db}\u0000${route.table}\u0000${JSON.stringify(route.filters ?? [])}`}
-          <TableView db={route.db} table={route.table} initialFilters={route.filters} />
+        {#key `${route.db}\u0000${route.table}\u0000${JSON.stringify(route.filters ?? [])}\u0000${route.search ?? ''}`}
+          <TableView db={route.db} table={route.table} initialFilters={route.filters} initialSearch={route.search} />
         {/key}
       {/if}
     </main>

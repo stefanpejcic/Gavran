@@ -12,6 +12,7 @@
   import CreateTableForm from './CreateTableForm.svelte';
   import ViewForm from './ViewForm.svelte';
   import RoutineList from './RoutineList.svelte';
+  import SearchForm from './SearchForm.svelte';
   import TriggerList from './TriggerList.svelte';
   import EventList from './EventList.svelte';
   import { SvelteSet } from 'svelte/reactivity';
@@ -25,6 +26,7 @@
   const tables = $derived(nav.tablesOf(db));
   let creating = $state(false);
   let creatingView = $state(false);
+  let searching = $state(false);
   let transfer = $state<'export' | 'import' | null>(null);
   const selected = new SvelteSet<string>();
   const baseTables = $derived((tables ?? []).filter((x) => !x.view).map((x) => x.name));
@@ -80,11 +82,16 @@
     <div class="head-actions">
       <button class="btn btn-primary" type="button" onclick={() => (creating = true)} data-testid="table-create">{t('structure.create_table')}</button>
       <button class="btn" type="button" onclick={() => (creatingView = true)} data-testid="view-create">{t('view.create')}</button>
+      <button class="btn" type="button" aria-pressed={searching} onclick={() => (searching = !searching)} data-testid="db-search-toggle">{t('search.title')}</button>
       <button class="btn" type="button" onclick={() => (transfer = 'export')} data-testid="db-export">{t('dump.export')}</button>
       <button class="btn" type="button" onclick={() => (transfer = 'import')} data-testid="db-import">{t('dump.import')}</button>
       <button class="btn" type="button" onclick={drop} data-testid="db-drop">{t('db.drop')}</button>
     </div>
   </div>
+
+  {#if searching}
+    <SearchForm {db} onclose={() => (searching = false)} />
+  {/if}
 
   {#if tables}
     {#if tables.length === 0}

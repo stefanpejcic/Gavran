@@ -24,6 +24,24 @@ func TestIntegrationViews(t *testing.T) {
 			var res struct{ SQL, Error, Message string }
 			c.do("POST", "/api/query", fmt.Sprintf(`{"database":%q,"sql":"CREATE TABLE t (id int primary key, n int); INSERT INTO t VALUES (1, 5), (2, 50)"}`, db), nil)
 
+			var hits []struct {
+				Table string
+				Count int64
+			}
+			if code := c.do("POST", api+"/search", `{"term":"50"}`, &hits); code != 200 || len(hits) != 1 || hits[0].Table != "t" || hits[0].Count != 1 {
+				t.Fatalf("search %d %+v", code, hits)
+			}
+			var page struct {
+				Rows  [][]any
+				Total int64
+			}
+			if code := c.do("POST", api+"/tables/t/rows/query", `{"search":"5"}`, &page); code != 200 || len(page.Rows) != 2 {
+				t.Fatalf("rows search %d %+v", code, page)
+			}
+			if c.do("POST", api+"/tables/t/rows/query", `{"search":"50","filters":[{"column":"id","op":"eq","value":"1"}]}`, &page); len(page.Rows) != 0 {
+				t.Fatalf("search with filter %+v", page)
+			}
+
 			body := `{"name":"big","definition":"SELECT id, n FROM t WHERE n > 10;","checkOption":"cascaded","preview":true}`
 			if code := c.do("POST", api+"/views", body, &res); code != 200 || !strings.HasPrefix(res.SQL, "CREATE VIEW") {
 				t.Fatalf("preview %d %+v", code, res)

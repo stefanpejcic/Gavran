@@ -16,6 +16,9 @@ describe('routes', () => {
     expect(parseRoute('/sql', '?db=shop')).toEqual({ sql: true, db: 'shop' });
     expect(routePath({ sql: true, db: 'a b' })).toBe('/sql?db=a%20b');
     expect(parseRoute('/db/shop/table/t', '?f=nope')).toEqual({ db: 'shop', table: 't' });
+    const s = { db: 'shop', table: 'orders', search: '50% & more', filters: [{ column: 'id', op: 'ge', value: '2' }] };
+    const [p2, q2] = routePath(s).split('?');
+    expect(parseRoute(p2, '?' + q2)).toEqual(s);
   });
   it('ignores unknown or broken paths', () => {
     expect(parseRoute('/')).toEqual({});

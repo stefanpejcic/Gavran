@@ -50,6 +50,8 @@ type Request struct {
 	Limit   int      `json:"limit"`
 	Sort    *Sort    `json:"sort"`
 	Filters []Filter `json:"filters"`
+	// Search matches rows where any column contains the text, like a find across the table
+	Search string `json:"search"`
 }
 
 // Table is what a query needs to know about the table.
@@ -178,6 +180,31 @@ func (t Table) where(filters []Filter) (string, []any, error) {
 	return " WHERE " + strings.Join(conds, " AND "), args, nil
 }
 
+// SearchWhere matches rows where any searchable column contains term; binary and spatial
+// columns are left out. It returns "" when the table has no column to search.
+func SearchWhere(t Table, term string) (string, []any) {
+	pattern := "%" + dialect.EscapeLike(term) + "%"
+	var conds []string
+	var args []any
+	for _, c := range t.Columns {
+		q := dialect.QuoteIdent(c.Name)
+		switch c.Kind {
+		case "binary", "spatial":
+			continue
+		case "text", "enum", "set":
+			conds = append(conds, q+" LIKE ?")
+		default:
+			// numbers, dates and JSON compare as their text, the way they are shown
+			conds = append(conds, "CAST("+q+" AS CHAR) LIKE ?")
+		}
+		args = append(args, pattern)
+	}
+	if len(conds) == 0 {
+		return "", nil
+	}
+	return "(" + strings.Join(conds, " OR ") + ")", args
+}
+
 // BuildPage turns a request into SQL; limit is clamped to 1..maxRows.
 func BuildPage(t Table, req Request, maxRows int) (Page, error) {
 	if req.Limit <= 0 || req.Limit > maxRows {
@@ -189,6 +216,19 @@ func BuildPage(t Table, req Request, maxRows int) (Page, error) {
 	where, args, err := t.where(req.Filters)
 	if err != nil {
 		return Page{}, err
+	}
+	if req.Search != "" {
+		cond, sargs := SearchWhere(t, req.Search)
+		if cond == "" {
+			// nothing to search in, so nothing matches
+			cond = "FALSE"
+		}
+		if where == "" {
+			where = " WHERE " + cond
+		} else {
+			where += " AND " + cond
+		}
+		args = append(args, sargs...)
 	}
 	fs := t.fields()
 	exprs := make([]string, len(fs))

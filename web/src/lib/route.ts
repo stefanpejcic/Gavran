@@ -7,6 +7,8 @@ export interface Route {
   table?: string;
   // filters opened from a foreign key link travel in ?f=
   filters?: Filter[];
+  // a search across all columns travels in ?q=
+  search?: string;
   // the SQL editor lives at /sql
   sql?: boolean;
 }
@@ -31,8 +33,13 @@ export function parseRoute(path: string, search = ''): Route {
   if (parts[2] === 'table' && parts.length >= 4) {
     const table = dec(parts[3]);
     if (table !== undefined) {
-      const filters = parseFilters(new URLSearchParams(search).get('f'));
-      return filters ? { db, table, filters } : { db, table };
+      const params = new URLSearchParams(search);
+      const r: Route = { db, table };
+      const filters = parseFilters(params.get('f'));
+      if (filters) r.filters = filters;
+      const q = params.get('q');
+      if (q) r.search = q;
+      return r;
     }
   }
   return { db };
@@ -58,5 +65,9 @@ export function routePath(r: Route): string {
   const db = `/db/${encodeURIComponent(r.db)}`;
   if (r.table === undefined) return db;
   const path = `${db}/table/${encodeURIComponent(r.table)}`;
-  return r.filters?.length ? `${path}?f=${encodeURIComponent(JSON.stringify(r.filters))}` : path;
+  const params = new URLSearchParams();
+  if (r.filters?.length) params.set('f', JSON.stringify(r.filters));
+  if (r.search) params.set('q', r.search);
+  const qs = params.toString();
+  return qs ? `${path}?${qs}` : path;
 }

@@ -414,5 +414,21 @@
   "maintain.repair": "Popravi",
   "maintain.close": "Zatvori",
   "maintain.select_all": "Izaberi sve tabele",
-  "maintain.select": "Izaberi {name}"
+  "maintain.select": "Izaberi {name}",
+  "rows.search": "Pretraži sve kolone",
+  "search.title": "Pretraga",
+  "search.placeholder": "Tekst koji tražite u svim tabelama",
+  "search.run": "Traži",
+  "search.running": "Pretražujem…",
+  "search.summary": {
+    "one": "{count} pogodak za „{term}“ u tabelama: {tables}",
+    "few": "{count} pogotka za „{term}“ u tabelama: {tables}",
+    "other": "{count} pogodaka za „{term}“ u tabelama: {tables}"
+  },
+  "search.matches": {
+    "one": "{n} red",
+    "few": "{n} reda",
+    "other": "{n} redova"
+  },
+  "errors.search.empty": "Unesite tekst za pretragu."
 }

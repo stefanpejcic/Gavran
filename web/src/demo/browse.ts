@@ -15,6 +15,7 @@ export interface PageRequest {
   limit?: number;
   sort?: { column: string; desc?: boolean } | null;
   filters?: Filter[];
+  search?: string;
 }
 
 const like = (s: string) => s.replace(/[\\%_]/g, (m) => '\\' + m);
@@ -81,7 +82,19 @@ function where(e: Engine, cols: Column[], filters: Filter[]) {
         throw bad(`unknown filter "${f.op}"`);
     }
   }
-  return { sql: sql.length ? ' WHERE ' + sql.join(' AND ') : '', shown: shown.length ? ' WHERE ' + shown.join(' AND ') : '', args };
+  return { sql: sql.length ? ' WHERE ' + sql.join(' AND ') : '', shown: shown.length ? ' WHERE ' + shown.join(' AND ') : '', args, sqlParts: sql, shownParts: shown };
+}
+
+// searchWhere matches the Go SearchWhere: any column but binary and spatial ones contains the text
+export function searchWhere(cols: Column[], term: string) {
+  const p = '%' + like(term) + '%';
+  const use = cols.filter((c) => c.kind !== 'binary' && c.kind !== 'spatial');
+  if (!use.length) return null;
+  return {
+    sql: '(' + use.map((c) => `CAST(${sq(c.name)} AS TEXT) LIKE ? ESCAPE '\\'`).join(' OR ') + ')',
+    shown: '(' + use.map((c) => (['text', 'enum', 'set'].includes(c.kind) ? `${q(c.name)} LIKE ?` : `CAST(${q(c.name)} AS CHAR) LIKE ?`)).join(' OR ') + ')',
+    args: use.map(() => p),
+  };
 }
 
 export function page(e: Engine, db: string, table: string, req: PageRequest, maxRows = 1000) {
@@ -91,6 +104,14 @@ export function page(e: Engine, db: string, table: string, req: PageRequest, max
   const limit = Math.min(Math.max(1, req.limit || 50), maxRows);
   const offset = Math.max(0, req.offset || 0);
   const w = where(e, cols, req.filters ?? []);
+  if (req.search) {
+    const s = searchWhere(cols, req.search);
+    w.sqlParts.push(s ? s.sql : '0');
+    w.shownParts.push(s ? s.shown.replaceAll('?', quoteValue('%' + like(req.search) + '%')) : 'FALSE');
+    if (s) w.args.push(...s.args);
+    w.sql = ' WHERE ' + w.sqlParts.join(' AND ');
+    w.shown = ' WHERE ' + w.shownParts.join(' AND ');
+  }
   const order: string[] = [];
   const orderShown: string[] = [];
   if (req.sort) {

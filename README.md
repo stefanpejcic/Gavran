@@ -81,7 +81,7 @@ The name is Serbian for *raven*. Gavran is a sister project of [Golub](https://g
 - [x] Triggers and events: create, edit and drop
 - [x] Table maintenance: check, analyze, optimize and repair
 - [ ] Rename and copy databases
-- [ ] Search for a value in all tables of a database
+- [x] Search for a value in all tables of a database
 - [ ] Find and replace in a column
 - [ ] Choose a display column for foreign keys and pick values from a dropdown
 - [ ] Query history and saved queries, kept in the browser

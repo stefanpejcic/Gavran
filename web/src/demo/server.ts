@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A stand-in for the Go API: the same routes and JSON shapes, answered from the in-browser database.
 
-import { insert, page, remove, update, value } from './browse';
+import { insert, page, remove, searchWhere, update, value } from './browse';
 import { alterTable, copyTable, createTable, dropTable, renameTable, truncateTable } from './ddl';
 import { exportCSV, exportSQL, importCSV, importSQL } from './dump';
 import { DemoError, type Engine, q, quoteValue, sq } from './engine';
@@ -104,6 +104,19 @@ export class DemoServer {
     }
     if (parts[3] === 'export') return this.exportDB(db, url);
     if (parts[3] === 'import') return this.importDB(req, db, url);
+    if (parts[3] === 'search' && m === 'POST') {
+      const b = await this.body<{ term?: string }>(req);
+      const term = (b.term ?? '').trim();
+      if (!term) throw new DemoError(400, 'search.empty');
+      const hits = [];
+      for (const t of e.tableNames(db)) {
+        const s = searchWhere(e.columns(db, t), term);
+        if (!s) continue;
+        const count = Number(e.exec(db, `SELECT COUNT(*) FROM ${sq(t)} WHERE ${s.sql}`, s.args).values[0][0]);
+        if (count) hits.push({ table: t, count });
+      }
+      return json(200, hits);
+    }
     if (parts[3] === 'maintenance' && m === 'POST') {
       const b = await this.body<{ op?: string; tables?: string[] }>(req);
       const op = String(b.op ?? '').toUpperCase();

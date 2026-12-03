@@ -167,4 +167,11 @@ describe('demo engine', () => {
     expect(readView(e, 'shop', 'order_totals').definition).toMatch(/^SELECT o\.id/);
     expect(() => readView(e, 'shop', 'orders')).toThrow();
   });
+  it('searches every column of a table and of a database', () => {
+    const e = fresh();
+    expect(page(e, 'shop', 'customers', { search: 'novi' }).total).toBe(1);
+    expect(page(e, 'shop', 'products', { search: '12.5' }).total).toBe(1);
+    expect(page(e, 'shop', 'customers', { search: '50%' }).total).toBe(0);
+    expect(page(e, 'shop', 'customers', { search: 'example', filters: [{ column: 'city', op: 'null', value: '' }] }).total).toBe(1);
+  });
 });

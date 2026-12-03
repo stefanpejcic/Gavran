@@ -403,5 +403,19 @@
   "maintain.repair": "Repair",
   "maintain.close": "Close",
   "maintain.select_all": "Select all tables",
-  "maintain.select": "Select {name}"
+  "maintain.select": "Select {name}",
+  "rows.search": "Search all columns",
+  "search.title": "Search",
+  "search.placeholder": "Text to find in every table",
+  "search.run": "Search",
+  "search.running": "Searching…",
+  "search.summary": {
+    "one": "{count} match for “{term}” in {tables} tables",
+    "other": "{count} matches for “{term}” in {tables} tables"
+  },
+  "search.matches": {
+    "one": "{n} row",
+    "other": "{n} rows"
+  },
+  "errors.search.empty": "Type something to search for."
 }

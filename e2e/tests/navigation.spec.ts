@@ -121,3 +121,21 @@ test('check and optimize selected tables and read the server report', async ({ p
   await page.getByTestId('maintain-analyze').click();
   await expect(report.locator('tbody tr')).toHaveCount(1);
 });
+
+test('search a whole database, then the rows of one table', async ({ page }) => {
+  await login(page);
+  await page.goto('/db/shop');
+  await page.getByTestId('db-search-toggle').click();
+  await page.getByTestId('db-search-term').fill('Novi Sad');
+  await page.getByTestId('db-search-run').click();
+  const hit = page.getByTestId('db-search-hit').filter({ hasText: 'customers' });
+  await expect(hit).toContainText('1 row');
+  await hit.getByRole('link').click();
+  await expect(page).toHaveURL(/\/db\/shop\/table\/customers\?q=Novi\+Sad/);
+  await expect(page.getByTestId('rows-search')).toHaveValue('Novi Sad');
+  await expect(page.getByTestId('rows-grid').locator('tbody tr')).toHaveCount(1);
+  await page.getByTestId('rows-search').fill('example.com');
+  await page.getByTestId('rows-search').press('Enter');
+  await expect(page.getByTestId('rows-grid').locator('tbody tr')).not.toHaveCount(1);
+  await expect(page.getByTestId('rows-grid')).toContainText('john@example.com');
+});

@@ -24,7 +24,12 @@
   import { downloadSelection } from './lib/dump';
   import StructureView from './StructureView.svelte';
 
-  let { db, table, initialFilters = [] }: { db: string; table: string; initialFilters?: Filter[] } = $props();
+  let {
+    db,
+    table,
+    initialFilters = [],
+    initialSearch = '',
+  }: { db: string; table: string; initialFilters?: Filter[]; initialSearch?: string } = $props();
 
   const t = $derived(i18n.t);
   const base = $derived(tablePath(db, table));
@@ -42,6 +47,10 @@
   // svelte-ignore state_referenced_locally
   let filterInputs = $state<Record<string, string>>(Object.fromEntries(initialFilters.map((f) => [f.column, filterText(f)])));
   let filters = $state<Filter[]>([]);
+  // svelte-ignore state_referenced_locally
+  let searchInput = $state(initialSearch);
+  // svelte-ignore state_referenced_locally
+  let search = $state(initialSearch);
   // svelte-ignore state_referenced_locally
   let showFilters = $state(initialFilters.length > 0);
   let selected = $state<Set<number>>(new Set());
@@ -64,7 +73,7 @@
     if (!structure) return;
     loading = true;
     try {
-      page = await api<Page>('POST', `${base}/rows/query`, { offset, limit, sort, filters });
+      page = await api<Page>('POST', `${base}/rows/query`, { offset, limit, sort, filters, search });
       loadError = null;
       selected = new Set();
     } catch (e) {
@@ -268,6 +277,18 @@
           <button class="btn" type="button" onclick={() => exportSelected('sql')} data-testid="rows-export-sql">{t('rows.export_sql')}</button>
         {/if}
       {/if}
+      <form
+        class="search"
+        role="search"
+        onsubmit={(e) => {
+          e.preventDefault();
+          search = searchInput.trim();
+          offset = 0;
+          void load();
+        }}
+      >
+        <input class="input" type="search" bind:value={searchInput} placeholder={t('rows.search')} aria-label={t('rows.search')} data-testid="rows-search" />
+      </form>
       <button class="btn" type="button" aria-pressed={showFilters} onclick={() => (showFilters = !showFilters)} data-testid="rows-filter-toggle">
         {t('rows.filter')}{filters.length ? ` (${filters.length})` : ''}
       </button>
@@ -528,6 +549,9 @@
     inset-block-start: 0;
     z-index: 1;
     background: var(--color-surface);
+  }
+  .search .input {
+    inline-size: 14rem;
   }
   .grid tr.filters th {
     inset-block-start: 2rem;

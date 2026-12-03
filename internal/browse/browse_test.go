@@ -5,6 +5,7 @@ package browse
 import (
 	"errors"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/stefanpejcic/gavran/internal/schema"
@@ -196,5 +197,24 @@ func TestKeysWhere(t *testing.T) {
 	}
 	if _, _, err := KeysWhere(testTable, nil); !errors.Is(err, ErrBadRequest) {
 		t.Error("empty selection accepted")
+	}
+}
+
+func TestBuildPageSearch(t *testing.T) {
+	p, err := BuildPage(testTable, Request{Search: "50%", Filters: []Filter{{Column: "id", Op: "ge", Value: "10"}}}, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(p.Count.SQL, " WHERE `id` >= ? AND (") || strings.Contains(p.Count.SQL, "`photo`") || strings.Contains(p.Count.SQL, "`loc`") {
+		t.Errorf("count %s", p.Count.SQL)
+	}
+	if !strings.Contains(p.Count.SQL, "CAST(`id` AS CHAR) LIKE ?") || !strings.Contains(p.Count.SQL, "`name` LIKE ?") {
+		t.Errorf("count %s", p.Count.SQL)
+	}
+	if p.Count.Args[1] != `%50\%%` {
+		t.Errorf("args %#v", p.Count.Args)
+	}
+	if c, args := SearchWhere(Table{Columns: []schema.Column{{Name: "b", Kind: "binary"}}}, "x"); c != "" || args != nil {
+		t.Errorf("binary only %q %v", c, args)
 	}
 }
