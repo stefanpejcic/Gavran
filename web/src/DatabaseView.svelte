@@ -5,7 +5,7 @@
   import { notice } from './lib/notice.svelte';
   import { dialog } from './lib/dialog.svelte';
   import { router } from './lib/router.svelte';
-  import { routePath } from './lib/route';
+  import { routePath, type Route } from './lib/route';
   import { errorMessage } from './lib/errors';
   import { formatBytes, formatCount } from './lib/format';
   import { dropDatabaseSQL } from './lib/sql';
@@ -18,6 +18,8 @@
   import EventList from './EventList.svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import { api } from './lib/api';
+  import { applyDDL } from './lib/ddl';
+  import { tablePath } from './lib/table';
   import ExportForm from './ExportForm.svelte';
   import ImportForm from './ImportForm.svelte';
 
@@ -46,6 +48,41 @@
       notice.show({ kind: 'error', text: errorMessage(t, err) });
     } finally {
       maintaining = false;
+    }
+  }
+
+  // the links each table row carries, as on phpMyAdmin's structure page
+  const ROW_LINKS = ['browse', 'structure', 'search', 'insert'];
+
+  function follow(e: MouseEvent, to: Route) {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey) return;
+    e.preventDefault();
+    router.go(to);
+  }
+
+  async function emptyTable(name: string) {
+    try {
+      const ran = await applyDDL(`${tablePath(db, name)}/truncate`, {}, { title: t('structure.truncate_title', { name }), confirm: t('table.empty'), danger: true }, t('structure.truncated'));
+      if (ran !== null) void nav.loadTables(db);
+    } catch (err) {
+      notice.show({ kind: 'error', text: errorMessage(t, err) });
+    }
+  }
+
+  async function dropTable(name: string, view: boolean) {
+    try {
+      const ran = await applyDDL(
+        `${tablePath(db, name)}/drop`,
+        {},
+        { title: t(view ? 'structure.drop_view_title' : 'structure.drop_table_title', { name }), confirm: t('structure.drop'), danger: true },
+        t('structure.dropped', { name }),
+      );
+      if (ran !== null) {
+        selected.delete(name);
+        void nav.loadTables(db);
+      }
+    } catch (err) {
+      notice.show({ kind: 'error', text: errorMessage(t, err) });
     }
   }
 
@@ -133,11 +170,12 @@
               <th class="num">{t('table.size')}</th>
               <th>{t('table.engine')}</th>
               <th>{t('table.collation')}</th>
+              <th>{t('users.action')}</th>
             </tr>
           </thead>
           <tbody>
             {#each tables as tb (tb.name)}
-              <tr>
+              <tr data-table={tb.name}>
                 <td class="pick">
                   {#if !tb.view}
                     <input
@@ -166,6 +204,20 @@
                 <td class="num">{tb.view ? '' : formatBytes(tb.dataSize + tb.indexSize, i18n.locale)}</td>
                 <td>{tb.engine}</td>
                 <td>{tb.collation}</td>
+                <td>
+                  <div class="row-actions">
+                  {#each ROW_LINKS as l (l)}
+                    {#if l !== 'insert' || !tb.view}
+                      {@const to = { db, table: tb.name, tabletab: l === 'browse' ? undefined : l }}
+                      <a href={routePath(to)} onclick={(e) => follow(e, to)} data-testid="table-action-{l}">{t(`tabs.${l}`)}</a>
+                    {/if}
+                  {/each}
+                  {#if !tb.view}
+                    <button class="link-btn danger" type="button" onclick={() => emptyTable(tb.name)} data-testid="table-action-empty">{t('table.empty')}</button>
+                  {/if}
+                  <button class="link-btn danger" type="button" onclick={() => dropTable(tb.name, tb.view)} data-testid="table-action-drop">{t('structure.drop')}</button>
+                  </div>
+                </td>
               </tr>
             {/each}
           </tbody>
@@ -246,6 +298,30 @@
 {/if}
 
 <style>
+  .row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    white-space: nowrap;
+  }
+  .row-actions a {
+    color: var(--color-link);
+    text-decoration: none;
+  }
+  .row-actions a:hover,
+  .link-btn:hover {
+    text-decoration: underline;
+  }
+  .link-btn {
+    padding: 0;
+    background: none;
+    border: 0;
+    font: inherit;
+    cursor: pointer;
+  }
+  .link-btn.danger {
+    color: var(--color-danger);
+  }
   .operations {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));

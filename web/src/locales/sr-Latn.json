@@ -638,5 +638,6 @@
   "ops.move_table": "Preimenuj ili premesti tabelu",
   "ops.copy_table": "Kopiraj tabelu",
   "ops.remove_table": "Obriši podatke ili tabelu",
-  "ops.view_no_triggers": "Pogledi nemaju okidače."
+  "ops.view_no_triggers": "Pogledi nemaju okidače.",
+  "table.empty": "Isprazni"
 }

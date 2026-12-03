@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import { expect, test } from '@playwright/test';
-import { failOnDialog, login } from './helpers';
+import { failOnDialog, login, runSQL } from './helpers';
 
 test('browse from databases to a table and back', async ({ page }) => {
   await login(page);
@@ -143,4 +143,30 @@ test('search a whole database, then the rows of one table', async ({ page }) => 
   await page.getByTestId('rows-search').press('Enter');
   await expect(page.getByTestId('rows-grid').locator('tbody tr')).not.toHaveCount(1);
   await expect(page.getByTestId('rows-grid')).toContainText('john@example.com');
+});
+
+test('each table row links to its tabs, and empties or drops the table', async ({ page }) => {
+  const db = `alice_actions_${Date.now()}`;
+  await login(page);
+  await runSQL(page, `CREATE DATABASE ${db}; CREATE TABLE ${db}.t (id INT PRIMARY KEY); INSERT INTO ${db}.t VALUES (1), (2); CREATE VIEW ${db}.v AS SELECT id FROM ${db}.t`);
+  try {
+    await page.goto(`/db/${db}`);
+    for (const [action, path] of [['browse', ''], ['structure', '/structure'], ['search', '/search'], ['insert', '/insert']]) {
+      await page.getByTestId('tables-table').locator('tr[data-table="t"]').getByTestId(`table-action-${action}`).click();
+      await expect(page).toHaveURL(new RegExp(`/db/${db}/table/t${path}$`));
+      await page.goto(`/db/${db}`);
+    }
+    const t = page.getByTestId('tables-table').locator('tr[data-table="t"]');
+    await expect(page.getByTestId('tables-table').locator('tr[data-table="v"]').getByTestId('table-action-empty')).toHaveCount(0);
+    await t.getByTestId('table-action-empty').click();
+    await expect(page.getByTestId('dialog-sql')).toHaveText(`TRUNCATE TABLE \`${db}\`.\`t\``);
+    await page.getByTestId('dialog-confirm').click();
+    await expect(page.getByTestId('notice-sql')).toContainText('TRUNCATE TABLE');
+    await page.getByTestId('tables-table').locator('tr[data-table="v"]').getByTestId('table-action-drop').click();
+    await expect(page.getByTestId('dialog-sql')).toContainText('DROP VIEW');
+    await page.getByTestId('dialog-confirm').click();
+    await expect(page.getByTestId('tables-table').locator('tr[data-table="v"]')).toHaveCount(0);
+  } finally {
+    await runSQL(page, `DROP DATABASE IF EXISTS ${db}`);
+  }
 });

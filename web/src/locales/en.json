@@ -620,5 +620,6 @@
   "ops.move_table": "Rename or move table",
   "ops.copy_table": "Copy table",
   "ops.remove_table": "Delete data or table",
-  "ops.view_no_triggers": "Views have no triggers."
+  "ops.view_no_triggers": "Views have no triggers.",
+  "table.empty": "Empty"
 }
