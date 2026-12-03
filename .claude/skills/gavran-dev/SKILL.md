@@ -159,9 +159,11 @@ Last updated 2026-12-03 (afternoon). CI was green up to the demo test fix (70792
 - 0.4: user accounts, privileges per server, database, table or column, roles, own password.
 - Later list: designer (`/db/<name>/designer`, SVG export, positions in localStorage) and charts from SQL results (bar and line, series colors are `--color-series-1..8` tokens, checked for color vision deficiency).
 - Layout follows phpMyAdmin by function (the user asked for this; look stays Gavran's own): home page with general and appearance settings plus server and Gavran panels, breadcrumb, and one tab bar in `TopTabs.svelte` driven by `lib/tabs.ts` for server, database (`/db/<name>/<tab>`) and table (`/db/<name>/table/<name>/<tab>`) levels. The users list has phpMyAdmin's columns, an "Edit privileges" link and removal of selected accounts. New features go under the tab phpMyAdmin uses for them.
+- Database structure rows carry Browse, Structure, Search, Insert, Empty and Drop links; database and table Privileges tabs list who has access (`/api/databases/{db}[/tables/{t}]/privileges`); Query tab builds a SELECT in the browser (`lib/qbe.ts`) and hands it to the SQL editor; partitions sit at the end of the table Structure page.
+- The breadcrumb sits in the header; "All databases" is pinned at the bottom of the sidebar.
 - Also: resizable sidebar, demo with a WordPress database, gavrandb.com site in `site/`.
 
-**Next on the roadmap:** the phpMyAdmin tabs that have no feature yet (database Query builder and Privileges, table Privileges, per-table Action links on the database structure page), published benchmarks against phpMyAdmin and Adminer (the only open 0.2 item), then the rest of the "Later" list (partitions, spatial map, XLSX/JSON import, PostgreSQL).
+**Next on the roadmap:** every phpMyAdmin tab has a feature now except table Tracking, which needs storage of its own and is left out (stateless). Open items: spatial data on a map, a visual (drag and drop) query builder beside the Query by example tab, XLSX/JSON import, published benchmarks against phpMyAdmin and Adminer, PostgreSQL. Partitions cover HASH and KEY from the form; RANGE and LIST open an example in the SQL editor, because their values would be raw SQL.
 
 **Waiting on the user, do not do on your own:** the `v0.1.0` tag (publishes the GHCR image), registering gavrandb.com, the demo repository with `DEMO_REPO` and `DEMO_DEPLOY_KEY`, enabling Pages. Gavran is not close to launch.
 
