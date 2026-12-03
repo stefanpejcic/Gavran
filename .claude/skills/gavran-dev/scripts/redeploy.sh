@@ -11,7 +11,8 @@ cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)" || exit 1
   if [ "$1" = seed ]; then
     echo 'COMPOSE=podman-compose ./seed.sh 2>&1 | tail -2'
   else
-    echo 'podman-compose -f docker-compose.yml build gavran 2>&1 | grep -iE "error|fail" | head -5;'
+    # each app service has its own image, so build every one that is restarted
+    echo "podman-compose -f docker-compose.yml build ${*:-gavran gavran-sso gavran-tls} 2>&1 | grep -iE 'error|fail' | head -5;"
     echo "podman-compose -f docker-compose.yml up -d --no-deps ${*:-gavran gavran-sso gavran-tls} 2>&1 | tail -2; sleep 3; curl -s localhost:18080/healthz"
   fi
 } | bash ~/na stefan 2>&1 | tail -3
