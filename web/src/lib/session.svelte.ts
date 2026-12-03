@@ -12,6 +12,7 @@ export interface SessionInfo {
   user: string;
   server: string;
   csrf: string;
+  temp?: boolean;
 }
 
 export interface LoginForm {

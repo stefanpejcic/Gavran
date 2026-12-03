@@ -99,10 +99,10 @@ The name is Serbian for *raven*. Gavran is a sister project of [Golub](https://g
 
 ### 0.4: users and privileges
 
-- [ ] User accounts: create, edit, lock and drop
-- [ ] Global, database, table and column privileges
-- [ ] Roles (MySQL 8 and MariaDB)
-- [ ] Change your own password
+- [x] User accounts: create, edit, lock and drop
+- [x] Global, database, table and column privileges
+- [x] Roles (MySQL 8 and MariaDB)
+- [x] Change your own password
 
 ### Later
 

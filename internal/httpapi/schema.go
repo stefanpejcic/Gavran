@@ -60,6 +60,11 @@ func (a *authAPI) target(s auth.Session) (dbx.Target, bool) {
 
 // withDB adds the user's database connection to withSession; a restart or idle close just reconnects here.
 func (d *dataAPI) withDB(next func(http.ResponseWriter, *http.Request, conn)) http.HandlerFunc {
+	return d.withDBSession(func(w http.ResponseWriter, r *http.Request, c conn, _ auth.Session) { next(w, r, c) })
+}
+
+// withDBSession is withDB that also hands over the session, for handlers that change it.
+func (d *dataAPI) withDBSession(next func(http.ResponseWriter, *http.Request, conn, auth.Session)) http.HandlerFunc {
 	return d.withSession(func(w http.ResponseWriter, r *http.Request, s auth.Session) {
 		t, ok := d.target(s)
 		if !ok {
@@ -89,7 +94,7 @@ func (d *dataAPI) withDB(next func(http.ResponseWriter, *http.Request, conn)) ht
 			}
 			d.servers.Store(key, srv)
 		}
-		next(w, r, conn{db: db, srv: srv, key: key})
+		next(w, r, conn{db: db, srv: srv, key: key}, s)
 	})
 }
 
@@ -232,6 +237,7 @@ func (d *dataAPI) routes(mux *http.ServeMux) {
 	d.routineRoutes(mux)
 	d.triggerRoutes(mux)
 	d.serverPageRoutes(mux)
+	d.userRoutes(mux)
 	d.dumpRoutes(mux)
 	mux.HandleFunc("POST /api/query", d.withDB(d.runQuery))
 	mux.HandleFunc("POST /api/query/cancel", d.withDB(d.cancelQuery))

@@ -16,10 +16,11 @@ sql() {
     sh -c 'if command -v mariadb >/dev/null; then exec mariadb -uroot --default-character-set=utf8mb4; else exec mysql -uroot --default-character-set=utf8mb4; fi'
 }
 
-# alice owns shop and edge_cases, bob may only read shop, gavran_sso hands out temporary users
+# alice owns shop and edge_cases, bob may only read shop, gavran_sso hands out temporary users,
+# carol is a server admin for the user and privilege pages
 accounts() {
   cat <<SQL
-DROP USER IF EXISTS 'alice'@'%', 'bob'@'%', 'gavran_sso'@'%';
+DROP USER IF EXISTS 'alice'@'%', 'bob'@'%', 'gavran_sso'@'%', 'carol'@'%';
 CREATE USER 'alice'@'%' IDENTIFIED BY '${E2E_PASSWORD}';
 GRANT ALL PRIVILEGES ON shop.* TO 'alice'@'%';
 GRANT ALL PRIVILEGES ON edge_cases.* TO 'alice'@'%';
@@ -32,6 +33,8 @@ GRANT SELECT ON mysql.user TO 'gavran_sso'@'%';
 GRANT ALL PRIVILEGES ON shop.* TO 'gavran_sso'@'%' WITH GRANT OPTION;
 GRANT ALL PRIVILEGES ON edge_cases.* TO 'gavran_sso'@'%' WITH GRANT OPTION;
 GRANT ALL PRIVILEGES ON \`sso%\`.* TO 'gavran_sso'@'%' WITH GRANT OPTION;
+CREATE USER 'carol'@'%' IDENTIFIED BY '${E2E_PASSWORD}';
+GRANT ALL PRIVILEGES ON *.* TO 'carol'@'%' WITH GRANT OPTION;
 SQL
 }
 

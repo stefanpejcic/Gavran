@@ -11,10 +11,11 @@
   import { routePath } from './lib/route';
   import { overview, type Listing } from './lib/serverinfo';
   import ListingTable from './ListingTable.svelte';
+  import UsersView from './UsersView.svelte';
 
   let { tab }: { tab: string } = $props();
 
-  const TABS = ['overview', 'processes', 'variables', 'status', 'charsets', 'collations', 'engines', 'plugins', 'replication'];
+  const TABS = ['overview', 'users', 'processes', 'variables', 'status', 'charsets', 'collations', 'engines', 'plugins', 'replication'];
   const t = $derived(i18n.t);
   const current = $derived(TABS.includes(tab) ? tab : 'overview');
 
@@ -38,6 +39,8 @@
         return ['status', 'variables'];
       case 'replication':
         return ['primary', 'replica', 'binlogs'];
+      case 'users':
+        return [];
       default:
         return [current];
     }
@@ -179,6 +182,8 @@
         {/if}
       </div>
     {/if}
+  {:else if current === 'users'}
+    <UsersView />
   {:else if current === 'processes'}
     {@render failed('processes')}
     <div class="bar">

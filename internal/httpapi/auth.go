@@ -61,10 +61,12 @@ type sessionView struct {
 	User   string `json:"user"`
 	Server string `json:"server"`
 	CSRF   string `json:"csrf"`
+	// Temp marks a temporary SSO account, which has no password of its own to change
+	Temp bool `json:"temp,omitempty"`
 }
 
 func view(s auth.Session) sessionView {
-	return sessionView{User: s.User, Server: s.Server, CSRF: s.CSRF}
+	return sessionView{User: s.User, Server: s.Server, CSRF: s.CSRF, Temp: s.Temp}
 }
 
 func (a *authAPI) config(w http.ResponseWriter, _ *http.Request) {

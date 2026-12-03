@@ -4,6 +4,7 @@
   import Login from './Login.svelte';
   import ThemeSwitch from './ThemeSwitch.svelte';
   import LanguageSelect from './LanguageSelect.svelte';
+  import PasswordForm from './PasswordForm.svelte';
   import Sidebar from './Sidebar.svelte';
   import ServerView from './ServerView.svelte';
   import DatabaseView from './DatabaseView.svelte';
@@ -44,6 +45,8 @@
     lastPath = p;
     menuOpen = false;
   });
+
+  let changingPassword = $state(false);
 
   async function logout() {
     await session.logout();
@@ -100,6 +103,9 @@
         </span>
         <LanguageSelect />
         <ThemeSwitch />
+        {#if !session.info.temp}
+          <button type="button" class="btn" onclick={() => (changingPassword = true)} data-testid="own-password-open">{t('users.own_password')}</button>
+        {/if}
         <button type="button" class="btn" onclick={logout} data-testid="logout">{t('session.logout')}</button>
       </div>
     </header>
@@ -130,6 +136,9 @@
     </main>
   </div>
   <Dialog />
+  {#if changingPassword}
+    <PasswordForm onclose={() => (changingPassword = false)} />
+  {/if}
 {/if}
 
 <style>
