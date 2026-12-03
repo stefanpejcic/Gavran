@@ -8,7 +8,7 @@ const SERVER_TABS = ['databases', 'sql', 'status', 'users', 'export', 'import', 
 test('the home page has settings and server panels, and the server tabs in the familiar order', async ({ page }) => {
   await login(page);
   await expect(page.getByTestId('home-view')).toBeVisible();
-  await expect(page.getByTestId('breadcrumb')).toContainText('MySQL 8.4');
+  await expect(page.getByRole('banner').getByTestId('breadcrumb')).toHaveText('Server: MySQL 8.4');
   const tabs = page.getByTestId('top-tabs').getByRole('link');
   await expect(tabs).toHaveCount(SERVER_TABS.length);
   for (const [i, id] of SERVER_TABS.entries()) await expect(tabs.nth(i)).toHaveAttribute('data-testid', `top-tab-${id}`);
@@ -49,7 +49,7 @@ test('database and table tabs follow phpMyAdmin, and Search and Insert open thei
   const dbTabs = ['structure', 'sql', 'search', 'export', 'import', 'operations', 'routines', 'events', 'triggers', 'designer'];
   const tabs = page.getByTestId('top-tabs').getByRole('link');
   for (const [i, id] of dbTabs.entries()) await expect(tabs.nth(i)).toHaveAttribute('data-testid', `db-tab-${id}`);
-  await expect(page.getByTestId('breadcrumb')).toContainText('shop');
+  await expect(page.getByTestId('breadcrumb')).toContainText('Database: shop');
 
   await page.goto('/db/shop/table/customers');
   const tableTabs = ['browse', 'structure', 'sql', 'search', 'insert', 'export', 'import', 'operations', 'triggers'];

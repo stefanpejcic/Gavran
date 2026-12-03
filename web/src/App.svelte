@@ -96,9 +96,10 @@
           <span class="name">{t('app.name')}</span>
         </a>
       </div>
+      <div class="trail"><Breadcrumb {route} /></div>
       <div class="tools">
-        <span class="who" data-testid="session-user">
-          {t('session.user_at_server', { user: session.info.user, server: session.info.server })}
+        <span class="who">
+          <span data-testid="session-user">{session.info.user}</span>
           {#if nav.server}
             <span class="version" data-testid="server-version">{nav.server.name} {nav.server.server.version}</span>
           {/if}
@@ -113,7 +114,6 @@
     </header>
     <Sidebar />
     <main>
-      <Breadcrumb {route} />
       <TopTabs {route} />
       <NoticeBar />
       {#if route.server}
@@ -181,8 +181,17 @@
   }
   .brand {
     display: flex;
+    flex: none;
     align-items: center;
     gap: var(--space-2);
+    /* as wide as the sidebar, so the trail starts where the page does */
+    inline-size: calc(var(--sidebar-width) - var(--space-3));
+  }
+  .trail {
+    flex: 1;
+    min-inline-size: 0;
+    /* the header gap already gives part of the page padding */
+    padding-inline-start: calc(var(--space-4) - var(--space-2));
   }
   .home {
     display: flex;
@@ -242,6 +251,12 @@
     }
     .menu {
       display: block;
+    }
+    .brand {
+      inline-size: auto;
+    }
+    .trail {
+      display: none;
     }
     .who {
       display: none;

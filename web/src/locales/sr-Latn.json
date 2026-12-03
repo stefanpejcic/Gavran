@@ -16,7 +16,6 @@
   "login.password": "Lozinka",
   "login.submit": "Prijava",
   "login.signing_in": "Prijavljivanje…",
-  "session.user_at_server": "{user} na {server}",
   "session.logout": "Odjava",
   "errors.auth.invalid_credentials": "Pogrešno korisničko ime ili lozinka.",
   "errors.auth.rate_limited": "Previše neuspelih pokušaja. Sačekajte nekoliko minuta i pokušajte ponovo.",

@@ -16,7 +16,6 @@
   "login.password": "Password",
   "login.submit": "Sign in",
   "login.signing_in": "Signing in…",
-  "session.user_at_server": "{user} on {server}",
   "session.logout": "Sign out",
   "errors.auth.invalid_credentials": "Wrong user name or password.",
   "errors.auth.rate_limited": "Too many failed attempts. Wait a few minutes and try again.",
