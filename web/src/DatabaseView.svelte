@@ -303,8 +303,7 @@
 <style>
   .row-actions {
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-3);
+    gap: var(--space-3);
     white-space: nowrap;
   }
   .row-actions a {
