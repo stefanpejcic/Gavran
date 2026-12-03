@@ -6,7 +6,9 @@
 
 ---
 
-> **Status: in development.** There is no release yet. The roadmap below shows what is planned and in which order.
+> **Status: 0.1.0 is out**, as a signed image at `ghcr.io/stefanpejcic/gavran` for amd64 and arm64. It is young: expect changes before 1.0. The roadmap below shows what is done and what comes next.
+
+**[Try the live demo](https://stefanpejcic.github.io/gavran-demo/)**: made-up data in your browser, nothing is sent anywhere. **[Website](https://stefanpejcic.github.io/Gavran/)**
 
 **Gavran is a free, open-source web client for MySQL and MariaDB, written in Go.** It lets people browse and edit data, run SQL, change table structure, and export or import databases from the browser. It ships as one small container, with nothing to install next to it and nothing written to disk.
 
