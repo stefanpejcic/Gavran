@@ -64,8 +64,10 @@ export function toSQLite(sql: string): string {
   return s;
 }
 
+// SQLite has no result types, so a column whose values are all numbers is called one, as MySQL would
 function rows(columns: string[], values: unknown[][]) {
-  return { columns: columns.map((name) => ({ name, type: 'VARCHAR' })), rows: values };
+  const num = (i: number) => values.some((r) => r[i] !== null) && values.every((r) => r[i] === null || (typeof r[i] === 'string' && /^-?\d+(\.\d+)?$/.test(r[i] as string)));
+  return { columns: columns.map((name, i) => ({ name, type: num(i) ? (values.some((r) => String(r[i]).includes('.')) ? 'DECIMAL' : 'BIGINT') : 'VARCHAR' })), rows: values };
 }
 
 export class Session {

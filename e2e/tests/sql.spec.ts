@@ -145,3 +145,34 @@ test('runs are kept in history and queries can be saved, both in the browser', a
   await page.getByTestId('saved-entry').getByTestId('saved-delete').click();
   await expect(page.getByTestId('saved-entry')).toHaveCount(0);
 });
+
+test('a result with numbers can be drawn as a chart and exported', async ({ page }) => {
+  failOnDialog(page);
+  await login(page);
+  await page.goto('/sql?db=shop');
+  await type(page, "SELECT c.city, COUNT(*) AS orders, SUM(o.id) AS ids FROM orders o JOIN customers c ON c.id = o.customer_id GROUP BY c.city ORDER BY c.city; SELECT 'text only' AS t");
+  await page.getByTestId('sql-run').click();
+  const results = page.getByTestId('sql-result');
+  await expect(results).toHaveCount(2);
+  await expect(results.nth(1).getByTestId('sql-chart-toggle')).toHaveCount(0);
+  await results.first().getByTestId('sql-chart-toggle').click();
+  const chart = results.first().getByTestId('chart-panel');
+  const bars = await chart.getByTestId('chart-bar').count();
+  expect(bars).toBeGreaterThan(1);
+  await expect(chart.getByTestId('chart-legend')).toContainText('orders');
+
+  await chart.getByTestId('chart-y-ids').uncheck();
+  await expect(chart.getByTestId('chart-legend')).toHaveCount(0);
+  expect(await chart.getByTestId('chart-bar').count()).toBe(bars / 2);
+
+  await chart.getByTestId('chart-kind').selectOption('line');
+  await expect(chart.getByTestId('chart-line')).toHaveCount(1);
+  const svg = chart.getByTestId('chart-svg');
+  const box = (await svg.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(chart.getByTestId('chart-tooltip')).toContainText('orders');
+
+  const download = page.waitForEvent('download');
+  await chart.getByTestId('chart-export').click();
+  expect((await download).suggestedFilename()).toBe('chart.svg');
+});

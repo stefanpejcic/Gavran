@@ -94,3 +94,11 @@ test('the demo manages user accounts', async ({ page }) => {
   await page.getByTestId('dialog-confirm').click();
   await expect(page.getByTestId('grant-line').filter({ hasText: 'GRANT SELECT ON `shop`.*' })).toHaveCount(1);
 });
+
+test('the demo charts a query result', async ({ page }) => {
+  await page.goto('/sql?db=shop');
+  await editor(page, 'SELECT status, COUNT(*) AS n FROM orders GROUP BY status ORDER BY status');
+  await page.getByTestId('sql-run').click();
+  await page.getByTestId('sql-chart-toggle').click();
+  await expect(page.getByTestId('chart-bar').first()).toBeVisible();
+});

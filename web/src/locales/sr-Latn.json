@@ -572,5 +572,19 @@
   "designer.reset": "Vrati raspored",
   "designer.export": "Izvezi SVG",
   "designer.open": "Otvori tabelu {name}",
-  "designer.move": "Pomerite tabelu {name} strelicama"
+  "designer.move": "Pomerite tabelu {name} strelicama",
+  "chart.show": "Grafikon",
+  "chart.kind": "Grafikon",
+  "chart.kind_bar": "Stubići",
+  "chart.kind_line": "Linija",
+  "chart.labels": "Oznake iz",
+  "chart.values": "Vrednosti",
+  "chart.export": "Izvezi SVG",
+  "chart.pick_values": "Izaberite bar jednu kolonu sa vrednostima.",
+  "chart.aria": "Grafikon {values} po {labels}",
+  "chart.dropped": {
+    "one": "Crta se samo prvih 500 redova; izostavljen je još {count} red.",
+    "few": "Crta se samo prvih 500 redova; izostavljena su još {count} reda.",
+    "other": "Crta se samo prvih 500 redova; izostavljeno je još {count} redova."
+  }
 }

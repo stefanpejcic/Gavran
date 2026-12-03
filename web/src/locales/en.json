@@ -557,5 +557,18 @@
   "designer.reset": "Reset layout",
   "designer.export": "Export SVG",
   "designer.open": "Open table {name}",
-  "designer.move": "Move table {name} with the arrow keys"
+  "designer.move": "Move table {name} with the arrow keys",
+  "chart.show": "Chart",
+  "chart.kind": "Chart",
+  "chart.kind_bar": "Bars",
+  "chart.kind_line": "Line",
+  "chart.labels": "Labels from",
+  "chart.values": "Values",
+  "chart.export": "Export SVG",
+  "chart.pick_values": "Pick at least one value column.",
+  "chart.aria": "Chart of {values} by {labels}",
+  "chart.dropped": {
+    "one": "Only the first 500 rows are drawn; {count} more row is left out.",
+    "other": "Only the first 500 rows are drawn; {count} more rows are left out."
+  }
 }

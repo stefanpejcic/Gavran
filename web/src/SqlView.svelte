@@ -16,6 +16,9 @@
   import { addHistory, saveQuery } from './lib/history';
   import { loadDraft, newQueryID, saveDraft, type QueryResponse } from './lib/query';
   import CellValue from './CellValue.svelte';
+  import ChartPanel from './ChartPanel.svelte';
+  import { defaultSpec } from './lib/chart';
+  import { SvelteSet } from 'svelte/reactivity';
 
   let { db = '' }: { db?: string } = $props();
 
@@ -24,6 +27,8 @@
   let editor: Editor | null = null;
   let running = $state<string | null>(null);
   let response = $state<QueryResponse | null>(null);
+  // results showing a chart, by position
+  const charts = new SvelteSet<number>();
   let failure = $state<unknown>(null);
   let started = 0;
   let elapsed = $state(0);
@@ -99,6 +104,7 @@
     timer = setInterval(() => (elapsed = Math.round((performance.now() - started) / 100) / 10), 100);
     try {
       response = await api<QueryResponse>('POST', '/api/query', { sql, database: db, id, confirmed });
+      charts.clear();
       addHistory({ sql, db, at: Date.now(), ok: !response.results.some((r) => r.error) });
       libraryRefresh++;
     } catch (e) {
@@ -233,6 +239,9 @@
               {#if r.warnings}· {t('sql.warnings', { count: r.warnings })}{/if}
               · {t('rows.ms', { count: r.ms })}
             </span>
+            {#if r.columns && r.rows && defaultSpec(r.columns, r.rows)}
+              <button class="btn btn-small" type="button" aria-pressed={charts.has(i)} onclick={() => (charts.has(i) ? charts.delete(i) : charts.add(i))} data-testid="sql-chart-toggle">{t('chart.show')}</button>
+            {/if}
           </header>
           {#if r.error}
             <p class="error-text" data-testid="sql-result-error">
@@ -240,6 +249,10 @@
               {#if response.results.length > 1 && r.line > 1}<span class="muted">· {t('sql.line', { line: r.line })}</span>{/if}
             </p>
           {:else if r.columns}
+            {#if charts.has(i) && r.rows}
+              {@const spec = defaultSpec(r.columns, r.rows)}
+              {#if spec}<ChartPanel columns={r.columns} rows={r.rows} {spec} />{/if}
+            {/if}
             <div class="grid-wrap">
               <table class="grid">
                 <thead><tr>{#each r.columns as c, ci (ci)}<th title={c.type}>{c.name}</th>{/each}</tr></thead>

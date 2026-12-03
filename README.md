@@ -107,7 +107,7 @@ The name is Serbian for *raven*. Gavran is a sister project of [Golub](https://g
 ### Later
 
 - [x] Designer: diagram of tables and relations, export as SVG
-- [ ] Charts from query results
+- [x] Charts from query results
 - [ ] Partitions: view and manage
 - [ ] Spatial data preview on a map
 - [ ] Visual query builder
