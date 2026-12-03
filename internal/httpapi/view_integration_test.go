@@ -42,6 +42,26 @@ func TestIntegrationViews(t *testing.T) {
 				t.Fatalf("search with filter %+v", page)
 			}
 
+			c.do("POST", "/api/query", fmt.Sprintf(`{"database":%q,"sql":"CREATE TABLE s (id int primary key, v varchar(20)); INSERT INTO s VALUES (1, 'a-b'), (2, 'A-B-c'), (3, 'x')"}`, db), nil)
+			var rep struct {
+				SQL  string
+				Rows int64
+			}
+			if code := c.do("POST", api+"/tables/s/replace", `{"column":"v","find":"-","replace":"_","preview":true}`, &rep); code != 200 || rep.Rows != 2 || !strings.Contains(rep.SQL, "REPLACE(`v`, '-', '_')") {
+				t.Fatalf("replace preview %d %+v", code, rep)
+			}
+			if code := c.do("POST", api+"/tables/s/replace", `{"column":"v","find":"-","replace":"_"}`, &rep); code != 200 || rep.Rows != 2 {
+				t.Fatalf("replace %d %+v", code, rep)
+			}
+			var vals queryResult
+			c.do("POST", "/api/query", fmt.Sprintf(`{"database":%q,"sql":"SELECT GROUP_CONCAT(v ORDER BY id) FROM s"}`, db), &vals)
+			if fmt.Sprint(vals.Results[0].Rows) != "[[a_b,A_B_c,x]]" {
+				t.Fatalf("after replace %+v", vals)
+			}
+			if code := c.do("POST", api+"/tables/s/replace", `{"column":"id","find":"1","replace":"2"}`, &rep); code != 400 {
+				t.Fatalf("replace in a number column %d", code)
+			}
+
 			body := `{"name":"big","definition":"SELECT id, n FROM t WHERE n > 10;","checkOption":"cascaded","preview":true}`
 			if code := c.do("POST", api+"/views", body, &res); code != 200 || !strings.HasPrefix(res.SQL, "CREATE VIEW") {
 				t.Fatalf("preview %d %+v", code, res)

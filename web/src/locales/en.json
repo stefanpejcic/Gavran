@@ -430,5 +430,29 @@
   "history.load": "Load into the editor",
   "history.delete": "Delete {name}",
   "rows.fk_display": "Column shown for each referenced row",
-  "errors.browse.no_foreign_key": "This column is not a foreign key."
+  "errors.browse.no_foreign_key": "This column is not a foreign key.",
+  "dump.routines": "Procedures, functions and events",
+  "db.copy_title": "Copy database {name}",
+  "db.rename_title": "Rename database {name}",
+  "db.rename_text": "The database is copied under the new name, then the old one is dropped. Grants given on the old name stay with it.",
+  "db.copied": "Database copied to {name}",
+  "db.renamed": "Database renamed to {name}",
+  "db.copy_note": "Tables, views, triggers, procedures, functions and events are copied.",
+  "errors.db.copy_failed": "The copy failed and was removed; the original database is unchanged.",
+  "errors.db.invalid_name": "Choose another name.",
+  "replace.title": "Find and replace",
+  "replace.column": "Column",
+  "replace.find": "Find",
+  "replace.with": "Replace with",
+  "replace.run": "Replace",
+  "replace.note": "Matches exact text, letter case included, in every row of the table.",
+  "replace.confirm": {
+    "one": "Change {count} row?",
+    "other": "Change {count} rows?"
+  },
+  "replace.done": {
+    "one": "{count} row changed",
+    "other": "{count} rows changed"
+  },
+  "errors.replace.nothing": "No row contains that text."
 }

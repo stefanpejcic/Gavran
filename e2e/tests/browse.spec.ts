@@ -146,3 +146,27 @@ test('a foreign key field suggests referenced rows with a chosen display column'
   await page.getByTestId('field-customer_id').focus();
   await expect(page.getByTestId('fk-display-customer_id')).toHaveValue('name');
 });
+
+test('find and replace text in a column, after seeing how many rows change', async ({ page }) => {
+  const db = `alice_replace_${Date.now()}`;
+  await login(page);
+  await runSQL(page, `CREATE DATABASE ${db}; CREATE TABLE ${db}.t (id INT PRIMARY KEY, v VARCHAR(20)); INSERT INTO ${db}.t VALUES (1, 'old-a'), (2, 'old-b'), (3, 'new')`);
+  try {
+    await page.goto(`/db/${db}/table/t`);
+    await page.getByTestId('rows-replace').click();
+    await page.getByTestId('replace-column').selectOption('v');
+    await page.getByTestId('replace-find').fill('missing');
+    await page.getByTestId('replace-form-submit').click();
+    await expect(page.getByTestId('replace-form-error')).toContainText('No row');
+    await page.getByTestId('replace-find').fill('old-');
+    await page.getByTestId('replace-with').fill('was-');
+    await page.getByTestId('replace-form-submit').click();
+    await expect(page.getByRole('dialog', { name: 'Change 2 rows?' })).toBeVisible();
+    await expect(page.getByTestId('dialog-sql')).toContainText("REPLACE(`v`, 'old-', 'was-')");
+    await page.getByTestId('dialog-confirm').click();
+    await expect(page.getByTestId('rows-grid')).toContainText('was-a');
+    await expect(page.getByTestId('rows-grid')).toContainText('was-b');
+  } finally {
+    await runSQL(page, `DROP DATABASE ${db}`);
+  }
+});

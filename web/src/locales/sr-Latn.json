@@ -443,5 +443,31 @@
   "history.load": "Učitaj u editor",
   "history.delete": "Obriši {name}",
   "rows.fk_display": "Kolona koja se prikazuje za svaki povezani red",
-  "errors.browse.no_foreign_key": "Ova kolona nije strani ključ."
+  "errors.browse.no_foreign_key": "Ova kolona nije strani ključ.",
+  "dump.routines": "Procedure, funkcije i događaji",
+  "db.copy_title": "Kopiraj bazu {name}",
+  "db.rename_title": "Preimenuj bazu {name}",
+  "db.rename_text": "Baza se kopira pod novim imenom, a stara se zatim briše. Dozvole date na staro ime ostaju vezane za njega.",
+  "db.copied": "Baza je kopirana u {name}",
+  "db.renamed": "Baza je preimenovana u {name}",
+  "db.copy_note": "Kopiraju se tabele, pogledi, okidači, procedure, funkcije i događaji.",
+  "errors.db.copy_failed": "Kopiranje nije uspelo i kopija je uklonjena; originalna baza je nepromenjena.",
+  "errors.db.invalid_name": "Izaberite drugo ime.",
+  "replace.title": "Pronađi i zameni",
+  "replace.column": "Kolona",
+  "replace.find": "Pronađi",
+  "replace.with": "Zameni sa",
+  "replace.run": "Zameni",
+  "replace.note": "Traži tačan tekst, uz razliku velikih i malih slova, u svim redovima tabele.",
+  "replace.confirm": {
+    "one": "Izmeniti {count} red?",
+    "few": "Izmeniti {count} reda?",
+    "other": "Izmeniti {count} redova?"
+  },
+  "replace.done": {
+    "one": "{count} red izmenjen",
+    "few": "{count} reda izmenjena",
+    "other": "{count} redova izmenjeno"
+  },
+  "errors.replace.nothing": "Nijedan red ne sadrži taj tekst."
 }

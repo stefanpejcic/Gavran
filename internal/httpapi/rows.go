@@ -338,4 +338,5 @@ func (d *dataAPI) rowRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST "+base+"/rows/delete", d.withTable(d.deleteRows))
 	mux.HandleFunc("GET "+base+"/rows/value", d.withTable(d.downloadValue))
 	mux.HandleFunc("GET "+base+"/fk-values", d.withTable(d.fkValues))
+	mux.HandleFunc("POST "+base+"/replace", d.withTable(d.replaceText))
 }

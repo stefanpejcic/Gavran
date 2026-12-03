@@ -13,6 +13,7 @@
   import ViewForm from './ViewForm.svelte';
   import RoutineList from './RoutineList.svelte';
   import SearchForm from './SearchForm.svelte';
+  import CopyDatabaseForm from './CopyDatabaseForm.svelte';
   import TriggerList from './TriggerList.svelte';
   import EventList from './EventList.svelte';
   import { SvelteSet } from 'svelte/reactivity';
@@ -27,6 +28,7 @@
   let creating = $state(false);
   let creatingView = $state(false);
   let searching = $state(false);
+  let copying = $state<'copy' | 'rename' | null>(null);
   let transfer = $state<'export' | 'import' | null>(null);
   const selected = new SvelteSet<string>();
   const baseTables = $derived((tables ?? []).filter((x) => !x.view).map((x) => x.name));
@@ -85,6 +87,8 @@
       <button class="btn" type="button" aria-pressed={searching} onclick={() => (searching = !searching)} data-testid="db-search-toggle">{t('search.title')}</button>
       <button class="btn" type="button" onclick={() => (transfer = 'export')} data-testid="db-export">{t('dump.export')}</button>
       <button class="btn" type="button" onclick={() => (transfer = 'import')} data-testid="db-import">{t('dump.import')}</button>
+      <button class="btn" type="button" onclick={() => (copying = 'copy')} data-testid="db-copy">{t('structure.copy')}</button>
+      <button class="btn" type="button" onclick={() => (copying = 'rename')} data-testid="db-rename">{t('structure.rename')}</button>
       <button class="btn" type="button" onclick={drop} data-testid="db-drop">{t('db.drop')}</button>
     </div>
   </div>
@@ -191,6 +195,19 @@
   <ExportForm {db} onclose={() => (transfer = null)} />
 {:else if transfer === 'import'}
   <ImportForm {db} onclose={() => (transfer = null)} ondone={() => (transfer = null)} />
+{/if}
+
+{#if copying}
+  <CopyDatabaseForm
+    {db}
+    mode={copying}
+    onclose={() => (copying = null)}
+    ondone={(name) => {
+      copying = null;
+      void nav.loadDatabases();
+      router.go({ db: name });
+    }}
+  />
 {/if}
 
 {#if creatingView}

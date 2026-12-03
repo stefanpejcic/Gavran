@@ -218,3 +218,24 @@ func TestBuildPageSearch(t *testing.T) {
 		t.Errorf("binary only %q %v", c, args)
 	}
 }
+
+func TestReplace(t *testing.T) {
+	run, shown, count, err := Replace(testTable, "name", "it's", "%x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if run.SQL != "UPDATE `shop`.`or``ders` SET `name` = REPLACE(`name`, ?, ?) WHERE `name` <> REPLACE(`name`, ?, ?)" || len(run.Args) != 4 {
+		t.Errorf("run %+v", run)
+	}
+	if shown != "UPDATE `shop`.`or``ders` SET `name` = REPLACE(`name`, 'it\\'s', '%x') WHERE `name` <> REPLACE(`name`, 'it\\'s', '%x')" {
+		t.Errorf("shown %s", shown)
+	}
+	if count.SQL != "SELECT COUNT(*) FROM `shop`.`or``ders` WHERE `name` <> REPLACE(`name`, ?, ?)" {
+		t.Errorf("count %s", count.SQL)
+	}
+	for _, c := range [][2]string{{"id", "1"}, {"nope", "x"}, {"name", ""}} {
+		if _, _, _, err := Replace(testTable, c[0], c[1], "y"); !errors.Is(err, ErrBadRequest) {
+			t.Errorf("Replace(%q, %q) error = %v", c[0], c[1], err)
+		}
+	}
+}

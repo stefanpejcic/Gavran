@@ -21,6 +21,7 @@
   } from './lib/cells';
   import { fkTargets, tablePath, type Change, type Column, type Page, type Structure } from './lib/table';
   import RowForm from './RowForm.svelte';
+  import ReplaceForm from './ReplaceForm.svelte';
   import { downloadSelection } from './lib/dump';
   import StructureView from './StructureView.svelte';
 
@@ -55,6 +56,7 @@
   let showFilters = $state(initialFilters.length > 0);
   let selected = $state<Set<number>>(new Set());
   let editing = $state<{ row: number; col: number; value: string | null; multiline: boolean } | null>(null);
+  let replacing = $state(false);
   let form = $state<{ mode: 'insert' | 'edit' | 'duplicate'; row?: number } | null>(null);
 
   const editable = $derived(!!structure && !structure.view && !!structure.key);
@@ -263,6 +265,7 @@
     <div class="toolbar">
       {#if editable}
         <button class="btn btn-primary" type="button" onclick={() => (form = { mode: 'insert' })} data-testid="row-insert">{t('rows.insert')}</button>
+        <button class="btn" type="button" onclick={() => (replacing = true)} data-testid="rows-replace">{t('replace.title')}</button>
         <button
           class="btn"
           type="button"
@@ -447,6 +450,19 @@
     rowKey={form.row !== undefined ? page.keys[form.row] : undefined}
     onclose={() => (form = null)}
     onsaved={saved}
+  />
+{/if}
+
+{#if replacing && structure}
+  <ReplaceForm
+    {db}
+    {table}
+    columns={structure.columns}
+    onclose={() => (replacing = false)}
+    ondone={() => {
+      replacing = false;
+      void load();
+    }}
   />
 {/if}
 

@@ -103,6 +103,21 @@ export class DemoServer {
       return json(200, out);
     }
     if (parts[3] === 'export') return this.exportDB(db, url);
+    if (parts[3] === 'copy' && m === 'POST') {
+      const b = await this.body<{ name?: string; data?: boolean; rename?: boolean; preview?: boolean }>(req);
+      const name = (b.name ?? '').trim();
+      if (!name || name === db || name.length > 64) throw new DemoError(400, 'db.invalid_name');
+      const sql = [`CREATE DATABASE ${q(name)}`, `-- every table, view, trigger, routine and event of ${q(db)}${b.data ? '' : ', without rows'}`, ...(b.rename ? [`DROP DATABASE ${q(db)}`] : [])].join(';\n');
+      if (b.preview) return json(200, { sql });
+      e.createDatabase(name);
+      const out = importSQL(e, name, exportSQL(e, db, [], { structure: true, data: !!b.data, drop: false }));
+      if (out.error) {
+        e.dropDatabase(name);
+        throw new DemoError(422, 'db.copy_failed', out.error.message);
+      }
+      if (b.rename) e.dropDatabase(db);
+      return json(201, { sql, statements: out.statements });
+    }
     if (parts[3] === 'import') return this.importDB(req, db, url);
     if (parts[3] === 'search' && m === 'POST') {
       const b = await this.body<{ term?: string }>(req);
@@ -201,6 +216,20 @@ export class DemoServer {
         return json(200, remove(e, db, table, b.keys as unknown[][]));
       case 'rows/export':
         return this.exportRows(db, table, b);
+      case 'replace': {
+        const column = String(b.column ?? '');
+        const c = e.columns(db, table).find((x) => x.name === column);
+        const find = String(b.find ?? '');
+        if (!c || !['text', 'json', 'enum', 'set'].includes(c.kind) || !find) throw new DemoError(400, 'browse.invalid');
+        if (e.isView(db, table)) throw new DemoError(409, 'browse.read_only');
+        const w = String(b.replace ?? '');
+        const lit = `REPLACE(${q(column)}, ${quoteValue(find)}, ${quoteValue(w)})`;
+        const sql = `UPDATE ${q(db)}.${q(table)} SET ${q(column)} = ${lit} WHERE ${q(column)} <> ${lit}`;
+        const where = ` WHERE ${sq(column)} <> REPLACE(${sq(column)}, ?, ?)`;
+        if (preview) return json(200, { sql, rows: Number(e.exec(db, `SELECT COUNT(*) FROM ${sq(table)}${where}`, [find, w]).values[0][0]) });
+        const rows = e.run(db, `UPDATE ${sq(table)} SET ${sq(column)} = REPLACE(${sq(column)}, ?, ?)${where}`, [find, w, find, w]);
+        return json(200, { sql, rows });
+      }
       case 'alter':
         return json(200, { sql: alterTable(e, db, table, b.ops as never, preview) });
       case 'rename':

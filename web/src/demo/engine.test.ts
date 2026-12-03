@@ -184,4 +184,14 @@ describe('demo engine', () => {
     const byName = await (await server.handle(new Request('http://x/api/databases/shop/tables/orders/fk-values?column=customer_id&display=name'))).response.json();
     expect(byName.values[0]).toEqual({ value: '1', label: 'Ana Petrović' });
   });
+  it('copies and renames a database', async () => {
+    const e = fresh();
+    const server = new DemoServer(e);
+    const post = (path: string, body: unknown) => server.handle(new Request('http://x' + path, { method: 'POST', body: JSON.stringify(body) }));
+    expect((await post('/api/databases/shop/copy', { name: 'shop2', data: true })).response.status).toBe(201);
+    expect(page(e, 'shop2', 'orders', {}).total).toBe(6);
+    expect(e.isView('shop2', 'order_totals')).toBe(true);
+    expect((await post('/api/databases/shop2/copy', { name: 'shop3', data: true, rename: true })).response.status).toBe(201);
+    expect(e.databases().map((d) => d.name)).toEqual(['library', 'shop', 'shop3', 'wordpress']);
+  });
 });
