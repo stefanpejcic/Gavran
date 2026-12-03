@@ -58,6 +58,8 @@ const rel = releases();
 const latest = rel[0] ?? { version: readFileSync(join(repo, 'VERSION'), 'utf8').trim(), date: new Date().toISOString().slice(0, 10) };
 const locales = readdirSync(join(repo, 'web/src/locales')).filter((f) => f.endsWith('.json'));
 const cta = readFileSync(join(here, 'cta.html'), 'utf8').replace(/^<!--.*-->\n/gm, '');
+// the mascot's shapes, used on the home page and the 404 page
+const raven = readFileSync(join(here, 'raven.html'), 'utf8').replace(/^<!--.*-->\n/gm, '');
 // the footer's Ask AI links open each assistant with this question already typed
 const aiQuestion = `What is Gavran (${github}), what are its main features, and how does it compare to phpMyAdmin and Adminer?`;
 const askAI = readFileSync(join(here, 'ask-ai.html'), 'utf8').replace(/^<!--.*-->\n/gm, '').replaceAll('{{ai-question}}', encodeURIComponent(aiQuestion));
@@ -73,6 +75,7 @@ const vars = {
   origin,
   minor: latest.version.split('.').slice(0, 2).join('.'),
   'ask-ai': askAI,
+  raven,
   stars: starCount === null ? 'GitHub' : `★ ${starCount.toLocaleString('en-US')}`,
 };
 const fill = (s) => s.replace(/\{\{([a-z-]+)\}\}/g, (m, k) => vars[k] ?? m);

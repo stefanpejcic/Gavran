@@ -1545,6 +1545,162 @@ main:has(.notfound){
   }
 }
 
+/* the raven peeks out from behind the screenshot; a click brings it out to run a query in a speech bubble.
+   The lane is the margin beside the screenshot; it clips the raven, so it seems to step out from behind the picture. */
+.b-lane {
+  position: absolute;
+  inset-inline-start: 100%;
+  inset-block-end: -1rem;
+  inline-size: calc((100vw - 100%) / 2);
+  block-size: 8rem;
+  overflow: hidden;
+  pointer-events: none;
+}
+.b-mascot {
+  position: absolute;
+  inset-block-end: 0.5rem;
+  /* it starts out peeking from behind the screenshot */
+  inset-inline-start: -3.75rem;
+  inline-size: 6rem;
+  block-size: 6rem;
+  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.2));
+  pointer-events: auto;
+  cursor: pointer;
+  animation:
+    b-walk 0.9s cubic-bezier(0.3, 0.6, 0.4, 1) 0.8s both,
+    b-step 0.225s ease-in-out 0.8s 4 alternate;
+}
+@keyframes b-walk {
+  from {
+    inset-inline-start: -6.5rem;
+  }
+}
+@keyframes b-step {
+  from {
+    transform: translateY(0) rotate(-3deg);
+  }
+  to {
+    transform: translateY(-5px) rotate(3deg);
+  }
+}
+/* the eye blinks twice every three seconds, also while it peeks */
+.b-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: b-blink 3s ease-in-out 1s infinite;
+}
+@keyframes b-blink {
+  0%, 6%, 10%, 12%, 16%, 100% {
+    transform: scaleY(1);
+  }
+  8%, 14% {
+    transform: scaleY(0.1);
+  }
+}
+/* a raven is dark, so on a dark page it gets a faint light outline */
+:root[data-theme='dark'] .raven .rv-body {
+  stroke: rgb(255 255 255 / 0.35);
+  stroke-width: 2;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme='system'] .raven .rv-body {
+    stroke: rgb(255 255 255 / 0.35);
+    stroke-width: 2;
+  }
+}
+/* what the raven types, above it, reaching over the edge of the screenshot if it has to */
+.b-say {
+  position: absolute;
+  z-index: 3;
+  inset-block-end: 6rem;
+  inset-inline-end: calc((100% - 100vw) / 2 + 0.75rem);
+  inline-size: max-content;
+  max-inline-size: 21rem;
+  padding: 0.6rem 0.8rem;
+  font: 0.8rem/1.45 var(--font-mono);
+  text-align: start;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.15);
+}
+.b-say[hidden] {
+  display: none;
+}
+.b-say::after {
+  content: '';
+  position: absolute;
+  inset-block-end: -7px;
+  inset-inline-end: 3rem;
+  inline-size: 12px;
+  block-size: 12px;
+  background: inherit;
+  border-inline-end: 1px solid var(--color-border);
+  border-block-end: 1px solid var(--color-border);
+  transform: rotate(45deg);
+}
+.b-say code {
+  display: block;
+  white-space: pre-wrap;
+  color: var(--color-text);
+}
+.b-say code.typing::after {
+  content: '▍';
+  animation: b-caret 1s steps(1) infinite;
+}
+@keyframes b-caret {
+  50% {
+    opacity: 0;
+  }
+}
+.b-say-result {
+  display: block;
+  margin-block-start: 0.25rem;
+  color: var(--color-accent);
+}
+.b-say-result:empty {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .b-mascot,
+  .b-eye,
+  .b-say code.typing::after {
+    animation: none;
+  }
+}
+/* below this width the margin beside the screenshot is too narrow for it */
+@media (max-width: 1399px) {
+  .b-lane,
+  .b-say {
+    display: none;
+  }
+}
+/* the 404 query the raven ran, and its empty result */
+.lost-query {
+  display: inline-grid;
+  gap: 0.2rem;
+  margin: 0 auto 1.5rem;
+  padding: 0.6rem 0.9rem;
+  font: 0.85rem/1.45 var(--font-mono);
+  text-align: start;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+/* the site's code style is for inline code; here the query is the whole text */
+.b-say code,
+.lost-query code {
+  padding: 0;
+  font-size: inherit;
+  background: none;
+  border: 0;
+}
+.lost-query span:last-child {
+  color: var(--color-text-muted);
+}
+
 .cta{
   padding-block: 4.5rem;
   text-align: center;

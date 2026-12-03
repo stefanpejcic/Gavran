@@ -475,3 +475,95 @@ if (search) {
 
   }
 }
+
+// the raven peeks out from behind the screenshot; a click brings it out to run a query, each click another one,
+// and after three it goes back to peeking. Ravens like shiny things, and so do its queries.
+const raven = document.querySelector('[data-raven]');
+const say = document.querySelector('[data-raven-say]');
+if (raven && say) {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const PEEK = '-3.75rem';
+  const OUT = 'calc(50% - 3rem)';
+  const code = say.querySelector('code');
+  const result = say.querySelector('.b-say-result');
+  const queries = [
+    ['SELECT name FROM shiny_things ORDER BY sparkle DESC LIMIT 1;', 'tin foil · 1 row in set (0.00 sec)'],
+    ['EXPLAIN SELECT * FROM worms WHERE fresh = 1;', 'type: ref · key: idx_fresh · rows: 3'],
+    ['UPDATE nest SET twigs = twigs + 1 WHERE id = 1;', 'Query OK, 1 row affected (0.01 sec)'],
+    ['SELECT COUNT(*) FROM crumbs WHERE park = \'Kalemegdan\';', '42 · 1 row in set (0.00 sec)'],
+    ['CREATE INDEX idx_sparkle ON shiny_things (sparkle);', 'Query OK, 0 rows affected (0.02 sec)'],
+    ['SELECT * FROM cats WHERE awake = 1;', 'Empty set (0.00 sec) · safe to land'],
+  ];
+  let next = 0;
+  let shown = 0;
+  let out = false;
+  let busy = false;
+  const wait = (ms) => new Promise((r) => setTimeout(r, still ? 0 : ms));
+
+  // walk along the lane, hopping, facing the way it goes
+  async function go(to, time, face) {
+    const from = getComputedStyle(raven).insetInlineStart;
+    for (const a of raven.getAnimations()) a.cancel();
+    const t = still ? 0 : time;
+    const move = raven.animate([{ insetInlineStart: from }, { insetInlineStart: to }], { duration: t, easing: 'cubic-bezier(0.3, 0.6, 0.4, 1)', fill: 'forwards' });
+    const hop = t
+      ? raven.animate([{ transform: `scaleX(${face}) translateY(0) rotate(-4deg)` }, { transform: `scaleX(${face}) translateY(-6px) rotate(4deg)` }], {
+          duration: 160,
+          iterations: Math.max(1, Math.round(t / 160)),
+          direction: 'alternate',
+        })
+      : null;
+    await move.finished;
+    hop?.cancel();
+  }
+
+  // types the query a few characters at a time, then shows what the server said
+  async function run() {
+    const [sql, answer] = queries[next];
+    next = (next + 1) % queries.length;
+    shown++;
+    say.hidden = false;
+    result.textContent = '';
+    code.textContent = '';
+    code.classList.add('typing');
+    for (let i = 1; i <= sql.length; i += 2) {
+      code.textContent = sql.slice(0, i);
+      await wait(22);
+    }
+    code.textContent = sql;
+    code.classList.remove('typing');
+    await wait(350);
+    result.textContent = answer;
+  }
+
+  raven.addEventListener('click', async () => {
+    if (busy) return;
+    busy = true;
+    if (!out) {
+      await go(OUT, 900, 1);
+      out = true;
+      await run();
+    } else if (shown < 3) {
+      await run();
+    } else {
+      say.hidden = true;
+      shown = 0;
+      await go(PEEK, 650, -1);
+      raven.style.transform = '';
+      out = false;
+    }
+    busy = false;
+  });
+}
+
+// the 404 raven's query asks for the address that was opened
+const lostPath = document.querySelector('[data-lost-path]');
+if (lostPath) {
+  let p = location.pathname;
+  try {
+    p = decodeURIComponent(p);
+  } catch {
+    // a malformed address is shown as it came
+  }
+  lostPath.textContent = p.length > 48 ? p.slice(0, 47) + '…' : p;
+}
