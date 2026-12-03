@@ -533,18 +533,13 @@
   "users.generate": "Generiši",
   "users.need_privilege": "Za spisak naloga potreban je pristup sistemskoj bazi mysql.",
   "users.kind_role": "uloga",
-  "users.kind_account": "nalog",
-  "users.state": "Stanje",
-  "users.plugin": "Prijava",
   "users.anonymous": "(bilo koji korisnik)",
   "users.locked": "zaključan",
   "users.expired": "lozinka istekla",
-  "users.privileges": "Privilegije",
   "users.lock": "Zaključaj",
   "users.unlock": "Otključaj",
   "users.lock_title": "Zaključati {name}?",
   "users.unlock_title": "Otključati {name}?",
-  "users.drop_title": "Obrisati {name}?",
   "users.privileges_title": "Privilegije: {name}",
   "users.revoke": "Oduzmi",
   "users.revoke_title": "Oduzeti ove privilegije?",
@@ -611,5 +606,25 @@
   "crumbs.label": "Lokacija",
   "crumbs.server": "Server",
   "crumbs.database": "Baza",
-  "crumbs.table": "Tabela"
+  "crumbs.table": "Tabela",
+  "users.select_all": "Izaberi sve naloge",
+  "users.select": "Izaberi {name}",
+  "users.global": "Globalne privilegije",
+  "users.grant_column": "Dodela",
+  "users.action": "Akcija",
+  "users.yes": "Da",
+  "users.no": "Ne",
+  "users.edit_privileges": "Izmeni privilegije",
+  "users.login_info": "Podaci za prijavu",
+  "users.with_selected": {
+    "one": "Sa {count} izabranim:",
+    "few": "Sa {count} izabrana:",
+    "other": "Sa {count} izabranih:"
+  },
+  "users.drop_selected": "Ukloni izabrane korisničke naloge",
+  "users.drop_selected_title": {
+    "one": "Ukloniti {count} korisnički nalog?",
+    "few": "Ukloniti {count} korisnička naloga?",
+    "other": "Ukloniti {count} korisničkih naloga?"
+  }
 }

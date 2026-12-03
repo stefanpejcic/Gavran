@@ -33,13 +33,17 @@ func TestIntegrationUsers(t *testing.T) {
 				t.Fatalf("create %d %+v", code, res)
 			}
 			var list []struct {
-				User, Host   string
-				Locked, Role bool
+				User, Host                    string
+				Locked, Role, Password, Grant bool
+				Global                        string
 			}
 			c.do("GET", "/api/users", "", &list)
 			found := false
 			for _, a := range list {
-				found = found || a.User == "gvt_o'k" && a.Host == "%" && !a.Role
+				found = found || a.User == "gvt_o'k" && a.Host == "%" && !a.Role && a.Password && !a.Grant && a.Global == "USAGE"
+				if a.User == "root" && a.Host == "localhost" && (a.Global != "ALL PRIVILEGES" || !a.Grant) {
+					t.Fatalf("root %+v", a)
+				}
 			}
 			if !found {
 				t.Fatalf("account not listed %+v", list)

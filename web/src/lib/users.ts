@@ -7,6 +7,9 @@ export interface AccountInfo {
   expired: boolean;
   plugin: string;
   role: boolean;
+  password: boolean;
+  global: string;
+  grant: boolean;
 }
 
 export interface GrantLine {

@@ -11,8 +11,9 @@
   import { tablePath } from './lib/table';
   import { accountLabel, COLUMN_PRIVILEGES, type AccountInfo, type GrantsInfo } from './lib/users';
   import Modal from './Modal.svelte';
+  import type { Snippet } from 'svelte';
 
-  let { account, roles, onclose }: { account: AccountInfo; roles: AccountInfo[]; onclose: () => void } = $props();
+  let { account, roles, onclose, head }: { account: AccountInfo; roles: AccountInfo[]; onclose: () => void; head?: Snippet } = $props();
 
   const t = $derived(i18n.t);
   const who = $derived({ user: account.user, host: account.host, role: account.role });
@@ -103,6 +104,7 @@
 </script>
 
 <Modal title={t('users.privileges_title', { name: accountLabel(account) })} submit={t('users.grant')} onsubmit={grant} {onclose} {error} wide testid="privileges">
+  {@render head?.()}
   {#if failed}
     <p class="error" role="alert">{errorMessage(t, failed)}</p>
   {:else if info}

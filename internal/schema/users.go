@@ -18,6 +18,10 @@ type AccountInfo struct {
 	Expired bool   `json:"expired"`
 	Plugin  string `json:"plugin"`
 	Role    bool   `json:"role"`
+	// Password tells whether the account has one; Global sums up its global privileges, as SHOW GRANTS would name them
+	Password bool   `json:"password"`
+	Global   string `json:"global"`
+	Grant    bool   `json:"grant"`
 }
 
 // Accounts lists accounts and roles; it needs SELECT on mysql.user, which the server checks.
@@ -47,7 +51,99 @@ func Accounts(ctx context.Context, db *sql.DB, srv dialect.Server) ([]AccountInf
 		}
 		out = append(out, a)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, addGlobals(ctx, db, out)
+}
+
+// addGlobals reads the privilege columns of mysql.user, which MariaDB keeps as a view of the same shape.
+func addGlobals(ctx context.Context, db *sql.DB, list []AccountInfo) error {
+	rows, err := db.QueryContext(ctx, "SELECT * FROM mysql.user")
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	cols, err := rows.Columns()
+	if err != nil {
+		return err
+	}
+	at := map[[2]string]int{}
+	for i, a := range list {
+		at[[2]string{a.User, a.Host}] = i
+	}
+	raw := make([]sql.NullString, len(cols))
+	ptrs := make([]any, len(cols))
+	for i := range raw {
+		ptrs[i] = &raw[i]
+	}
+	vals := make([]string, len(cols))
+	for rows.Next() {
+		if err := rows.Scan(ptrs...); err != nil {
+			return err
+		}
+		var user, host string
+		password := false
+		for i, c := range cols {
+			vals[i] = raw[i].String
+			switch strings.ToLower(c) {
+			case "user":
+				user = vals[i]
+			case "host":
+				host = vals[i]
+			case "authentication_string", "password":
+				password = password || vals[i] != ""
+			}
+		}
+		i, ok := at[[2]string{user, host}]
+		if !ok {
+			continue
+		}
+		list[i].Global, list[i].Grant = GlobalPrivileges(cols, vals)
+		list[i].Password = password
+	}
+	return rows.Err()
+}
+
+// privilege column names that do not read as the privilege once _priv is cut off
+var privNames = map[string]string{
+	"create_tmp_table": "CREATE TEMPORARY TABLES",
+	"repl_slave":       "REPLICATION SLAVE",
+	"repl_client":      "REPLICATION CLIENT",
+	"show_db":          "SHOW DATABASES",
+}
+
+// GlobalPrivileges sums up the *_priv columns of a mysql.user row: ALL PRIVILEGES, USAGE or the list; Grant_priv is the grant option.
+func GlobalPrivileges(cols, vals []string) (string, bool) {
+	var have []string
+	all, grant := true, false
+	for i, c := range cols {
+		name, ok := strings.CutSuffix(strings.ToLower(c), "_priv")
+		if !ok {
+			continue
+		}
+		yes := strings.EqualFold(vals[i], "Y")
+		if name == "grant" {
+			grant = yes
+			continue
+		}
+		if !yes {
+			all = false
+			continue
+		}
+		if n, ok := privNames[name]; ok {
+			have = append(have, n)
+		} else {
+			have = append(have, strings.ToUpper(strings.ReplaceAll(name, "_", " ")))
+		}
+	}
+	switch {
+	case len(have) == 0:
+		return "USAGE", grant
+	case all:
+		return "ALL PRIVILEGES", grant
+	}
+	return strings.Join(have, ", "), grant
 }
 
 // GrantLine is one line of SHOW GRANTS, split so it can be revoked as a whole.

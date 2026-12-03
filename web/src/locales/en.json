@@ -518,18 +518,13 @@
   "users.generate": "Generate",
   "users.need_privilege": "Listing accounts needs read access to the mysql system database.",
   "users.kind_role": "role",
-  "users.kind_account": "account",
-  "users.state": "State",
-  "users.plugin": "Authentication",
   "users.anonymous": "(any user)",
   "users.locked": "locked",
   "users.expired": "password expired",
-  "users.privileges": "Privileges",
   "users.lock": "Lock",
   "users.unlock": "Unlock",
   "users.lock_title": "Lock {name}?",
   "users.unlock_title": "Unlock {name}?",
-  "users.drop_title": "Drop {name}?",
   "users.privileges_title": "Privileges of {name}",
   "users.revoke": "Revoke",
   "users.revoke_title": "Revoke these privileges?",
@@ -595,5 +590,23 @@
   "crumbs.label": "Location",
   "crumbs.server": "Server",
   "crumbs.database": "Database",
-  "crumbs.table": "Table"
+  "crumbs.table": "Table",
+  "users.select_all": "Select all accounts",
+  "users.select": "Select {name}",
+  "users.global": "Global privileges",
+  "users.grant_column": "Grant",
+  "users.action": "Action",
+  "users.yes": "Yes",
+  "users.no": "No",
+  "users.edit_privileges": "Edit privileges",
+  "users.login_info": "Login information",
+  "users.with_selected": {
+    "one": "With {count} selected:",
+    "other": "With {count} selected:"
+  },
+  "users.drop_selected": "Remove selected user accounts",
+  "users.drop_selected_title": {
+    "one": "Remove {count} user account?",
+    "other": "Remove {count} user accounts?"
+  }
 }

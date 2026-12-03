@@ -65,7 +65,12 @@ export class DemoUsers {
   ]);
 
   list() {
-    return [...this.accounts].sort((a, b) => (a.user + '\u0000' + a.host < b.user + '\u0000' + b.host ? -1 : 1));
+    return [...this.accounts]
+      .sort((a, b) => (a.user + '\u0000' + a.host < b.user + '\u0000' + b.host ? -1 : 1))
+      .map((a) => {
+        const g = (this.grants.get(key(a)) ?? []).find((x) => x.on === '*.*' && !x.roles);
+        return { ...a, password: !a.role, global: g?.privileges ?? 'USAGE', grant: g?.grantOption ?? false };
+      });
   }
 
   private find(a: Who): Account {

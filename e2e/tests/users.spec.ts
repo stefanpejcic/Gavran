@@ -31,12 +31,15 @@ test('an admin adds an account, grants and revokes privileges, locks and drops i
   await line.getByTestId('grant-revoke').click();
   await confirm(page, 'REVOKE SELECT, INSERT ON `shop`.*');
   await expect(line).toHaveCount(0);
-  await page.getByTestId('privileges').getByRole('button', { name: 'Cancel' }).click();
-
-  await row.getByTestId('users-lock').click();
+  await page.getByTestId('users-lock').click();
   await confirm(page, 'ACCOUNT LOCK');
+  await expect(page.getByTestId('users-lock')).toHaveText('Unlock');
+  await page.getByTestId('privileges').getByRole('button', { name: 'Cancel' }).click();
   await expect(row).toContainText('locked');
-  await row.getByTestId('users-drop').click();
+  await expect(row).toContainText('USAGE');
+
+  await row.getByTestId('users-select').check();
+  await page.getByTestId('users-drop-selected').click();
   await confirm(page, `DROP USER '${user}'@'%'`);
   await expect(row).toHaveCount(0);
 });
@@ -74,7 +77,8 @@ test('users change their own password and stay signed in', async ({ page, browse
     await page.getByTestId('logout').click();
     await login(page, user, SERVERS[1], 'second-pass');
   } finally {
-    await admin.getByTestId('users-row').filter({ hasText: user }).getByTestId('users-drop').click();
+    await admin.getByTestId('users-row').filter({ hasText: user }).getByTestId('users-select').check();
+    await admin.getByTestId('users-drop-selected').click();
     await admin.getByTestId('dialog-confirm').click();
   }
 });

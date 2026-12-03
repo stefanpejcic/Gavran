@@ -23,3 +23,21 @@ func TestParseGrant(t *testing.T) {
 		}
 	}
 }
+
+func TestGlobalPrivileges(t *testing.T) {
+	cols := []string{"Host", "User", "Select_priv", "Insert_priv", "Create_tmp_table_priv", "Repl_slave_priv", "Show_db_priv", "Grant_priv", "max_questions"}
+	for _, tc := range []struct {
+		vals  []string
+		want  string
+		grant bool
+	}{
+		{[]string{"%", "a", "N", "N", "N", "N", "N", "N", "0"}, "USAGE", false},
+		{[]string{"%", "a", "Y", "Y", "Y", "Y", "Y", "Y", "0"}, "ALL PRIVILEGES", true},
+		{[]string{"%", "a", "Y", "N", "Y", "Y", "Y", "N", "0"}, "SELECT, CREATE TEMPORARY TABLES, REPLICATION SLAVE, SHOW DATABASES", false},
+	} {
+		got, grant := GlobalPrivileges(cols, tc.vals)
+		if got != tc.want || grant != tc.grant {
+			t.Errorf("%v: %q %v", tc.vals, got, grant)
+		}
+	}
+}
