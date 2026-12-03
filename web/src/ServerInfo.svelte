@@ -76,7 +76,7 @@
       </dl>
     </section>
     <section class="panel">
-      <h2>Gavran</h2>
+      <h2>{t('app.name')}</h2>
       <dl>
         <dt>{t('info.app_version')}</dt>
         <dd data-testid="info-app-version">{a.version}</dd>

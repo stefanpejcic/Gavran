@@ -93,8 +93,8 @@
       <span>{t('view.algorithm')}</span>
       <select class="input" bind:value={algorithm} data-testid="view-algorithm">
         <option value="">{t('structure.server_default')}</option>
-        <option value="MERGE">MERGE</option>
-        <option value="TEMPTABLE">TEMPTABLE</option>
+        <option value="MERGE">{'MERGE'}</option>
+        <option value="TEMPTABLE">{'TEMPTABLE'}</option>
       </select>
     </label>
     <label class="form-field">
@@ -108,8 +108,8 @@
       <span>{t('view.check_option')}</span>
       <select class="input" bind:value={checkOption} data-testid="view-check">
         <option value="">{t('view.check_none')}</option>
-        <option value="CASCADED">CASCADED</option>
-        <option value="LOCAL">LOCAL</option>
+        <option value="CASCADED">{'CASCADED'}</option>
+        <option value="LOCAL">{'LOCAL'}</option>
       </select>
     </label>
   </div>
