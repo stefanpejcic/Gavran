@@ -149,3 +149,15 @@ test('the demo draws geometry from a query result', async ({ page }) => {
   await page.getByTestId('sql-gis-toggle').click();
   await expect(page.getByTestId('gis').getByTestId('gis-point')).toHaveCount(2);
 });
+
+test('the demo imports rows from JSON and says Excel needs the real server', async ({ page }) => {
+  await start(page, '/db/shop/table/customers/import');
+  const json = JSON.stringify([{ id: 50, email: 'json@example.com', name: 'From JSON', city: null, created_at: '2025-05-01 10:00:00' }]);
+  await page.getByTestId('import-file').setInputFiles({ name: 'people.json', mimeType: 'application/json', buffer: Buffer.from(json) });
+  await page.getByTestId('import-form-submit').click();
+  await expect(page.getByTestId('rows-grid')).toContainText('From JSON');
+  await page.goto('/db/shop/table/customers/import');
+  await page.getByTestId('import-file').setInputFiles({ name: 'people.xlsx', mimeType: 'application/octet-stream', buffer: Buffer.from('PK') });
+  await page.getByTestId('import-form-submit').click();
+  await expect(page.getByTestId('import-form')).toContainText('needs a real MySQL or MariaDB server');
+});

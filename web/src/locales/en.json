@@ -697,5 +697,7 @@
     "other": "Drawing of {count} shapes"
   },
   "gis.empty": "No geometry to draw.",
-  "gis.note": "Drawn from the rows shown, coordinates as stored, without a background map."
+  "gis.note": "Drawn from the rows shown, coordinates as stored, without a background map.",
+  "dump.json_hint": "An array of objects, one per row; the keys name the columns. null is NULL, a missing key takes the column default.",
+  "dump.xlsx_hint": "The first sheet is read; its first row names the columns. An empty cell is NULL, or the column default where NULL is not allowed. Dates come in as dates."
 }

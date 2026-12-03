@@ -183,4 +183,34 @@ export function importCSV(e: Engine, db: string, table: string, text: string): I
   return { statements: n };
 }
 
+// importJSON reads an array of objects, one per row, as the real server does: null is NULL,
+// true and false are 1 and 0, objects and arrays go in as JSON text.
+export function importJSON(e: Engine, db: string, table: string, text: string): ImportOutcome {
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch (err) {
+    return { statements: 0, error: { statement: 1, line: 1, sql: '', message: (err as Error).message } };
+  }
+  if (!Array.isArray(data)) return { statements: 0, error: { statement: 1, line: 1, sql: '', message: 'the file must hold an array of objects, one per row' } };
+  const cols = e.columns(db, table).map((c) => c.name);
+  let n = 0;
+  for (const [i, row] of data.entries()) {
+    if (typeof row !== 'object' || row === null || Array.isArray(row)) return { statements: n, error: { statement: n + 1, line: i + 1, sql: '', message: `row ${i + 1} is not an object` } };
+    const values: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(row)) {
+      if (!cols.includes(k)) return { statements: n, error: { statement: n + 1, line: i + 1, sql: '', message: `unknown column "${k}"` } };
+      values[k] = v === null ? null : typeof v === 'boolean' ? (v ? '1' : '0') : typeof v === 'object' ? JSON.stringify(v) : String(v);
+    }
+    try {
+      insert(e, db, table, values);
+    } catch (err) {
+      const d = err as { number?: number; message: string };
+      return { statements: n, error: { statement: n + 1, line: i + 1, sql: '', number: d.number, message: d.message } };
+    }
+    n++;
+  }
+  return { statements: n };
+}
+
 export { q };

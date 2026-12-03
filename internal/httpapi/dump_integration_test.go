@@ -153,6 +153,23 @@ func TestIntegrationDumpRoundTrip(t *testing.T) {
 					if a, b := c.fingerprint("shop", []string{"customers"}), c.fingerprint(dst, []string{"customers"}); a["customers"] != b["customers"] {
 						t.Errorf("csv round trip\n%s\n%s", a, b)
 					}
+					// JSON and XLSX of the same table load back to the same rows
+					for _, format := range []string{"json", "xlsx"} {
+						data := c.export("/api/databases/shop/export?format=" + format + "&tables=" + url.QueryEscape(`["customers"]`))
+						if _, err := c.raw("DELETE FROM `" + dst + "`.customers"); err != nil {
+							t.Fatal(err)
+						}
+						if res := c.importFile("/api/databases/"+dst+"/import?format="+format+"&table=customers", data); res.Done == nil || res.Done.Statements != 5 {
+							t.Fatalf("%s import %+v", format, res.Error)
+						}
+						if a, b := c.fingerprint("shop", []string{"customers"}), c.fingerprint(dst, []string{"customers"}); a["customers"] != b["customers"] {
+							t.Errorf("%s round trip\n%s\n%s", format, a, b)
+						}
+					}
+					if res := c.importFile("/api/databases/"+dst+"/import?format=json&table=customers", []byte(`[{"id": 99, "nope": 1}]`)); res.Error == nil || !strings.Contains(res.Error.Message, `unknown column "nope"`) || res.Error.Line != 1 {
+						t.Errorf("unknown column %+v", res.Error)
+					}
+
 					// a selection of rows
 					var sel struct{ Error string }
 					if code := c.do("POST", "/api/databases/shop/tables/customers/rows/export", `{"keys":[["1"],["3"]],"format":"bogus"}`, &sel); code != 400 {

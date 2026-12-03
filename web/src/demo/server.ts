@@ -3,7 +3,7 @@
 
 import { insert, page, remove, searchWhere, update, value } from './browse';
 import { alterTable, copyTable, createTable, dropTable, renameTable, truncateTable } from './ddl';
-import { exportCSV, exportRows, exportSQL, importCSV, importSQL } from './dump';
+import { exportCSV, exportRows, exportSQL, importCSV, importJSON, importSQL } from './dump';
 import { DemoError, type Engine, q, quoteValue, sq } from './engine';
 import { destructive, Session, splitStatements } from './query';
 import { readView, saveView, type ViewBody } from './views';
@@ -372,11 +372,13 @@ export class DemoServer {
 
   private async importDB(req: Request, db: string, url: URL): Promise<Response> {
     const format = url.searchParams.get('format');
-    if (format !== 'sql' && format !== 'csv') throw new DemoError(400, 'request.invalid');
+    if (format === 'xlsx') throw new DemoError(400, 'demo.real_server');
+    if (format !== 'sql' && format !== 'csv' && format !== 'json') throw new DemoError(400, 'request.invalid');
     let raw = new Uint8Array(await req.arrayBuffer());
     if (raw[0] === 0x1f && raw[1] === 0x8b) raw = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
     const text = new TextDecoder().decode(raw);
-    const out = format === 'csv' ? importCSV(this.engine, db, url.searchParams.get('table') ?? '', text) : importSQL(this.engine, db, text);
+    const table = url.searchParams.get('table') ?? '';
+    const out = format === 'csv' ? importCSV(this.engine, db, table, text) : format === 'json' ? importJSON(this.engine, db, table, text) : importSQL(this.engine, db, text);
     const progress = { statements: out.statements, bytes: raw.length };
     const lines = [JSON.stringify({ progress })];
     lines.push(JSON.stringify(out.error ? { error: out.error, progress } : { done: progress }));

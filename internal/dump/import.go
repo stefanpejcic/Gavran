@@ -7,11 +7,9 @@ import (
 	"compress/gzip"
 	"context"
 	"database/sql"
-	"encoding/csv"
 	"errors"
 	"fmt"
 	"io"
-	"strings"
 	"time"
 
 	"github.com/stefanpejcic/gavran/internal/browse"
@@ -123,36 +121,40 @@ func preview(s string) string {
 	return s
 }
 
-// ImportCSV inserts rows into a table; the header row names the columns. Generated columns are
-// skipped, and \N means NULL. Rows are committed in batches, so a failure keeps earlier batches.
-func ImportCSV(ctx context.Context, db *sql.DB, database, table string, cols []schema.Column, key []string, r io.Reader, report func(Progress)) (Progress, error) {
+// ImportFormats are the file formats that load rows into one table.
+var ImportFormats = map[string]bool{"csv": true, "json": true, "xlsx": true}
+
+// ImportTable inserts the rows of a CSV, JSON or XLSX file into a table; the header row, or each
+// object's keys, name the columns. Generated columns are skipped. Rows are committed in batches,
+// so a failure keeps earlier batches.
+func ImportTable(ctx context.Context, db *sql.DB, database, table, format string, cols []schema.Column, key []string, r io.Reader, report func(Progress)) (Progress, error) {
 	var p Progress
 	cr := &countingReader{r: r}
 	in, err := Decompress(cr)
 	if err != nil {
 		return p, err
 	}
-	cw := csv.NewReader(in)
-	cw.ReuseRecord = true
-	cw.FieldsPerRecord = -1
-	header, err := cw.Read()
+	var src rowSource
+	switch format {
+	case "csv":
+		src, err = newCSVSource(in)
+	case "json":
+		src, err = newJSONSource(in)
+	case "xlsx":
+		src, err = newXLSXSource(in, XLSXMaxImport)
+	default:
+		err = fmt.Errorf("unknown format %q", format)
+	}
 	if err != nil {
-		return p, &Failure{Statement: 1, Line: 1, Message: "missing header row"}
+		var f *Failure
+		if errors.As(err, &f) {
+			return p, f
+		}
+		return p, &Failure{Statement: 1, Line: 1, Message: err.Error()}
 	}
 	byName := map[string]schema.Column{}
 	for _, c := range cols {
 		byName[c.Name] = c
-	}
-	names := make([]string, len(header))
-	for i, h := range header {
-		h = strings.TrimPrefix(strings.TrimSpace(h), "\xef\xbb\xbf")
-		c, ok := byName[h]
-		if !ok {
-			return p, &Failure{Statement: 1, Line: 1, Message: fmt.Sprintf("unknown column %q", h)}
-		}
-		if !c.Generated {
-			names[i] = h
-		}
 	}
 	t := browse.Table{Database: database, Name: table, Columns: cols, Key: key}
 	tx, err := db.BeginTx(ctx, nil)
@@ -161,27 +163,31 @@ func ImportCSV(ctx context.Context, db *sql.DB, database, table string, cols []s
 	}
 	defer func() { _ = tx.Rollback() }()
 	last := time.Now()
-	for line := 2; ; line++ {
-		rec, err := cw.Read()
+	for {
+		row, line, err := src.next()
 		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {
 			return p, &Failure{Statement: p.Statements + 1, Line: line, Message: err.Error()}
 		}
-		if len(rec) != len(names) {
-			return p, &Failure{Statement: p.Statements + 1, Line: line, Message: fmt.Sprintf("expected %d fields, found %d", len(names), len(rec))}
-		}
 		values := map[string]any{}
-		for i, v := range rec {
-			if names[i] == "" {
+		for name, v := range row {
+			c, ok := byName[name]
+			if !ok {
+				return p, &Failure{Statement: p.Statements + 1, Line: line, Message: fmt.Sprintf("unknown column %q", name)}
+			}
+			if c.Generated {
 				continue
 			}
-			if v == NullCSV {
-				values[names[i]] = nil
-			} else {
-				values[names[i]] = v
+			if _, empty := v.(blank); empty {
+				// an empty cell is NULL where allowed, otherwise the column's default applies
+				if !c.Nullable {
+					continue
+				}
+				v = nil
 			}
+			values[name] = v
 		}
 		q, err := browse.BuildInsert(t, values)
 		if err != nil {

@@ -149,3 +149,33 @@ test('the all tables box in the export form ticks and unticks every table', asyn
   await form.getByTestId('export-all').check();
   for (const b of await boxes.all()) await expect(b).toBeChecked();
 });
+
+test('import rows into a table from JSON and from an Excel workbook', async ({ page }) => {
+  const db = `alice_imp_${Date.now()}`;
+  await login(page);
+  await runSQL(page, `CREATE DATABASE ${db}; CREATE TABLE ${db}.customers LIKE shop.customers`);
+  try {
+    const xlsx = await (await page.request.get(`/api/databases/shop/export?format=xlsx&tables=${encodeURIComponent('["customers"]')}`)).body();
+    const json = JSON.stringify([
+      { id: 10, email: 'a@example.com', name: 'From JSON', city: null, created_at: '2025-05-01 10:00:00' },
+      { id: 11, email: 'b@example.com', name: "it's here" },
+    ]);
+    await page.goto(`/db/${db}/table/customers/import`);
+    await page.getByTestId('import-file').setInputFiles({ name: 'people.json', mimeType: 'application/json', buffer: Buffer.from(json) });
+    await expect(page.getByTestId('import-form')).toContainText('JSON');
+    await page.getByTestId('import-form-submit').click();
+    await expect(page.getByTestId('notice')).toContainText('2');
+    await expect(page.getByTestId('rows-grid').locator('tbody tr')).toHaveCount(2);
+
+    await page.goto(`/db/${db}/import`);
+    await page.getByTestId('import-file').setInputFiles({ name: 'customers.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: xlsx });
+    await page.getByTestId('import-table').selectOption('customers');
+    await page.getByTestId('import-form-submit').click();
+    await expect(page.getByTestId('notice')).toContainText('5');
+    await page.goto(`/db/${db}/table/customers`);
+    await expect(page.getByTestId('rows-range')).toHaveText('1–7 of 7');
+    await expect(page.getByTestId('rows-grid')).toContainText('Ana Petrović');
+  } finally {
+    await runSQL(page, `DROP DATABASE ${db}`);
+  }
+});

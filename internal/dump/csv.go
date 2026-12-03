@@ -30,7 +30,7 @@ func csvSafe(s string) string {
 }
 
 // ExportCSV writes one table with a header row. Bytes are written as 0x hex, BIT as binary digits,
-// spatial values as WKT, NULL as \N: the same forms ImportCSV and the row editor read.
+// spatial values as WKT, NULL as \N: the same forms ImportTable and the row editor read.
 func ExportCSV(ctx context.Context, db *sql.DB, database, table string, out io.Writer) error {
 	return ExportCSVWhere(ctx, db, database, table, "", nil, out)
 }

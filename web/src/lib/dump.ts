@@ -48,9 +48,12 @@ export interface ImportEvent {
   error?: ImportFailure;
 }
 
-// formatOf guesses the import format from the file name.
-export function formatOf(name: string): 'sql' | 'csv' {
-  return /\.csv(\.gz)?$/i.test(name) ? 'csv' : 'sql';
+export type ImportFormat = 'sql' | 'csv' | 'json' | 'xlsx';
+
+// formatOf guesses the import format from the file name; anything unknown is SQL.
+export function formatOf(name: string): ImportFormat {
+  const m = /\.(csv|json|xlsx)(\.gz)?$/i.exec(name);
+  return m ? (m[1].toLowerCase() as ImportFormat) : 'sql';
 }
 
 // parseLines splits a chunked NDJSON stream; it returns the complete events and the unfinished rest.
@@ -66,13 +69,13 @@ export function parseLines(buffer: string): { events: ImportEvent[]; rest: strin
 export async function runImport(
   db: string,
   file: File,
-  format: 'sql' | 'csv',
+  format: ImportFormat,
   table: string,
   onEvent: (e: ImportEvent) => void,
   signal?: AbortSignal,
 ): Promise<ImportEvent> {
   const q = new URLSearchParams({ format });
-  if (format === 'csv') q.set('table', table);
+  if (format !== 'sql') q.set('table', table);
   let res: Response;
   try {
     res = await fetch(`/api/databases/${encodeURIComponent(db)}/import?${q}`, {

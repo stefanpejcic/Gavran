@@ -19,6 +19,9 @@ describe('dump helpers', () => {
     expect(formatOf('x.CSV.gz')).toBe('csv');
     expect(formatOf('x.sql.gz')).toBe('sql');
     expect(formatOf('dump')).toBe('sql');
+    expect(formatOf('people.json')).toBe('json');
+    expect(formatOf('people.JSON.gz')).toBe('json');
+    expect(formatOf('people.xlsx')).toBe('xlsx');
   });
   it('splits streamed lines', () => {
     const r = parseLines('{"progress":{"statements":1,"bytes":2}}\n{"done":');

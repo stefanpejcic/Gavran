@@ -112,7 +112,7 @@ The name is Serbian for *raven*. Gavran is a sister project of [Golub](https://g
 - [x] Spatial data preview: geometry from browse and SQL results drawn as SVG, without a background map
 - [x] Query by example: columns, criteria and sorting, joined along foreign keys
 - [ ] Visual query builder
-- [ ] Import from XLSX and JSON
+- [x] Import from XLSX and JSON into a table
 - [ ] PostgreSQL support
 
 ### Not planned

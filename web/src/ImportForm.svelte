@@ -23,7 +23,7 @@
 
   async function start() {
     if (!file) return;
-    if (format === 'csv' && !target) {
+    if (format !== 'sql' && !target) {
       error = new Error(t('dump.pick_table'));
       return;
     }
@@ -71,7 +71,7 @@
     <input
       class="input"
       type="file"
-      accept=".sql,.csv,.gz"
+      accept=".sql,.csv,.json,.xlsx,.gz"
       required
       disabled={running}
       onchange={(e) => (file = e.currentTarget.files?.[0] ?? null)}
@@ -81,7 +81,7 @@
   {#if file}
     <p class="muted">{t('dump.detected', { format: format.toUpperCase(), size: formatBytes(file.size, i18n.locale) })}</p>
   {/if}
-  {#if format === 'csv' && !table}
+  {#if format !== 'sql' && !table}
     <label class="form-field">
       <span>{t('dump.into_table')}</span>
       <select class="input" bind:value={target} required data-testid="import-table">
@@ -90,8 +90,8 @@
       </select>
     </label>
   {/if}
-  {#if format === 'csv'}
-    <p class="muted hint">{t('dump.csv_hint')}</p>
+  {#if format !== 'sql'}
+    <p class="muted hint">{t(`dump.${format}_hint`)}</p>
   {/if}
   {#if progress && file}
     <div class="progress" role="status" data-testid="import-progress">

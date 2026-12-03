@@ -718,5 +718,7 @@
     "other": "Crtež {count} oblika"
   },
   "gis.empty": "Nema geometrije za crtanje.",
-  "gis.note": "Nacrtano iz prikazanih redova, koordinate kako su sačuvane, bez mape u pozadini."
+  "gis.note": "Nacrtano iz prikazanih redova, koordinate kako su sačuvane, bez mape u pozadini.",
+  "dump.json_hint": "Niz objekata, jedan po redu; ključevi su imena kolona. null je NULL, ključ koji nedostaje dobija podrazumevanu vrednost kolone.",
+  "dump.xlsx_hint": "Čita se prvi list; njegov prvi red daje imena kolona. Prazna ćelija je NULL, ili podrazumevana vrednost gde NULL nije dozvoljen. Datumi stižu kao datumi."
 }

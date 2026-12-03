@@ -94,7 +94,7 @@ func (d *dataAPI) importData(w http.ResponseWriter, r *http.Request, c conn) {
 	q := r.URL.Query()
 	database := r.PathValue("db")
 	format := q.Get("format")
-	if format != "sql" && format != "csv" {
+	if format != "sql" && !dump.ImportFormats[format] {
 		writeError(w, http.StatusBadRequest, "request.invalid")
 		return
 	}
@@ -110,7 +110,7 @@ func (d *dataAPI) importData(w http.ResponseWriter, r *http.Request, c conn) {
 
 	var cols []schema.Column
 	var key []string
-	if format == "csv" {
+	if format != "sql" {
 		table := q.Get("table")
 		var err error
 		if cols, err = schema.Columns(r.Context(), c.db, database, table); err != nil {
@@ -147,8 +147,8 @@ func (d *dataAPI) importData(w http.ResponseWriter, r *http.Request, c conn) {
 
 	var p dump.Progress
 	var err error
-	if format == "csv" {
-		p, err = dump.ImportCSV(r.Context(), c.db, database, q.Get("table"), cols, key, body, report)
+	if format != "sql" {
+		p, err = dump.ImportTable(r.Context(), c.db, database, q.Get("table"), format, cols, key, body, report)
 	} else {
 		p, err = dump.ImportSQL(r.Context(), c.db, database, body, d.o.QueryTimeout, report)
 	}
