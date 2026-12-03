@@ -76,7 +76,7 @@ The name is Serbian for *raven*. Gavran is a sister project of [Golub](https://g
 
 ### 0.2: database objects and operations
 
-- [ ] Views: create, edit and drop
+- [x] Views: create, edit and drop
 - [ ] Stored procedures and functions: create, edit, drop and execute
 - [ ] Triggers and events: create, edit and drop
 - [ ] Table maintenance: check, analyze, optimize and repair

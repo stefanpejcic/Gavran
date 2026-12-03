@@ -30,6 +30,12 @@ func writeDDLError(w http.ResponseWriter, err error) {
 
 // runDDL runs statements in order, or only returns them for a preview.
 func (d *dataAPI) runDDL(w http.ResponseWriter, r *http.Request, c conn, stmts []string, preview bool, code int) {
+	d.runDDLIn(w, r, c, "", stmts, preview, code)
+}
+
+// runDDLIn is runDDL with database selected first, for statements holding SQL the user wrote,
+// such as a view's SELECT, where table names without a database mean that one.
+func (d *dataAPI) runDDLIn(w http.ResponseWriter, r *http.Request, c conn, database string, stmts []string, preview bool, code int) {
 	out := ddlResponse{SQL: strings.Join(stmts, ";\n")}
 	if len(stmts) > 1 {
 		out.SQL += ";"
@@ -38,9 +44,22 @@ func (d *dataAPI) runDDL(w http.ResponseWriter, r *http.Request, c conn, stmts [
 		writeJSON(w, http.StatusOK, out)
 		return
 	}
+	cn, err := c.db.Conn(r.Context())
+	if err != nil {
+		writeQueryError(w, err)
+		return
+	}
+	defer cn.Close()
+	if database != "" {
+		//nolint:gosec // the name is quoted by the one quoting helper
+		if _, err := cn.ExecContext(r.Context(), "USE "+dialect.QuoteIdent(database)); err != nil {
+			writeQueryError(w, err)
+			return
+		}
+	}
 	for _, s := range stmts {
 		//nolint:gosec // statements come from the ddl package, which validates and quotes every part
-		if _, err := c.db.ExecContext(r.Context(), s); err != nil {
+		if _, err := cn.ExecContext(r.Context(), s); err != nil {
 			writeQueryError(w, err)
 			return
 		}
@@ -193,6 +212,56 @@ func (d *dataAPI) engines(w http.ResponseWriter, r *http.Request, c conn) {
 	writeJSON(w, http.StatusOK, list)
 }
 
+type viewRequest struct {
+	ddl.View
+	Preview bool `json:"preview"`
+}
+
+func (d *dataAPI) createView(w http.ResponseWriter, r *http.Request, c conn) {
+	var req viewRequest
+	if !decodeJSONLimit(w, r, &req, 1<<20) {
+		return
+	}
+	s, err := ddl.ViewSQL(r.PathValue("db"), req.View, false)
+	if err != nil {
+		writeDDLError(w, err)
+		return
+	}
+	d.runDDLIn(w, r, c, r.PathValue("db"), []string{s}, req.Preview, http.StatusCreated)
+}
+
+func (d *dataAPI) view(w http.ResponseWriter, r *http.Request, c conn, t browse.Table, s structure) {
+	if !s.View {
+		writeError(w, http.StatusConflict, "ddl.not_view")
+		return
+	}
+	v, err := schema.View(r.Context(), c.db, t.Database, t.Name)
+	if err != nil {
+		writeQueryError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, v)
+}
+
+// replaceView changes a view in place, so grants on it and the views built on it stay.
+func (d *dataAPI) replaceView(w http.ResponseWriter, r *http.Request, c conn, t browse.Table, s structure) {
+	var req viewRequest
+	if !decodeJSONLimit(w, r, &req, 1<<20) {
+		return
+	}
+	if !s.View {
+		writeError(w, http.StatusConflict, "ddl.not_view")
+		return
+	}
+	req.Name = t.Name
+	q, err := ddl.ViewSQL(t.Database, req.View, true)
+	if err != nil {
+		writeDDLError(w, err)
+		return
+	}
+	d.runDDLIn(w, r, c, t.Database, []string{q}, req.Preview, http.StatusOK)
+}
+
 func (d *dataAPI) ddlRoutes(mux *http.ServeMux) {
 	base := "/api/databases/{db}/tables/{table}"
 	mux.HandleFunc("POST /api/databases/{db}/tables", d.withDB(d.createTable))
@@ -202,4 +271,7 @@ func (d *dataAPI) ddlRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST "+base+"/truncate", d.withTable(d.truncateTable))
 	mux.HandleFunc("POST "+base+"/drop", d.withTable(d.dropTable))
 	mux.HandleFunc("GET /api/engines", d.withDB(d.engines))
+	mux.HandleFunc("POST /api/databases/{db}/views", d.withDB(d.createView))
+	mux.HandleFunc("GET "+base+"/view", d.withTable(d.view))
+	mux.HandleFunc("POST "+base+"/view", d.withTable(d.replaceView))
 }

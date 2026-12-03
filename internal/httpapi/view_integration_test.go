@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package httpapi
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+)
+
+func TestIntegrationViews(t *testing.T) {
+	h, names := itServer(t)
+	for _, name := range names {
+		t.Run(name, func(t *testing.T) {
+			cookie, s := login(t, h, fmt.Sprintf(`{"server":%q,"user":"alice","password":%q}`, name, itPassword()))
+			c := &client{t: t, h: h, cookie: cookie, csrf: s.CSRF}
+			db := "alice_view_" + strings.NewReplacer(".", "_", ":", "_").Replace(name)
+			c.do("DELETE", "/api/databases/"+db, "", nil)
+			if code := c.do("POST", "/api/databases", fmt.Sprintf(`{"name":%q}`, db), nil); code != 201 {
+				t.Fatalf("create db %d", code)
+			}
+			defer c.do("DELETE", "/api/databases/"+db, "", nil)
+			api := "/api/databases/" + db
+			var res struct{ SQL, Error, Message string }
+			c.do("POST", "/api/query", fmt.Sprintf(`{"database":%q,"sql":"CREATE TABLE t (id int primary key, n int); INSERT INTO t VALUES (1, 5), (2, 50)"}`, db), nil)
+
+			body := `{"name":"big","definition":"SELECT id, n FROM t WHERE n > 10;","checkOption":"cascaded","preview":true}`
+			if code := c.do("POST", api+"/views", body, &res); code != 200 || !strings.HasPrefix(res.SQL, "CREATE VIEW") {
+				t.Fatalf("preview %d %+v", code, res)
+			}
+			if code := c.do("POST", api+"/views", strings.Replace(body, `,"preview":true`, "", 1), &res); code != 201 {
+				t.Fatalf("create %d %+v", code, res)
+			}
+			var v struct{ Definition, Algorithm, Security, CheckOption string }
+			if code := c.do("GET", api+"/tables/big/view", "", &v); code != 200 || v.CheckOption != "CASCADED" || v.Security != "DEFINER" || !strings.Contains(v.Definition, "10") {
+				t.Fatalf("read %d %+v", code, v)
+			}
+			if code := c.do("POST", api+"/tables/big/view", `{"definition":"SELECT id FROM t","security":"INVOKER"}`, &res); code != 200 || !strings.HasPrefix(res.SQL, "CREATE OR REPLACE SQL SECURITY INVOKER VIEW") {
+				t.Fatalf("replace %d %+v", code, res)
+			}
+			c.do("GET", api+"/tables/big/view", "", &v)
+			if v.Security != "INVOKER" || v.CheckOption != "" || strings.Contains(v.Definition, "10") {
+				t.Fatalf("after replace %+v", v)
+			}
+			if code := c.do("GET", api+"/tables/t/view", "", &res); code != 409 || res.Error != "ddl.not_view" {
+				t.Fatalf("table as view %d %+v", code, res)
+			}
+			if code := c.do("POST", api+"/views", `{"name":"bad","definition":"SELECT nope FROM t"}`, &res); code != 422 || !strings.Contains(res.Message, "nope") {
+				t.Fatalf("bad select %d %+v", code, res)
+			}
+		})
+	}
+}

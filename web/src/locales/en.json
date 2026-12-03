@@ -276,5 +276,19 @@
   "demo.badge": "Demo",
   "demo.note": "Made-up data in your browser. Nothing is sent anywhere.",
   "demo.reset": "Reset demo",
-  "demo.unsupported": "The demo needs a browser with service workers over HTTPS. Open it in a normal (not private) window of a current Chrome, Firefox, Safari or Edge."
+  "demo.unsupported": "The demo needs a browser with service workers over HTTPS. Open it in a normal (not private) window of a current Chrome, Firefox, Safari or Edge.",
+  "view.create": "Create view",
+  "view.create_title": "Create view",
+  "view.edit": "Edit view",
+  "view.edit_title": "Edit view {name}",
+  "view.definition": "SELECT statement",
+  "view.algorithm": "Algorithm",
+  "view.security": "SQL security",
+  "view.security_definer": "Definer",
+  "view.security_invoker": "Invoker",
+  "view.check_option": "Check option",
+  "view.check_none": "None",
+  "view.saved": "View changed",
+  "view.created": "View {name} created",
+  "errors.ddl.not_view": "This is a table, not a view."
 }

@@ -6,6 +6,7 @@ import { alterTable, copyTable, createTable, dropTable, renameTable, truncateTab
 import { exportCSV, exportSQL, importCSV, importSQL } from './dump';
 import { DemoError, type Engine, q, quoteValue, sq } from './engine';
 import { destructive, Session, splitStatements } from './query';
+import { readView, saveView, type ViewBody } from './views';
 
 const SERVER_NAME = 'Demo';
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -95,6 +96,10 @@ export class DemoServer {
     }
     if (parts[3] === 'export') return this.exportDB(db, url);
     if (parts[3] === 'import') return this.importDB(req, db, url);
+    if (parts[3] === 'views' && parts.length === 4 && m === 'POST') {
+      const b = await this.body<ViewBody & { preview?: boolean }>(req);
+      return json(b.preview ? 200 : 201, { sql: saveView(e, db, b, false, !!b.preview) });
+    }
     if (parts[3] !== 'tables') throw new DemoError(404, 'not_found');
     if (parts.length === 4) {
       if (m === 'GET') return json(200, e.tables(db));
@@ -106,6 +111,7 @@ export class DemoServer {
     if (!e.tableNames(db).includes(table)) throw new DemoError(404, 'schema.table_not_found');
     const action = parts.slice(5).join('/');
     if (action === 'structure') return json(200, e.structure(db, table));
+    if (action === 'view' && m === 'GET') return json(200, readView(e, db, table));
     if (m === 'GET' && action === 'rows/value') {
       let key: unknown[];
       try {
@@ -140,6 +146,9 @@ export class DemoServer {
         return json(preview ? 200 : 201, { sql: copyTable(e, db, table, String(b.database ?? ''), String(b.name ?? ''), !!b.data, preview) });
       case 'truncate':
         return json(200, { sql: truncateTable(e, db, table, preview) });
+      case 'view':
+        if (!e.isView(db, table)) throw new DemoError(409, 'ddl.not_view');
+        return json(200, { sql: saveView(e, db, { ...(b as ViewBody), name: table }, true, preview) });
       case 'drop':
         return json(200, { sql: dropTable(e, db, table, preview) });
     }

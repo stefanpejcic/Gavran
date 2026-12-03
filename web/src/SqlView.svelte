@@ -9,6 +9,7 @@
   import { errorMessage } from './lib/errors';
   import { createEditor, type Editor } from './lib/editor';
   import { canExplain, statementAt } from './lib/statements';
+  import ViewForm from './ViewForm.svelte';
   import { loadDraft, newQueryID, saveDraft, type QueryResponse } from './lib/query';
   import CellValue from './CellValue.svelte';
 
@@ -24,6 +25,8 @@
   let elapsed = $state(0);
   let timer: ReturnType<typeof setInterval> | undefined;
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
+  // the SELECT a new view starts from, set while the view form is open
+  let viewFrom = $state<string | null>(null);
 
   onMount(() => {
     const database = db;
@@ -153,6 +156,9 @@
       {t('sql.run_current')}
     </button>
     <button class="btn" type="button" onclick={() => run('explain')} disabled={!!running} data-testid="sql-explain">{t('sql.explain')}</button>
+    {#if db}
+      <button class="btn" type="button" onclick={() => (viewFrom = pick('current'))} data-testid="sql-create-view">{t('view.create')}</button>
+    {/if}
     {#if running}
       <button class="btn btn-danger" type="button" onclick={cancel} data-testid="sql-cancel">{t('sql.cancel')}</button>
       <span class="muted" role="status">{t('sql.running', { seconds: elapsed.toFixed(1) })}</span>
@@ -211,6 +217,19 @@
     </div>
   {/if}
 </section>
+
+{#if viewFrom !== null}
+  <ViewForm
+    {db}
+    definition={viewFrom}
+    onclose={() => (viewFrom = null)}
+    onsaved={(name) => {
+      viewFrom = null;
+      void nav.loadTables(db);
+      router.go({ db, table: name });
+    }}
+  />
+{/if}
 
 <style>
   .view {

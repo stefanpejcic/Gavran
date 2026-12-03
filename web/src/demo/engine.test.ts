@@ -8,6 +8,7 @@ import { exportCSV, exportSQL, importCSV, importSQL } from './dump';
 import { Engine } from './engine';
 import { destructive, Session, splitStatements, toSQLite } from './query';
 import { seed } from './seed';
+import { readView, saveView } from './views';
 
 let SQL: SqlJsStatic;
 beforeAll(async () => {
@@ -150,5 +151,20 @@ describe('demo engine', () => {
     expect(r.error).toBeUndefined();
     expect(r.rows?.[0]).toEqual(['How we roast: a light roast in twelve minutes', '2']);
     expect(page(e, 'wordpress', 'wp_options', { filters: [{ column: 'option_name', op: 'eq', value: 'blogname' }] }).rows[0][2]).toBe('Raven Roasters');
+  });
+  it('creates, reads and replaces views like the real server', () => {
+    const e = fresh();
+    expect(saveView(e, 'shop', { name: 'big', definition: 'SELECT id, title FROM products WHERE price > 50;', checkOption: 'cascaded' }, false, true)).toBe(
+      'CREATE VIEW `shop`.`big` AS SELECT id, title FROM products WHERE price > 50 WITH CASCADED CHECK OPTION',
+    );
+    saveView(e, 'shop', { name: 'big', definition: 'SELECT id, title FROM products WHERE price > 50' }, false, false);
+    expect(page(e, 'shop', 'big', {}).total).toBe(2);
+    saveView(e, 'shop', { name: 'big', definition: 'SELECT id FROM products', security: 'invoker' }, true, false);
+    expect(readView(e, 'shop', 'big')).toMatchObject({ definition: 'SELECT id FROM products', security: 'INVOKER', algorithm: 'UNDEFINED' });
+    expect(page(e, 'shop', 'big', {}).total).toBe(5);
+    expect(() => saveView(e, 'shop', { name: 'big', definition: 'SELECT nope FROM products' }, true, false)).toThrow(/nope/);
+    expect(page(e, 'shop', 'big', {}).total).toBe(5);
+    expect(readView(e, 'shop', 'order_totals').definition).toMatch(/^SELECT o\.id/);
+    expect(() => readView(e, 'shop', 'orders')).toThrow();
   });
 });

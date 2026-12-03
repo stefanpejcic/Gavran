@@ -25,6 +25,8 @@ export interface TableMeta {
   comment: string;
   columns: Record<string, ColMeta>;
   foreignKeys: FKMeta[];
+  // a view keeps the SELECT as typed and the options SQLite has no place for
+  view?: { definition: string; algorithm: string; security: string; checkOption: string };
 }
 
 export interface DBState {

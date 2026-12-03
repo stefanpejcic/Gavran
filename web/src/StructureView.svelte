@@ -14,6 +14,7 @@
   import MoveTableForm from './MoveTableForm.svelte';
   import ExportForm from './ExportForm.svelte';
   import ImportForm from './ImportForm.svelte';
+  import ViewForm from './ViewForm.svelte';
 
   let { db, table, structure, onchanged }: { db: string; table: string; structure: Structure; onchanged: () => void } = $props();
 
@@ -31,7 +32,8 @@
     | { kind: 'rename' }
     | { kind: 'copy' }
     | { kind: 'export' }
-    | { kind: 'import' };
+    | { kind: 'import' }
+    | { kind: 'view' };
   let form = $state<Form | null>(null);
 
   async function alter(ops: unknown[], title: string, opts: { danger?: boolean } = {}) {
@@ -132,6 +134,9 @@
     {#if editable}
       <button class="btn" type="button" onclick={() => (form = { kind: 'options' })} data-testid="table-options">{t('structure.options')}</button>
       <button class="btn" type="button" onclick={() => (form = { kind: 'copy' })} data-testid="table-copy">{t('structure.copy')}</button>
+    {/if}
+    {#if structure.view}
+      <button class="btn" type="button" onclick={() => (form = { kind: 'view' })} data-testid="view-edit">{t('view.edit')}</button>
     {/if}
     <button class="btn" type="button" onclick={() => (form = { kind: 'export' })} data-testid="table-export">{t('dump.export')}</button>
     {#if editable}
@@ -296,6 +301,8 @@
 {:else if form?.kind === 'rename' || form?.kind === 'copy'}
   {@const mode = form.kind}
   <MoveTableForm {mode} {db} {table} onsave={(r) => saveMove(mode, r)} onclose={() => (form = null)} />
+{:else if form?.kind === 'view'}
+  <ViewForm {db} view={table} onclose={() => (form = null)} onsaved={() => ((form = null), onchanged())} />
 {/if}
 
 <style>

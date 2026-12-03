@@ -285,5 +285,19 @@
   "demo.badge": "Demo",
   "demo.note": "Izmišljeni podaci u vašem pregledaču. Ništa se nigde ne šalje.",
   "demo.reset": "Resetuj demo",
-  "demo.unsupported": "Demo traži pregledač sa service worker podrškom preko HTTPS-a. Otvorite ga u običnom (ne privatnom) prozoru aktuelnog Chrome-a, Firefox-a, Safari-ja ili Edge-a."
+  "demo.unsupported": "Demo traži pregledač sa service worker podrškom preko HTTPS-a. Otvorite ga u običnom (ne privatnom) prozoru aktuelnog Chrome-a, Firefox-a, Safari-ja ili Edge-a.",
+  "view.create": "Napravi pogled",
+  "view.create_title": "Novi pogled",
+  "view.edit": "Izmeni pogled",
+  "view.edit_title": "Izmena pogleda {name}",
+  "view.definition": "SELECT upit",
+  "view.algorithm": "Algoritam",
+  "view.security": "SQL bezbednost",
+  "view.security_definer": "Autor (definer)",
+  "view.security_invoker": "Pozivalac (invoker)",
+  "view.check_option": "Provera pri upisu",
+  "view.check_none": "Bez provere",
+  "view.saved": "Pogled je izmenjen",
+  "view.created": "Pogled {name} je napravljen",
+  "errors.ddl.not_view": "Ovo je tabela, a ne pogled."
 }
