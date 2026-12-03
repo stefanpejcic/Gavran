@@ -487,25 +487,33 @@ if (raven && stage && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     // chase the pointer for a few seconds, a little faster than a hand moves a mouse at ease
     const start = performance.now();
     let caught = false;
+    let dart = { x: 0, y: 0 };
+    let dartUntil = 0;
     while (performance.now() - start < chase + 4000) {
       await frame();
       if (gone || px < 0) break;
       const t = performance.now() - start;
-      // too early to strike: circle around the pointer, closer and closer
-      const circling = t < chase;
-      const radius = circling ? 30 + 90 * (1 - t / chase) : 0;
-      const angle = t / 260;
-      const tx = px - size * 0.85 + Math.cos(angle) * radius;
-      const ty = py - size * 0.35 + Math.sin(angle) * radius * 0.6;
+      // too early to strike: it darts at random spots around the pointer, each one a little closer, like a bird
+      // sizing up its prey, then dives straight at it
+      const hunting = t < chase;
+      if (hunting && (t > dartUntil || Math.hypot(x - (px + dart.x), y - (py + dart.y)) < 18)) {
+        const reach = 35 + 110 * (1 - t / chase);
+        const a = Math.random() * Math.PI * 2;
+        dart = { x: Math.cos(a) * reach - size * 0.85, y: Math.sin(a) * reach * 0.7 - size * 0.35 };
+        dartUntil = t + 250 + Math.random() * 300;
+      }
+      const tx = px + (hunting ? dart.x : -size * 0.85);
+      const ty = py + (hunting ? dart.y : -size * 0.35);
       const dx = tx - x;
       const dy = ty - y;
-      const dist = Math.hypot(dx, dy);
+      const dist = Math.hypot(dx, dy) || 1;
       if (Math.abs(dx) > 4) face = dx < 0 ? -1 : 1;
-      if (!circling && dist < 14) {
+      if (!hunting && dist < 14) {
         caught = true;
         break;
       }
-      const step = Math.min(dist, 13);
+      // darting is quick and jerky, the final dive quicker still
+      const step = Math.min(dist, hunting ? 10 + Math.random() * 6 : 15);
       x += (dx / dist) * step;
       y += (dy / dist) * step + Math.sin(performance.now() / 70) * 1.5;
       place(Math.sin(performance.now() / 60) * 8);
