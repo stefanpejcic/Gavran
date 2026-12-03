@@ -124,6 +124,12 @@
         {/key}
       {:else if route.db === undefined}
         <ServerView />
+      {:else if route.designer}
+        {#key route.db}
+          {#await import('./DesignerView.svelte') then m}
+            <m.default db={route.db} />
+          {/await}
+        {/key}
       {:else if route.table === undefined}
         {#key route.db}
           <DatabaseView db={route.db} />

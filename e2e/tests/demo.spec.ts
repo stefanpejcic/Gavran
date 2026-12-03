@@ -67,3 +67,11 @@ test('the demo exports a database', async ({ page }) => {
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-form-submit').click()]);
   expect(download.suggestedFilename()).toMatch(/^shop-.*\.sql$/);
 });
+
+test('the demo draws the designer', async ({ page }) => {
+  await page.goto('/db/shop');
+  await page.getByTestId('db-designer').click();
+  const canvas = page.getByTestId('designer-canvas');
+  await expect(canvas.locator('[data-table="orders"]')).toBeVisible();
+  await expect(canvas.getByTestId('designer-link').first()).toBeAttached();
+});

@@ -564,5 +564,13 @@
   "users.new_password": "Nova lozinka",
   "users.repeat_password": "Ponovite je",
   "errors.account.mismatch": "Lozinke se razlikuju.",
-  "errors.account.temporary": "Privremeni nalog nema lozinku za promenu."
+  "errors.account.temporary": "Privremeni nalog nema lozinku za promenu.",
+  "designer.open_button": "Dizajner",
+  "designer.title": "Dizajner: {name}",
+  "designer.hint": "Prevucite tabelu za naziv da je pomerite. Položaji se čuvaju u ovom pregledaču.",
+  "designer.back": "Nazad na tabele",
+  "designer.reset": "Vrati raspored",
+  "designer.export": "Izvezi SVG",
+  "designer.open": "Otvori tabelu {name}",
+  "designer.move": "Pomerite tabelu {name} strelicama"
 }

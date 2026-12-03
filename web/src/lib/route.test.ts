@@ -18,6 +18,8 @@ describe('routes', () => {
     expect(parseRoute(routePath({ server: 'processes' }))).toEqual({ server: 'processes' });
     expect(parseRoute('/server/../x')).toEqual({ server: 'overview' });
     expect(routePath({ sql: true, db: 'a b' })).toBe('/sql?db=a%20b');
+    expect(routePath({ db: 'a b', designer: true })).toBe('/db/a%20b/designer');
+    expect(parseRoute('/db/a%20b/designer')).toEqual({ db: 'a b', designer: true });
     expect(parseRoute('/db/shop/table/t', '?f=nope')).toEqual({ db: 'shop', table: 't' });
     const s = { db: 'shop', table: 'orders', search: '50% & more', filters: [{ column: 'id', op: 'ge', value: '2' }] };
     const [p2, q2] = routePath(s).split('?');

@@ -105,6 +105,13 @@ export class DemoServer {
       for (const t of e.tableNames(db)) out[t] = e.columns(db, t).map((c) => c.name);
       return json(200, out);
     }
+    if (parts[3] === 'diagram') {
+      const names = [...e.tableNames(db)].sort();
+      return json(200, {
+        tables: names.map((t) => ({ name: t, view: e.isView(db, t), columns: e.columns(db, t).map((c) => ({ name: c.name, type: c.type, key: c.key, nullable: c.nullable })) })),
+        foreignKeys: names.flatMap((t) => e.meta(db, t).foreignKeys.map((f) => ({ table: t, name: f.name, columns: f.columns, refSchema: db, refTable: f.refTable, refColumns: f.refColumns }))),
+      });
+    }
     if (parts[3] === 'export') return this.exportDB(db, url);
     if (parts[3] === 'copy' && m === 'POST') {
       const b = await this.body<{ name?: string; data?: boolean; rename?: boolean; preview?: boolean }>(req);

@@ -209,6 +209,16 @@ func (d *dataAPI) completions(w http.ResponseWriter, r *http.Request, c conn) {
 	writeJSON(w, http.StatusOK, m)
 }
 
+// diagram feeds the designer with every table, column and foreign key of a database.
+func (d *dataAPI) diagram(w http.ResponseWriter, r *http.Request, c conn) {
+	out, err := schema.ReadDiagram(r.Context(), c.db, r.PathValue("db"))
+	if err != nil {
+		writeQueryError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
 func (d *dataAPI) collations(w http.ResponseWriter, r *http.Request, c conn) {
 	list, err := schema.Collations(r.Context(), c.db)
 	if err != nil {
@@ -232,6 +242,7 @@ func (d *dataAPI) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/databases/{db}/tables", d.withDB(d.tables))
 	mux.HandleFunc("GET /api/collations", d.withDB(d.collations))
 	mux.HandleFunc("GET /api/databases/{db}/columns", d.withDB(d.completions))
+	mux.HandleFunc("GET /api/databases/{db}/diagram", d.withDB(d.diagram))
 	d.rowRoutes(mux)
 	d.ddlRoutes(mux)
 	d.routineRoutes(mux)

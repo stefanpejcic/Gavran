@@ -85,6 +85,7 @@
       <button class="btn btn-primary" type="button" onclick={() => (creating = true)} data-testid="table-create">{t('structure.create_table')}</button>
       <button class="btn" type="button" onclick={() => (creatingView = true)} data-testid="view-create">{t('view.create')}</button>
       <button class="btn" type="button" aria-pressed={searching} onclick={() => (searching = !searching)} data-testid="db-search-toggle">{t('search.title')}</button>
+      <button class="btn" type="button" onclick={() => router.go({ db, designer: true })} data-testid="db-designer">{t('designer.open_button')}</button>
       <button class="btn" type="button" onclick={() => (transfer = 'export')} data-testid="db-export">{t('dump.export')}</button>
       <button class="btn" type="button" onclick={() => (transfer = 'import')} data-testid="db-import">{t('dump.import')}</button>
       <button class="btn" type="button" onclick={() => (copying = 'copy')} data-testid="db-copy">{t('structure.copy')}</button>

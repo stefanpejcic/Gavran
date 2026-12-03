@@ -549,5 +549,13 @@
   "users.new_password": "New password",
   "users.repeat_password": "Repeat it",
   "errors.account.mismatch": "The two passwords differ.",
-  "errors.account.temporary": "A temporary account has no password to change."
+  "errors.account.temporary": "A temporary account has no password to change.",
+  "designer.open_button": "Designer",
+  "designer.title": "Designer: {name}",
+  "designer.hint": "Drag a table by its name to move it. Positions are kept in this browser.",
+  "designer.back": "Back to tables",
+  "designer.reset": "Reset layout",
+  "designer.export": "Export SVG",
+  "designer.open": "Open table {name}",
+  "designer.move": "Move table {name} with the arrow keys"
 }
