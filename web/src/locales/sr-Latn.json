@@ -441,5 +441,7 @@
   "history.empty": "Ovde se pojavljuju upiti koje pokrenete. Ostaju u ovom pregledaču.",
   "history.saved_empty": "Još nema sačuvanih upita. Ostaju u ovom pregledaču.",
   "history.load": "Učitaj u editor",
-  "history.delete": "Obriši {name}"
+  "history.delete": "Obriši {name}",
+  "rows.fk_display": "Kolona koja se prikazuje za svaki povezani red",
+  "errors.browse.no_foreign_key": "Ova kolona nije strani ključ."
 }

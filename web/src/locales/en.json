@@ -428,5 +428,7 @@
   "history.empty": "Queries you run show up here. They stay in this browser.",
   "history.saved_empty": "No saved queries yet. They stay in this browser.",
   "history.load": "Load into the editor",
-  "history.delete": "Delete {name}"
+  "history.delete": "Delete {name}",
+  "rows.fk_display": "Column shown for each referenced row",
+  "errors.browse.no_foreign_key": "This column is not a foreign key."
 }

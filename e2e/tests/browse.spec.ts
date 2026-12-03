@@ -13,9 +13,9 @@ test('page, sort and filter rows', async ({ page }) => {
 
   await page.getByTestId('sort-name').click();
   const first = grid.locator('tbody tr').first().locator('td[data-col="name"]');
-  const asc = await first.textContent();
+  await expect(first).toHaveText('Ana Petrović');
   await page.getByTestId('sort-name').click();
-  await expect(first).not.toHaveText(asc ?? '');
+  await expect(first).not.toHaveText('Ana Petrović');
 
   await page.getByTestId('rows-filter-toggle').click();
   await page.getByTestId('filter-id').fill('<=2');
@@ -121,4 +121,28 @@ test('export selected rows and jump to the filter with /', async ({ page }) => {
   expect(text).toHaveLength(3);
   await page.locator('body').press('/');
   await expect(page.getByTestId('nav-filter')).toBeFocused();
+});
+
+test('a foreign key field suggests referenced rows with a chosen display column', async ({ page }) => {
+  await login(page);
+  await page.goto('/db/shop/table/orders');
+  await page.getByTestId('row-insert').click();
+  const field = page.getByTestId('field-customer_id');
+  await field.focus();
+  const options = page.getByTestId('fk-options-customer_id').locator('option');
+  await expect(options.first()).toHaveAttribute('label', 'ana@example.com');
+  await field.pressSequentially('marko');
+  await expect(options).toHaveCount(1);
+  await expect(options.first()).toHaveAttribute('label', 'marko@example.com');
+  await page.getByTestId('fk-display-customer_id').selectOption('name');
+  await expect(options.first()).toHaveAttribute('label', 'Ana Petrović');
+  await field.fill('2');
+  await expect(page.getByTestId('fk-label-customer_id')).toHaveText('Marko Jovanović');
+  await page.keyboard.press('Escape');
+
+  // the display column is remembered in this browser
+  await page.reload();
+  await page.getByTestId('row-insert').click();
+  await page.getByTestId('field-customer_id').focus();
+  await expect(page.getByTestId('fk-display-customer_id')).toHaveValue('name');
 });

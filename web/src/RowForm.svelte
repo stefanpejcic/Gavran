@@ -5,7 +5,8 @@
   import { notice } from './lib/notice.svelte';
   import { errorMessage } from './lib/errors';
   import { editText, isBinary, isTruncated, type Cell } from './lib/cells';
-  import { enumValues, tablePath, type Change, type Column, type Structure } from './lib/table';
+  import { enumValues, fkTargets, tablePath, type Change, type Column, type Structure } from './lib/table';
+  import FkPicker from './FkPicker.svelte';
 
   let {
     db,
@@ -40,6 +41,7 @@
 
   const t = $derived(i18n.t);
   let el = $state<HTMLDialogElement>();
+  const fks = $derived(fkTargets(structure, db));
   let busy = $state(false);
   let error = $state<unknown>(null);
   // svelte-ignore state_referenced_locally
@@ -176,6 +178,16 @@
                   </label>
                 {/each}
               </div>
+            {:else if fks.has(f.column.name)}
+              <FkPicker
+                {db}
+                {table}
+                column={f.column.name}
+                bind:value={f.value}
+                disabled={f.useDefault}
+                placeholder={f.isNull ? t('cell.null') : ''}
+                oninput={() => (f.isNull = false)}
+              />
             {:else if multiline(f.column)}
               <textarea id="f-{f.column.name}" class="input" rows="3" bind:value={f.value} disabled={f.useDefault} oninput={() => (f.isNull = false)} placeholder={f.isNull ? t('cell.null') : ''} data-testid="field-{f.column.name}"></textarea>
             {:else}

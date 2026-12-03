@@ -161,6 +161,20 @@ export class DemoServer {
     const action = parts.slice(5).join('/');
     if (action === 'structure') return json(200, e.structure(db, table));
     if (action === 'view' && m === 'GET') return json(200, readView(e, db, table));
+    if (m === 'GET' && action === 'fk-values') {
+      const column = url.searchParams.get('column') ?? '';
+      const fk = e.meta(db, table).foreignKeys.find((f) => f.columns.length === 1 && f.columns[0] === column);
+      if (!fk) throw new DemoError(404, 'browse.no_foreign_key');
+      const refCol = fk.refColumns[0];
+      const texts = e.columns(db, fk.refTable).filter((c) => c.kind === 'text' && c.name !== refCol).map((c) => c.name);
+      const want = url.searchParams.get('display') ?? '';
+      const display = texts.includes(want) ? want : (texts[0] ?? '');
+      const term = url.searchParams.get('q') ?? '';
+      const p = '%' + term.replace(/[\\%_]/g, (x) => '\\' + x) + '%';
+      const cond = term ? ` WHERE CAST(${sq(refCol)} AS TEXT) LIKE ? ESCAPE '\\'${display ? ` OR ${sq(display)} LIKE ? ESCAPE '\\'` : ''}` : '';
+      const r = e.exec(db, `SELECT CAST(${sq(refCol)} AS TEXT), ${display ? `substr(${sq(display)}, 1, 100)` : 'NULL'} FROM ${sq(fk.refTable)}${cond} ORDER BY ${sq(refCol)} LIMIT 100`, term ? (display ? [p, p] : [p]) : []);
+      return json(200, { display, columns: texts, values: r.values.map(([v, l]) => ({ value: String(v), label: l === null ? null : String(l) })), limit: 100 });
+    }
     if (m === 'GET' && action === 'rows/value') {
       let key: unknown[];
       try {

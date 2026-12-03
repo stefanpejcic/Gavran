@@ -8,6 +8,7 @@ import { exportCSV, exportSQL, importCSV, importSQL } from './dump';
 import { Engine } from './engine';
 import { destructive, Session, splitStatements, toSQLite } from './query';
 import { seed } from './seed';
+import { DemoServer } from './server';
 import { readView, saveView } from './views';
 
 let SQL: SqlJsStatic;
@@ -173,5 +174,14 @@ describe('demo engine', () => {
     expect(page(e, 'shop', 'products', { search: '12.5' }).total).toBe(1);
     expect(page(e, 'shop', 'customers', { search: '50%' }).total).toBe(0);
     expect(page(e, 'shop', 'customers', { search: 'example', filters: [{ column: 'city', op: 'null', value: '' }] }).total).toBe(1);
+  });
+  it('suggests foreign key values with a label', async () => {
+    const server = new DemoServer(fresh());
+    const res = await server.handle(new Request('http://x/api/databases/shop/tables/orders/fk-values?column=customer_id&q=mar'));
+    const body = await res.response.json();
+    expect(body.display).toBe('email');
+    expect(body.values).toEqual([{ value: '2', label: 'marko@example.com' }]);
+    const byName = await (await server.handle(new Request('http://x/api/databases/shop/tables/orders/fk-values?column=customer_id&display=name'))).response.json();
+    expect(byName.values[0]).toEqual({ value: '1', label: 'Ana Petrović' });
   });
 });

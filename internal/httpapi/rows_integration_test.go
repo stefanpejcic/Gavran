@@ -26,6 +26,26 @@ func TestIntegrationRows(t *testing.T) {
 			c := &client{t: t, h: h, cookie: cookie, csrf: s.CSRF}
 			base := "/api/databases/edge_cases/tables/"
 
+			var fv struct {
+				Display string
+				Columns []string
+				Values  []struct {
+					Value string
+					Label *string
+				}
+			}
+			fkURL := "/api/databases/shop/tables/orders/fk-values?column=customer_id"
+			if code := c.do("GET", fkURL+"&q=marko", "", &fv); code != 200 || fv.Display != "email" || len(fv.Values) != 1 || *fv.Values[0].Label != "marko@example.com" ||
+				len(fv.Columns) != 3 {
+				t.Fatalf("fk values %d %+v", code, fv)
+			}
+			if c.do("GET", fkURL+"&display=name", "", &fv); fv.Display != "name" || len(fv.Values) < 4 || fv.Values[0].Value != "1" || *fv.Values[0].Label != "Ana Petrović" {
+				t.Fatalf("fk values by name %+v", fv)
+			}
+			if code := c.do("GET", "/api/databases/shop/tables/orders/fk-values?column=note", "", nil); code != 404 {
+				t.Fatalf("not a foreign key %d", code)
+			}
+
 			var p page
 			if code := c.do("POST", base+"numbers/rows/query", `{"sort":{"column":"id"}}`, &p); code != 200 || len(p.Rows) != 3 || !p.Exact || p.Total != 3 {
 				t.Fatalf("numbers %d %+v", code, p)
