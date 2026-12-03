@@ -65,3 +65,18 @@ test('database and table tabs follow phpMyAdmin, and Search and Insert open thei
   await expect(page).toHaveURL(/\/db\/shop\/table\/customers$/);
   await expect(page.getByTestId('table-tab-browse')).toHaveAttribute('aria-current', 'page');
 });
+
+test('opening a database keeps the sidebar links in place, with all databases at the bottom', async ({ page }) => {
+  await login(page);
+  await page.goto('/server/databases');
+  const before = await page.getByTestId('nav-filter').boundingBox();
+  await expect(page.getByTestId('nav-back')).toHaveCount(0);
+  await page.goto('/db/shop');
+  await expect(page.getByTestId('nav-tables')).toContainText('customers');
+  expect((await page.getByTestId('nav-filter').boundingBox())?.y).toBe(before?.y);
+  const nav = await page.getByRole('navigation', { name: /databases/i }).boundingBox();
+  const back = await page.getByTestId('nav-back').boundingBox();
+  expect(Math.abs((back!.y + back!.height) - (nav!.y + nav!.height))).toBeLessThan(24);
+  await page.getByTestId('nav-back').click();
+  await expect(page.getByTestId('nav-databases')).toContainText('shop');
+});

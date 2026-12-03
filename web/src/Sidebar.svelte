@@ -59,15 +59,6 @@
     onreset={resetWidth}
   />
   <div class="top">
-    {#if route.db}
-      <a class="back" href={routePath({ server: 'databases' })} onclick={(e) => open(e, { server: 'databases' })} data-testid="nav-back">
-        <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" /></svg>
-        {t('nav.all_databases')}
-      </a>
-      <a class="current" href={routePath({ db: route.db })} onclick={(e) => open(e, { db: route.db })} title={route.db}>
-        {route.db}
-      </a>
-    {/if}
     <a
       class="sql-link"
       class:active={route.sql}
@@ -126,6 +117,15 @@
       {/each}
     {/if}
   </ul>
+  <!-- at the bottom, so opening a database does not move the links above -->
+  {#if route.db}
+    <div class="bottom">
+      <a class="back" href={routePath({ server: 'databases' })} onclick={(e) => open(e, { server: 'databases' })} data-testid="nav-back">
+        <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" /></svg>
+        {t('nav.all_databases')}
+      </a>
+    </div>
+  {/if}
 </nav>
 
 <style>
@@ -160,20 +160,22 @@
     padding: var(--space-3);
     border-block-end: 1px solid var(--color-border);
   }
-  .back {
-    display: inline-flex;
-    gap: var(--space-1);
-    align-items: center;
-    color: var(--color-text-muted);
-    text-decoration: none;
+  .bottom {
+    flex: none;
+    padding: var(--space-2);
+    border-block-start: 1px solid var(--color-border);
   }
-  .current {
-    overflow: hidden;
-    font-weight: 600;
+  .back {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    padding: 0.35rem 0.5rem;
     color: var(--color-text);
     text-decoration: none;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    border-radius: var(--radius);
+  }
+  .back:hover {
+    background: var(--color-hover);
   }
   ul {
     flex: 1;
