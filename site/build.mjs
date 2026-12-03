@@ -68,6 +68,8 @@ const vars = {
   year: String(new Date().getUTCFullYear()),
   languages: String(locales.length),
   origin,
+  minor: latest.version.split('.').slice(0, 2).join('.'),
+  stars: starCount === null ? 'GitHub' : `★ ${starCount.toLocaleString('en-US')}`,
 };
 const fill = (s) => s.replace(/\{\{([a-z-]+)\}\}/g, (m, k) => vars[k] ?? m);
 
