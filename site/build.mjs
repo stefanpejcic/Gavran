@@ -111,7 +111,7 @@ function structured(meta, path, content) {
       codeRepository: github,
       programmingLanguage: 'Go',
       screenshot: `${origin}/screens/table-light.jpg`,
-      featureList: 'Browse and edit rows, SQL editor with autocomplete, table structure editing, SQL and CSV export and import, single sign-on, dark mode',
+      featureList: 'Browse and edit rows, SQL editor with autocomplete, table structure editing, export and import in SQL, CSV, JSON and Excel, user accounts and privileges, server status, designer, charts, single sign-on, dark mode',
       author: { '@id': organization['@id'] },
     });
   } else if (meta.title) {
@@ -168,7 +168,7 @@ writeFileSync(
 
 > Gavran is a free, open-source web client for MySQL and MariaDB, written in Go. It runs as one small container with no database of its own and keeps no state. Current version: ${latest.version}. License: GPL-3.0-or-later.
 
-It is a lightweight phpMyAdmin alternative: browse and edit rows, run SQL with autocomplete, change table structure, and export or import databases as SQL or CSV. Every action runs as the user's own MySQL account.
+It is a lightweight phpMyAdmin alternative: browse and edit rows, run SQL with autocomplete, change table structure, manage users and privileges, and export or import databases as SQL, CSV, JSON or Excel. Every action runs as the user's own MySQL account.
 
 ## Pages
 

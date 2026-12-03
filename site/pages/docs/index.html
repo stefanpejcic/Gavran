@@ -72,7 +72,7 @@
             <p>The Structure tab lists columns, indexes, foreign keys and triggers, and edits them: add, change, reorder and drop columns, add and drop indexes and foreign keys, change engine, collation and comment, and copy, rename, truncate or drop the table. Each change shows its SQL before it runs.</p>
 
             <h2 id="export-and-import">Export and import</h2>
-            <p>Export a database, chosen tables or one table as SQL, or one table as CSV, optionally gzip compressed. Imports take SQL or CSV files, compressed or not, show progress, and on failure name the statement and line where they stopped; what ran before stays applied. SQL dumps restore with the <code>mysql</code> client too.</p>
+            <p>Export a database, chosen tables or one table as SQL, or one table as CSV, JSON, Markdown or Excel, optionally gzip compressed. Imports take SQL files for a database, and CSV, JSON or Excel files for one table; compressed or not, they show progress, and on failure name the statement or row where they stopped; what ran before stays applied. SQL dumps restore with the <code>mysql</code> client too.</p>
             <p>Restoring triggers on MySQL with binary logging needs the SUPER privilege or <code>log_bin_trust_function_creators=1</code> on the server.</p>
 
             <h2 id="safety">Safety</h2>
