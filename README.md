@@ -90,12 +90,12 @@ The name is Serbian for *raven*. Gavran is a sister project of [Golub](https://g
 
 ### 0.3: server
 
-- [ ] Server overview: version, uptime, connections and traffic
-- [ ] Running processes, with kill
-- [ ] Server variables and status variables, with search
-- [ ] Character sets, collations, storage engines and plugins
-- [ ] Binary log viewer
-- [ ] Replication status (read only)
+- [x] Server overview: version, uptime, connections and traffic
+- [x] Running processes, with kill
+- [x] Server variables and status variables, with search
+- [x] Character sets, collations, storage engines and plugins
+- [x] Binary log viewer
+- [x] Replication status (read only)
 
 ### 0.4: users and privileges
 

@@ -79,6 +79,9 @@ export class DemoServer {
       };
       return json(200, { name: 'MySQL', server, app: { version: 'demo', go: 'none, this demo runs in the browser', mode: 'fixed', queryTimeout: 30, maxRows: 1000, importMaxSize: 64 << 20 } });
     }
+    if (path.startsWith('/api/server/show/')) return json(200, this.listing(path.slice('/api/server/show/'.length)));
+    if (path.startsWith('/api/server/processes/')) throw new DemoError(422, 'db.error', 'Unknown thread id', 1094);
+    if (path === '/api/server/binlog') throw new DemoError(404, 'server.no_binlog');
     if (path === '/api/collations') return json(200, { default: COLLATIONS[0], collations: COLLATIONS.map((name) => ({ name, charset: name.split('_')[0], default: name === COLLATIONS[0] })) });
     if (path === '/api/engines') return json(200, ['InnoDB', 'MyISAM', 'MEMORY']);
     if (path === '/api/query/cancel') return none();
@@ -243,6 +246,33 @@ export class DemoServer {
         return json(200, { sql: saveView(e, db, { ...(b as ViewBody), name: table }, true, preview) });
       case 'drop':
         return json(200, { sql: dropTable(e, db, table, preview) });
+    }
+    throw new DemoError(404, 'not_found');
+  }
+
+  // the server pages get small stand-ins, since the browser database has no server around it
+  private listing(what: string) {
+    const up = String(Math.round(performance.now() / 1000));
+    const kv = (rows: [string, string][]) => ({ sql: '', columns: ['Variable_name', 'Value'], rows });
+    switch (what) {
+      case 'variables':
+        return kv([['version', '8.4.0-gavran-demo'], ['max_connections', '151'], ['character_set_server', 'utf8mb4'], ['collation_server', COLLATIONS[0]], ['innodb_buffer_pool_size', '134217728']]);
+      case 'status':
+        return kv([['Uptime', up], ['Threads_connected', '1'], ['Threads_running', '1'], ['Max_used_connections', '1'], ['Connections', '1'], ['Questions', '0']]);
+      case 'processes':
+        return { sql: 'SHOW FULL PROCESSLIST', columns: ['Id', 'User', 'Host', 'db', 'Command', 'Time', 'State', 'Info'], rows: [['1', 'demo', 'your-browser', null, 'Query', '0', 'executing', 'SHOW FULL PROCESSLIST']] };
+      case 'charsets':
+        return { sql: 'SHOW CHARACTER SET', columns: ['Charset', 'Description', 'Default collation', 'Maxlen'], rows: [['utf8mb4', 'UTF-8 Unicode', COLLATIONS[0], '4'], ['latin1', 'cp1252 West European', 'latin1_swedish_ci', '1']] };
+      case 'collations':
+        return { sql: 'SHOW COLLATION', columns: ['Collation', 'Charset'], rows: COLLATIONS.map((c) => [c, c.split('_')[0]]) };
+      case 'engines':
+        return { sql: 'SHOW ENGINES', columns: ['Engine', 'Support', 'Comment'], rows: [['InnoDB', 'DEFAULT', 'Here SQLite, in your browser']] };
+      case 'plugins':
+      case 'primary':
+      case 'replica':
+        return { sql: '', columns: ['Name'], rows: [] };
+      case 'binlogs':
+        throw new DemoError(422, 'db.error', 'You are not using binary logging', 1381);
     }
     throw new DemoError(404, 'not_found');
   }

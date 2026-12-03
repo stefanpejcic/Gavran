@@ -78,6 +78,10 @@
       <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 5L2 8l3 3M11 5l3 3-3 3M9.5 3l-3 10" /></svg>
       {t('sql.open_editor')}
     </a>
+    <a class="sql-link" class:active={!!route.server} href={routePath({ server: 'overview' })} onclick={(e) => open(e, { server: 'overview' })} data-testid="nav-server">
+      <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3h11v4h-11zM2.5 9h11v4h-11zM5 5h.01M5 11h.01" /></svg>
+      {t('server.title')}
+    </a>
     <input
       class="input"
       type="search"

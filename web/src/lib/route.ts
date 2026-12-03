@@ -11,11 +11,16 @@ export interface Route {
   search?: string;
   // the SQL editor lives at /sql
   sql?: boolean;
+  // the server pages live at /server/<tab>
+  server?: string;
 }
 
 // Paths are /db/<name> and /db/<name>/table/<name>; names are percent-encoded so any character works.
 export function parseRoute(path: string, search = ''): Route {
   const parts = path.split('/').filter(Boolean);
+  if (parts[0] === 'server') {
+    return { server: parts[1] && /^[a-z]+$/.test(parts[1]) ? parts[1] : 'overview' };
+  }
   if (parts[0] === 'sql') {
     const db = new URLSearchParams(search).get('db');
     return db ? { sql: true, db } : { sql: true };
@@ -60,6 +65,7 @@ function parseFilters(v: string | null): Filter[] | undefined {
 }
 
 export function routePath(r: Route): string {
+  if (r.server) return r.server === 'overview' ? '/server' : `/server/${r.server}`;
   if (r.sql) return r.db ? `/sql?db=${encodeURIComponent(r.db)}` : '/sql';
   if (!r.db) return '/';
   const db = `/db/${encodeURIComponent(r.db)}`;

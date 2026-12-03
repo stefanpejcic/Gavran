@@ -106,7 +106,11 @@
     <Sidebar />
     <main>
       <NoticeBar />
-      {#if route.sql}
+      {#if route.server}
+        {#await import('./ServerPages.svelte') then m}
+          <m.default tab={route.server} />
+        {/await}
+      {:else if route.sql}
         {#key route.db ?? ''}
           {#await import('./SqlView.svelte') then m}
             <m.default db={route.db ?? ''} />
