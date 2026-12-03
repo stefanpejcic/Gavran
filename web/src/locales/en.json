@@ -417,5 +417,16 @@
     "one": "{n} row",
     "other": "{n} rows"
   },
-  "errors.search.empty": "Type something to search for."
+  "errors.search.empty": "Type something to search for.",
+  "history.history": "History",
+  "history.saved_queries": "Saved",
+  "history.save": "Save query",
+  "history.save_title": "Save the query in this browser",
+  "history.saved": "Query saved in this browser",
+  "history.filter": "Filter",
+  "history.clear": "Clear history",
+  "history.empty": "Queries you run show up here. They stay in this browser.",
+  "history.saved_empty": "No saved queries yet. They stay in this browser.",
+  "history.load": "Load into the editor",
+  "history.delete": "Delete {name}"
 }

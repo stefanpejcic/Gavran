@@ -430,5 +430,16 @@
     "few": "{n} reda",
     "other": "{n} redova"
   },
-  "errors.search.empty": "Unesite tekst za pretragu."
+  "errors.search.empty": "Unesite tekst za pretragu.",
+  "history.history": "Istorija",
+  "history.saved_queries": "Sačuvani",
+  "history.save": "Sačuvaj upit",
+  "history.save_title": "Sačuvaj upit u ovom pregledaču",
+  "history.saved": "Upit je sačuvan u ovom pregledaču",
+  "history.filter": "Filter",
+  "history.clear": "Obriši istoriju",
+  "history.empty": "Ovde se pojavljuju upiti koje pokrenete. Ostaju u ovom pregledaču.",
+  "history.saved_empty": "Još nema sačuvanih upita. Ostaju u ovom pregledaču.",
+  "history.load": "Učitaj u editor",
+  "history.delete": "Obriši {name}"
 }

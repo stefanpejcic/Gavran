@@ -110,3 +110,38 @@ test('the sidebar opens the editor for the current database', async ({ page }) =
   await expect(page).toHaveURL(/\/sql\?db=shop$/);
   await expect(page.getByTestId('sql-database')).toHaveValue('shop');
 });
+
+test('runs are kept in history and queries can be saved, both in the browser', async ({ page }) => {
+  await login(page);
+  await page.goto('/sql?db=shop');
+  await type(page, 'SELECT COUNT(*) AS n FROM customers');
+  await page.getByTestId('sql-run').click();
+  await expect(page.getByTestId('sql-result')).toHaveCount(1);
+  await type(page, 'SELECT nope');
+  await page.getByTestId('sql-run').click();
+  await expect(page.getByTestId('sql-result')).toContainText('1054');
+
+  await page.getByTestId('sql-history').click();
+  const entries = page.getByTestId('history-entry');
+  await expect(entries.first()).toContainText('SELECT nope');
+  await expect(entries.nth(1)).toContainText('SELECT COUNT(*) AS n FROM customers');
+  await entries.nth(1).getByRole('button').click();
+  await expect(page.getByTestId('sql-editor')).toHaveText('SELECT COUNT(*) AS n FROM customers');
+
+  await page.getByTestId('sql-save').click();
+  await page.getByTestId('save-query-name').fill('customer count');
+  await page.getByTestId('save-query-submit').click();
+  await page.getByTestId('sql-saved').click();
+  await expect(page.getByTestId('saved-entry')).toContainText('customer count');
+
+  // the saved query opens on its own database from the editor of another
+  await page.goto('/sql');
+  await page.getByTestId('sql-saved').click();
+  await page.getByTestId('saved-entry').filter({ hasText: 'customer count' }).getByRole('button').first().click();
+  await expect(page).toHaveURL(/\/sql\?db=shop/);
+  await expect(page.getByTestId('sql-editor')).toHaveText('SELECT COUNT(*) AS n FROM customers');
+  await page.reload();
+  await page.getByTestId('sql-saved').click();
+  await page.getByTestId('saved-entry').getByTestId('saved-delete').click();
+  await expect(page.getByTestId('saved-entry')).toHaveCount(0);
+});

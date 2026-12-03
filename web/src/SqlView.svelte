@@ -5,11 +5,15 @@
   import { i18n } from './lib/locale.svelte';
   import { nav } from './lib/nav.svelte';
   import { router } from './lib/router.svelte';
+  import { notice } from './lib/notice.svelte';
   import { dialog } from './lib/dialog.svelte';
   import { errorMessage } from './lib/errors';
   import { createEditor, type Editor } from './lib/editor';
   import { canExplain, statementAt } from './lib/statements';
   import ViewForm from './ViewForm.svelte';
+  import QueryLibrary from './QueryLibrary.svelte';
+  import Modal from './Modal.svelte';
+  import { addHistory, saveQuery } from './lib/history';
   import { loadDraft, newQueryID, saveDraft, type QueryResponse } from './lib/query';
   import CellValue from './CellValue.svelte';
 
@@ -27,6 +31,9 @@
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
   // the SELECT a new view starts from, set while the view form is open
   let viewFrom = $state<string | null>(null);
+  let library = $state<'history' | 'saved' | null>(null);
+  let libraryRefresh = $state(0);
+  let saving = $state<{ name: string } | null>(null);
 
   onMount(() => {
     const database = db;
@@ -92,6 +99,8 @@
     timer = setInterval(() => (elapsed = Math.round((performance.now() - started) / 100) / 10), 100);
     try {
       response = await api<QueryResponse>('POST', '/api/query', { sql, database: db, id, confirmed });
+      addHistory({ sql, db, at: Date.now(), ok: !response.results.some((r) => r.error) });
+      libraryRefresh++;
     } catch (e) {
       if (e instanceof ApiError && e.code === 'query.confirm') {
         stop();
@@ -108,12 +117,36 @@
       }
       failure = e;
       response = null;
+      addHistory({ sql, db, at: Date.now(), ok: false });
+      libraryRefresh++;
     } finally {
       if (running === id) stop();
     }
     // a statement may have created or dropped something the sidebar shows
     void nav.loadDatabases();
     if (db) void nav.loadTables(db);
+  }
+
+  // a query from another database opens the editor there, with the query as its text
+  function pickQuery(sql: string, from: string) {
+    library = null;
+    if (from !== db) {
+      if (editor) saveDraft(db, editor.view.state.doc.toString());
+      saveDraft(from, sql);
+      router.go(from ? { sql: true, db: from } : { sql: true });
+      return;
+    }
+    editor?.setDoc(sql);
+    editor?.view.focus();
+  }
+
+  function saveCurrent() {
+    const sql = editor?.view.state.doc.toString().trim() ?? '';
+    if (!sql || !saving?.name.trim()) return;
+    saveQuery({ name: saving.name.trim(), sql, db });
+    saving = null;
+    libraryRefresh++;
+    notice.show({ kind: 'success', text: t('history.saved') });
   }
 
   function stop() {
@@ -164,8 +197,19 @@
       <span class="muted" role="status">{t('sql.running', { seconds: elapsed.toFixed(1) })}</span>
     {/if}
     <span class="spacer"></span>
-    <span class="muted hint">{t('sql.hint')}</span>
+    <button class="btn" type="button" aria-pressed={library === 'history'} onclick={() => (library = library === 'history' ? null : 'history')} data-testid="sql-history"
+      >{t('history.history')}</button
+    >
+    <button class="btn" type="button" aria-pressed={library === 'saved'} onclick={() => (library = library === 'saved' ? null : 'saved')} data-testid="sql-saved"
+      >{t('history.saved_queries')}</button
+    >
+    <button class="btn" type="button" onclick={() => (saving = { name: '' })} data-testid="sql-save">{t('history.save')}</button>
   </div>
+  <p class="muted hint">{t('sql.hint')}</p>
+
+  {#if library}
+    <QueryLibrary tab={library} refresh={libraryRefresh} onpick={pickQuery} />
+  {/if}
 
   {#if failure}
     <p class="error" role="alert" data-testid="sql-error">{errorMessage(t, failure)}</p>
@@ -218,6 +262,16 @@
   {/if}
 </section>
 
+{#if saving}
+  <Modal title={t('history.save_title')} submit={t('history.save')} onsubmit={saveCurrent} onclose={() => (saving = null)} testid="save-query">
+    <label class="form-field">
+      <span>{t('structure.name')}</span>
+      <!-- svelte-ignore a11y_autofocus -->
+      <input class="input" bind:value={saving.name} required maxlength="200" autofocus data-testid="save-query-name" />
+    </label>
+  </Modal>
+{/if}
+
 {#if viewFrom !== null}
   <ViewForm
     {db}
@@ -261,6 +315,7 @@
     flex: 1;
   }
   .hint {
+    margin: 0;
     font-size: 0.85rem;
   }
   .error {
