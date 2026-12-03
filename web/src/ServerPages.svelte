@@ -12,10 +12,14 @@
   import { overview, type Listing } from './lib/serverinfo';
   import ListingTable from './ListingTable.svelte';
   import UsersView from './UsersView.svelte';
+  import ServerView from './ServerView.svelte';
+  import ServerTransfer from './ServerTransfer.svelte';
+  import SettingsPanels from './SettingsPanels.svelte';
+  import { STATUS_TABS } from './lib/tabs';
 
   let { tab }: { tab: string } = $props();
 
-  const TABS = ['overview', 'users', 'processes', 'variables', 'status', 'charsets', 'collations', 'engines', 'plugins', 'replication'];
+  const TABS = ['overview', 'users', 'processes', 'variables', 'status', 'charsets', 'collations', 'engines', 'plugins', 'replication', 'databases', 'export', 'import', 'settings'];
   const t = $derived(i18n.t);
   const current = $derived(TABS.includes(tab) ? tab : 'overview');
 
@@ -39,7 +43,14 @@
         return ['status', 'variables'];
       case 'replication':
         return ['primary', 'replica', 'binlogs'];
+      case 'charsets':
+      case 'collations':
+        return ['charsets', 'collations'];
       case 'users':
+      case 'databases':
+      case 'export':
+      case 'import':
+      case 'settings':
         return [];
       default:
         return [current];
@@ -105,12 +116,13 @@
 </script>
 
 <section class="view" data-testid="server-pages">
-  <h1>{t('server.title')}</h1>
-  <nav class="tabs" aria-label={t('server.title')}>
-    {#each TABS as x (x)}
-      <a href={routePath({ server: x })} aria-current={x === current ? 'page' : undefined} onclick={(e) => go(e, x)} data-testid="server-tab-{x}">{t(`server.tab_${x}`)}</a>
-    {/each}
-  </nav>
+  {#if STATUS_TABS.includes(current)}
+    <nav class="subtabs" aria-label={t('server.tab_status')}>
+      {#each STATUS_TABS as x (x)}
+        <a href={routePath({ server: x })} aria-current={x === current ? 'page' : undefined} onclick={(e) => go(e, x)} data-testid="status-tab-{x}">{t(`server.sub_${x}`)}</a>
+      {/each}
+    </nav>
+  {/if}
 
   {#snippet failed(w: string)}
     {#if failure(w)}<p class="error" role="alert" data-testid="server-error-{w}">{errorMessage(t, failure(w))}</p>{/if}
@@ -184,6 +196,20 @@
     {/if}
   {:else if current === 'users'}
     <UsersView />
+  {:else if current === 'databases'}
+    <ServerView />
+  {:else if current === 'export' || current === 'import'}
+    <ServerTransfer mode={current} />
+  {:else if current === 'settings'}
+    <SettingsPanels />
+  {:else if current === 'charsets' || current === 'collations'}
+    {#each ['charsets', 'collations'] as w (w)}
+      <h2>{t(`server.tab_${w}`)}</h2>
+      {@render failed(w)}
+      {#if ok(w)}
+        <ListingTable columns={ok(w)!.columns} rows={ok(w)!.rows} testid="listing-{w}" />
+      {/if}
+    {/each}
   {:else if current === 'processes'}
     {@render failed('processes')}
     <div class="bar">
@@ -251,29 +277,24 @@
     flex-direction: column;
     gap: var(--space-3);
   }
-  h1 {
-    margin: 0;
-    font-size: 1.3rem;
-  }
   h2 {
     margin: var(--space-2) 0 0;
     font-size: 1.05rem;
   }
-  .tabs {
+  .subtabs {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-1);
-    border-block-end: 1px solid var(--color-border);
   }
-  .tabs a {
+  .subtabs a {
     padding: var(--space-1) var(--space-3);
     color: var(--color-text-muted);
     text-decoration: none;
-    border-block-end: 2px solid transparent;
+    border-radius: var(--radius);
   }
-  .tabs a[aria-current='page'] {
+  .subtabs a[aria-current='page'] {
     color: var(--color-text);
-    border-block-end-color: var(--color-accent);
+    background: var(--color-hover);
   }
   .cards {
     display: grid;

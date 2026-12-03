@@ -66,7 +66,7 @@
     try {
       const ran = await nav.dropDatabase(db);
       notice.show({ kind: 'success', text: t('db.dropped', { name: db }), sql: ran });
-      router.go({});
+      router.go({ server: 'databases' });
     } catch (err) {
       notice.show({ kind: 'error', text: errorMessage(t, err) });
     }

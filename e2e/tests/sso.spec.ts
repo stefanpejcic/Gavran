@@ -8,6 +8,7 @@ test('SSO opens only the databases in the token', async ({ page }) => {
   await expect(page.getByTestId('session-user')).toContainText('gv_');
   await expect(page.locator('html')).toHaveAttribute('lang', 'sr-Latn');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.getByTestId('top-tab-databases').click();
   const dbs = page.getByTestId('db-table');
   await expect(dbs).toContainText('shop');
   await expect(dbs).toContainText('sso_a_b');

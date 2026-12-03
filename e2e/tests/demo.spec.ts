@@ -6,7 +6,7 @@ import { expect, test, type Page } from '@playwright/test';
 async function start(page: Page, path: string) {
   await page.goto('/');
   await expect(page.getByTestId('demo-banner')).toBeVisible();
-  await expect(page.getByTestId('db-table')).toContainText('shop');
+  await expect(page.getByTestId('nav-databases')).toContainText('shop');
   await page.goto(path);
 }
 
@@ -22,6 +22,7 @@ test('the demo runs the real interface on a database in the browser', async ({ p
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
   await expect(page.getByTestId('demo-banner')).toBeVisible();
+  await page.getByTestId('top-tab-databases').click();
   await expect(page.getByTestId('db-table')).toContainText('shop');
   await expect(page.getByTestId('db-table')).toContainText('library');
 

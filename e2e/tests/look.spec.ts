@@ -10,7 +10,7 @@ test.describe('dark system theme', () => {
     const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     expect(await bg()).toBe('rgb(21, 20, 27)');
     await login(page);
-    await page.getByTestId('theme-select').locator('[data-value="light"]').click();
+    await page.getByRole('banner').getByTestId('theme-select').locator('[data-value="light"]').click();
     expect(await bg()).toBe('rgb(255, 255, 255)');
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');

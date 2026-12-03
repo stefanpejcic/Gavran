@@ -5,6 +5,7 @@ import { failOnDialog, login } from './helpers';
 
 test('browse from databases to a table and back', async ({ page }) => {
   await login(page);
+  await page.goto('/server/databases');
   const dbs = page.getByTestId('db-table');
   await expect(dbs).toContainText('shop');
   await expect(dbs).toContainText('edge_cases');
@@ -19,7 +20,7 @@ test('browse from databases to a table and back', async ({ page }) => {
   await page.goBack();
   await expect(page.getByTestId('database-view')).toBeVisible();
   await page.getByTestId('nav-back').click();
-  await expect(page.getByTestId('server-view')).toBeVisible();
+  await expect(page.getByTestId('databases-view')).toBeVisible();
 });
 
 test('deep links open directly', async ({ page }) => {
@@ -46,6 +47,7 @@ test('hostile names render as text', async ({ page }) => {
 
 test('bob only sees what MySQL grants him', async ({ page }) => {
   await login(page, 'bob');
+  await page.goto('/server/databases');
   const dbs = page.getByTestId('db-table');
   await expect(dbs).toContainText('shop');
   await expect(dbs).not.toContainText('edge_cases');
@@ -54,6 +56,7 @@ test('bob only sees what MySQL grants him', async ({ page }) => {
 test('create and drop a database, with the SQL shown', async ({ page }) => {
   const name = `alice_e2e_${Date.now()}`;
   await login(page);
+  await page.goto('/server/databases');
   await page.getByTestId('db-create').click();
   await page.getByTestId('db-create-name').fill(name);
   await page.getByTestId('db-create-collation').selectOption('utf8mb4_general_ci');
@@ -74,6 +77,7 @@ test('create and drop a database, with the SQL shown', async ({ page }) => {
 
 test('a refused action shows the MySQL error', async ({ page }) => {
   await login(page, 'bob');
+  await page.goto('/server/databases');
   await page.getByTestId('db-create').click();
   await page.getByTestId('db-create-name').fill('bob_not_allowed');
   await page.getByTestId('db-create-submit').click();

@@ -570,5 +570,30 @@
   "chart.dropped": {
     "one": "Only the first 500 rows are drawn; {count} more row is left out.",
     "other": "Only the first 500 rows are drawn; {count} more rows are left out."
-  }
+  },
+  "tabs.databases": "Databases",
+  "tabs.sql": "SQL",
+  "tabs.status": "Status",
+  "tabs.users": "User accounts",
+  "tabs.export": "Export",
+  "tabs.import": "Import",
+  "tabs.settings": "Settings",
+  "tabs.replication": "Replication",
+  "tabs.variables": "Variables",
+  "tabs.charsets": "Charsets",
+  "tabs.engines": "Engines",
+  "tabs.plugins": "Plugins",
+  "server.sub_overview": "Server",
+  "server.sub_processes": "Processes",
+  "server.sub_status": "All status variables",
+  "home.general": "General settings",
+  "home.appearance": "Appearance settings",
+  "home.kept_in_browser": "These settings are kept in this browser.",
+  "transfer.export_from": "Database to export",
+  "transfer.import_into": "Database to import into",
+  "transfer.pick": "Choose a database",
+  "crumbs.label": "Location",
+  "crumbs.server": "Server",
+  "crumbs.database": "Database",
+  "crumbs.table": "Table"
 }

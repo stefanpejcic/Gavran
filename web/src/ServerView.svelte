@@ -8,7 +8,6 @@
   import { routePath } from './lib/route';
   import { errorMessage } from './lib/errors';
   import { formatBytes, formatCount } from './lib/format';
-  import ServerInfo from './ServerInfo.svelte';
 
   interface Collation {
     name: string;
@@ -50,7 +49,7 @@
   }
 </script>
 
-<section class="view" data-testid="server-view">
+<section class="view" data-testid="databases-view">
   <div class="head">
     <h1>{t('db.list_title')}</h1>
     {#if !creating}
@@ -80,45 +79,42 @@
     </form>
   {/if}
 
-  <div class="columns">
-    <div class="main-col">
-      {#if nav.databases}
-        {#if nav.databases.length === 0}
-          <p class="muted">{t('db.none')}</p>
-        {:else}
-          <div class="scroll">
-            <table class="list" data-testid="db-table">
-              <thead>
+  <div class="main-col">
+    {#if nav.databases}
+      {#if nav.databases.length === 0}
+        <p class="muted">{t('db.none')}</p>
+      {:else}
+        <div class="scroll">
+          <table class="list" data-testid="db-table">
+            <thead>
+              <tr>
+                <th>{t('db.name')}</th>
+                <th class="num">{t('db.tables')}</th>
+                <th class="num">{t('db.size')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each nav.databases as d (d.name)}
                 <tr>
-                  <th>{t('db.name')}</th>
-                  <th class="num">{t('db.tables')}</th>
-                  <th class="num">{t('db.size')}</th>
+                  <td>
+                    <a
+                      href={routePath({ db: d.name })}
+                      onclick={(e) => {
+                        if (e.button !== 0 || e.metaKey || e.ctrlKey) return;
+                        e.preventDefault();
+                        router.go({ db: d.name });
+                      }}>{d.name}</a
+                    >
+                  </td>
+                  <td class="num">{formatCount(d.tables, i18n.locale)}</td>
+                  <td class="num">{formatBytes(d.size, i18n.locale)}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {#each nav.databases as d (d.name)}
-                  <tr>
-                    <td>
-                      <a
-                        href={routePath({ db: d.name })}
-                        onclick={(e) => {
-                          if (e.button !== 0 || e.metaKey || e.ctrlKey) return;
-                          e.preventDefault();
-                          router.go({ db: d.name });
-                        }}>{d.name}</a
-                      >
-                    </td>
-                    <td class="num">{formatCount(d.tables, i18n.locale)}</td>
-                    <td class="num">{formatBytes(d.size, i18n.locale)}</td>
-                  </tr>
-                {/each}
-              </tbody>
-            </table>
-          </div>
-        {/if}
+              {/each}
+            </tbody>
+          </table>
+        </div>
       {/if}
-    </div>
-    <aside class="info-col"><ServerInfo /></aside>
+    {/if}
   </div>
 </section>
 
@@ -166,19 +162,8 @@
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
   }
-  .columns {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(16rem, 24rem);
-    gap: var(--space-3);
-    align-items: start;
-  }
   .main-col {
     min-inline-size: 0;
-  }
-  @media (max-width: 64rem) {
-    .columns {
-      grid-template-columns: minmax(0, 1fr);
-    }
   }
   @media (max-width: 40rem) {
     .create {

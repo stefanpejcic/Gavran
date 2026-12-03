@@ -6,7 +6,9 @@
   import LanguageSelect from './LanguageSelect.svelte';
   import PasswordForm from './PasswordForm.svelte';
   import Sidebar from './Sidebar.svelte';
-  import ServerView from './ServerView.svelte';
+  import HomeView from './HomeView.svelte';
+  import Breadcrumb from './Breadcrumb.svelte';
+  import TopTabs from './TopTabs.svelte';
   import DatabaseView from './DatabaseView.svelte';
   import TableView from './TableView.svelte';
   import Dialog from './Dialog.svelte';
@@ -111,6 +113,8 @@
     </header>
     <Sidebar />
     <main>
+      <Breadcrumb {route} />
+      {#if route.db === undefined}<TopTabs {route} />{/if}
       <NoticeBar />
       {#if route.server}
         {#await import('./ServerPages.svelte') then m}
@@ -123,7 +127,7 @@
           {/await}
         {/key}
       {:else if route.db === undefined}
-        <ServerView />
+        <HomeView />
       {:else if route.designer}
         {#key route.db}
           {#await import('./DesignerView.svelte') then m}

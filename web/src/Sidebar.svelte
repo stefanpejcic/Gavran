@@ -60,7 +60,7 @@
   />
   <div class="top">
     {#if route.db}
-      <a class="back" href="/" onclick={(e) => open(e, {})} data-testid="nav-back">
+      <a class="back" href={routePath({ server: 'databases' })} onclick={(e) => open(e, { server: 'databases' })} data-testid="nav-back">
         <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" /></svg>
         {t('nav.all_databases')}
       </a>
