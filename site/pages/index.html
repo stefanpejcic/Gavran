@@ -46,10 +46,10 @@
 
       <section class="b-stats" aria-label="At a glance">
         <div class="wrap b-stats-grid">
-          <div><strong>13 MB</strong><span>container image</span></div>
-          <div><strong>5 MB</strong><span>memory at idle</span></div>
-          <div><strong>9 ms</strong><span>first page of 10M rows</span></div>
-          <div><strong>12 MB</strong><span>memory to export 1 GB</span></div>
+          <div><strong>5.8 MB</strong><span>image download</span></div>
+          <div><strong>3.6 MB</strong><span>memory at idle</span></div>
+          <div><strong>313/s</strong><span>pages of a 10M-row table, 10 users</span></div>
+          <div><strong>27 s</strong><span>to export 10M rows, 16 MB of memory</span></div>
         </div>
       </section>
 
@@ -205,12 +205,63 @@
             </a>
             <a class="b-card" href="/about/#streaming">
               <div class="b-ui" aria-hidden="true">
-                <div class="b-row"><span></span><span>Export of 1.15 GB</span><span class="b-muted">12 MB peak</span></div>
+                <div class="b-row"><span></span><span>Export of 1.16 GB</span><span class="b-muted">16 MB peak</span></div>
                 <div class="b-row"><span></span><span>Import</span><span class="b-muted">statement by statement</span></div>
               </div>
               <h3>Big dumps, flat memory</h3>
               <p>Exports stream straight to the download and imports run as the upload arrives, so database size does not matter.</p>
             </a>
+          </div>
+        </div>
+      </section>
+
+      <section class="b-section" style="padding-top: 0">
+        <div class="wrap b-split b-bench">
+          <div class="b-bench-text">
+            <p class="b-big" aria-hidden="true"><span data-big>7</span><span data-suffix>&times;</span></p>
+            <div class="b-say" data-say>
+              <h2><span class="b-mark">A seventh of the memory</span> phpMyAdmin needs.</h2>
+              <p class="b-sub" style="margin: 0">3.6 MB at idle, where phpMyAdmin takes 26 MB and Adminer 22 MB.</p>
+            </div>
+          </div>
+          <div class="bars" style="grid-template-columns: 1fr">
+            <figure data-big="7" data-suffix="×">
+              <template><h2><span class="b-mark">A seventh of the memory</span> phpMyAdmin needs.</h2><p class="b-sub" style="margin: 0">3.6 MB at idle, where phpMyAdmin takes 26 MB and Adminer 22 MB.</p></template>
+              <figcaption>Memory at idle <span>smaller is better</span></figcaption>
+              <ul>
+                <li class="us" style="--v: 13.8%"><span class="app"><img src="/favicon.svg" alt="" width="20" height="20" />Gavran</span><span class="bar"></span><b>3.6 MB</b></li>
+                <li style="--v: 100%"><span class="app">phpMyAdmin</span><span class="bar"></span><b>26 MB</b></li>
+                <li style="--v: 84.3%"><span class="app">Adminer</span><span class="bar"></span><b>22 MB</b></li>
+              </ul>
+            </figure>
+            <figure data-big="6" data-suffix="×">
+              <template><h2><span class="b-mark" style="--c: #14b8a6">Six times the pages</span> of a 10M-row table.</h2><p class="b-sub" style="margin: 0">313 pages of 50 rows a second for 10 users at once, against 45 for phpMyAdmin and 50 for Adminer.</p></template>
+              <figcaption>First page of a 10M-row table, per second, 10 users at once <span>bigger is better</span></figcaption>
+              <ul>
+                <li class="us" style="--v: 100%"><span class="app"><img src="/favicon.svg" alt="" width="20" height="20" />Gavran</span><span class="bar"></span><b>313 req/s</b></li>
+                <li style="--v: 14.4%"><span class="app">phpMyAdmin</span><span class="bar"></span><b>45 req/s</b></li>
+                <li style="--v: 16.1%"><span class="app">Adminer</span><span class="bar"></span><b>50 req/s</b></li>
+              </ul>
+            </figure>
+            <figure data-big="4" data-suffix="×">
+              <template><h2><span class="b-mark" style="--c: #f59e0b">The whole 10M-row table</span> in 27 seconds.</h2><p class="b-sub" style="margin: 0">A 1.16 GB SQL dump in 27 s with 16 MB of memory. Adminer needs 106 s; phpMyAdmin stops at row 6,998,443 after its 600 s time limit.</p></template>
+              <figcaption>SQL export of 10 million rows <span>smaller is better</span></figcaption>
+              <ul>
+                <li class="us" style="--v: 4.5%"><span class="app"><img src="/favicon.svg" alt="" width="20" height="20" />Gavran</span><span class="bar"></span><b>27 s</b></li>
+                <li style="--v: 100%"><span class="app">phpMyAdmin</span><span class="bar"></span><b>stopped at 600 s</b></li>
+                <li style="--v: 17.7%"><span class="app">Adminer</span><span class="bar"></span><b>106 s</b></li>
+              </ul>
+            </figure>
+            <figure data-big="34" data-suffix="×">
+              <template><h2><span class="b-mark" style="--c: #8f82ff">A 34th of the download</span> phpMyAdmin takes.</h2><p class="b-sub" style="margin: 0">5.8 MB to download, where phpMyAdmin needs 197 MB and Adminer 54 MB: no PHP and no web server inside Gavran.</p></template>
+              <figcaption>Image download, amd64 <span>smaller is better</span></figcaption>
+              <ul>
+                <li class="us" style="--v: 2.9%"><span class="app"><img src="/favicon.svg" alt="" width="20" height="20" />Gavran</span><span class="bar"></span><b>5.8 MB</b></li>
+                <li style="--v: 100%"><span class="app">phpMyAdmin</span><span class="bar"></span><b>197 MB</b></li>
+                <li style="--v: 27.6%"><span class="app">Adminer</span><span class="bar"></span><b>54 MB</b></li>
+              </ul>
+            </figure>
+            <p class="fine">Same MySQL 8.4, same server, official images with their defaults, December 2026. <a href="https://github.com/stefanpejcic/Gavran#benchmarks">Method</a>.</p>
           </div>
         </div>
       </section>
