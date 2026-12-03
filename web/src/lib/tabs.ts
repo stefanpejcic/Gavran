@@ -42,6 +42,7 @@ export function dbTabs(db: string): Tab[] {
     { id: 'structure', route: { db } },
     { id: 'sql', route: { sql: true, db } },
     { id: 'search', route: at('search') },
+    { id: 'query', route: at('query') },
     { id: 'export', route: at('export') },
     { id: 'import', route: at('import') },
     { id: 'operations', route: at('operations') },

@@ -120,3 +120,14 @@ test('the demo lists who may use a database and a table', async ({ page }) => {
   await page.getByTestId('holder-row').filter({ hasText: 'shop_app' }).getByTestId('holder-edit').click();
   await expect(page.getByTestId('privileges')).toContainText('shop_app');
 });
+
+test('the demo builds a query and runs it', async ({ page }) => {
+  await start(page, '/db/shop/query');
+  await page.getByTestId('qbe-field-0').selectOption(JSON.stringify(['customers', 'name']));
+  await page.getByTestId('qbe-field-1').selectOption(JSON.stringify(['orders', 'status']));
+  await page.getByTestId('qbe-sort-0').selectOption('ASC');
+  await expect(page.getByTestId('qbe-sql')).toContainText('LEFT JOIN `orders`');
+  await page.getByTestId('qbe-run').click();
+  await page.getByTestId('sql-run').click();
+  await expect(page.getByTestId('sql-result').first()).toContainText('Ana Petrović');
+});

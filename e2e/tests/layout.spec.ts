@@ -46,7 +46,7 @@ test('the home page has settings and server panels, and the server tabs in the f
 test('database and table tabs follow phpMyAdmin, and Search and Insert open their forms', async ({ page }) => {
   await login(page);
   await page.goto('/db/shop');
-  const dbTabs = ['structure', 'sql', 'search', 'export', 'import', 'operations', 'privileges', 'routines', 'events', 'triggers', 'designer'];
+  const dbTabs = ['structure', 'sql', 'search', 'query', 'export', 'import', 'operations', 'privileges', 'routines', 'events', 'triggers', 'designer'];
   const tabs = page.getByTestId('top-tabs').getByRole('link');
   for (const [i, id] of dbTabs.entries()) await expect(tabs.nth(i)).toHaveAttribute('data-testid', `db-tab-${id}`);
   await expect(page.getByTestId('breadcrumb')).toContainText('Database: shop');

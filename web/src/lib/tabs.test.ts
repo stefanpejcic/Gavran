@@ -22,7 +22,7 @@ describe('server tabs', () => {
 
 describe('database tabs', () => {
   it('come in the order people know and point at this database', () => {
-    expect(dbTabs('shop').map((x) => x.id)).toEqual(['structure', 'sql', 'search', 'export', 'import', 'operations', 'privileges', 'routines', 'events', 'triggers', 'designer']);
+    expect(dbTabs('shop').map((x) => x.id)).toEqual(['structure', 'sql', 'search', 'query', 'export', 'import', 'operations', 'privileges', 'routines', 'events', 'triggers', 'designer']);
     expect(dbTabs('shop')[1].route).toEqual({ sql: true, db: 'shop' });
   });
   it('mark the tab a route belongs to', () => {

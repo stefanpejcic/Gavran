@@ -142,6 +142,10 @@
         <button class="btn btn-danger-outline" type="button" onclick={drop} data-testid="db-drop">{t('db.drop')}</button>
       </section>
     </div>
+  {:else if tab === 'query'}
+    {#await import('./QueryBuilder.svelte') then m}
+      <m.default {db} />
+    {/await}
   {:else if tab === 'privileges'}
     <PrivilegeHolders {db} />
   {:else if tab === 'routines'}
