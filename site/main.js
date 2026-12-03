@@ -436,6 +436,13 @@ if (raven && stage && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     }
   }, { passive: true });
 
+  // a pointer that leaves the window, or a tab put away, has escaped: the raven gives up and flies home
+  let gone = false;
+  document.documentElement.addEventListener('pointerleave', () => (gone = true));
+  document.documentElement.addEventListener('pointerenter', () => (gone = false));
+  addEventListener('blur', () => (gone = true));
+  addEventListener('focus', () => (gone = false));
+
   const frame = () => new Promise((r) => requestAnimationFrame(r));
 
   // feathers burst from where it pecked
@@ -482,13 +489,14 @@ if (raven && stage && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     let caught = false;
     while (performance.now() - start < chase + 4000) {
       await frame();
+      if (gone || px < 0) break;
       const t = performance.now() - start;
       // too early to strike: circle around the pointer, closer and closer
       const circling = t < chase;
       const radius = circling ? 30 + 90 * (1 - t / chase) : 0;
       const angle = t / 260;
-      const tx = (px < 0 ? innerWidth / 2 : px) - size * 0.85 + Math.cos(angle) * radius;
-      const ty = (py < 0 ? innerHeight / 2 : py) - size * 0.35 + Math.sin(angle) * radius * 0.6;
+      const tx = px - size * 0.85 + Math.cos(angle) * radius;
+      const ty = py - size * 0.35 + Math.sin(angle) * radius * 0.6;
       const dx = tx - x;
       const dy = ty - y;
       const dist = Math.hypot(dx, dy);
