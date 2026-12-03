@@ -170,3 +170,15 @@ test('each table row links to its tabs, and empties or drops the table', async (
     await runSQL(page, `DROP DATABASE IF EXISTS ${db}`);
   }
 });
+
+test('opening a table asks for the table list once, not in a loop', async ({ page }) => {
+  await login(page);
+  const lists: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().endsWith('/api/databases/shop/tables')) lists.push(r.url());
+  });
+  await page.goto('/db/shop/table/orders');
+  await expect(page.getByTestId('rows-grid').locator('tbody tr').first()).toBeVisible();
+  await page.waitForTimeout(1500);
+  expect(lists.length).toBeLessThanOrEqual(2);
+});

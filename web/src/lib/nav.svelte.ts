@@ -58,7 +58,10 @@ export const nav = {
   },
   async loadTables(db: string) {
     try {
-      state.tables = { ...state.tables, [db]: await api<TableInfo[]>('GET', `/api/databases/${encodeURIComponent(db)}/tables`) };
+      // the list is fetched before the state is read: reading it first would make a calling effect depend on it,
+      // so every answer would start the effect, and the request, again
+      const list = await api<TableInfo[]>('GET', `/api/databases/${encodeURIComponent(db)}/tables`);
+      state.tables = { ...state.tables, [db]: list };
       state.error = null;
     } catch (e) {
       state.error = e;
