@@ -405,8 +405,9 @@ if (search) {
   }
 }
 
-// the raven peeks out from behind the screenshot and attacks: a click, or the pointer lingering over the screenshot,
-// sends it flying after the pointer. When it catches it, it pecks, feathers fly, and it flies back to its spot.
+// the raven peeks out from behind the screenshot and attacks: the pointer coming near it, two seconds of the pointer
+// over the screenshot, or a click send it flying after the pointer. When it catches it, it pecks, feathers fly,
+// and it flies back to its spot, ready again after a short rest.
 const raven = document.querySelector('[data-raven]');
 const stage = document.querySelector('.b-stage');
 if (raven && stage && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -414,13 +415,25 @@ if (raven && stage && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
   let py = -1;
   let attacking = false;
   let last = 0;
-  let linger = 0;
+  let over = 0;
+  let seen = 0;
+  const ready = () => !attacking && Date.now() - last > 6000 && raven.offsetParent !== null;
   addEventListener('pointermove', (e) => {
+    const now = Date.now();
     px = e.clientX;
     py = e.clientY;
-    // the pointer resting on the screenshot for a moment is a dare
-    clearTimeout(linger);
-    if (!attacking && Date.now() - last > 12000 && stage.contains(e.target)) linger = setTimeout(attack, 1500);
+    if (!ready()) return;
+    // coming close is a dare
+    const r = raven.getBoundingClientRect();
+    if (Math.hypot(px - (r.left + r.width / 2), py - (r.top + r.height / 2)) < 260) return void attack();
+    // and so is staying on the screenshot: two seconds there in all, moving or not
+    if (stage.contains(e.target)) {
+      over += seen ? Math.min(now - seen, 200) : 0;
+      seen = now;
+      if (over > 2000) attack();
+    } else {
+      seen = 0;
+    }
   }, { passive: true });
 
   const frame = () => new Promise((r) => requestAnimationFrame(r));
@@ -445,11 +458,12 @@ if (raven && stage && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     }
   }
 
-  async function attack() {
+  // chase is the least time it hunts before it may catch the pointer, so a click on it is not caught on the spot
+  async function attack(chase = 1500) {
     if (attacking) return;
     attacking = true;
-    last = Date.now();
-    clearTimeout(linger);
+    over = 0;
+    seen = 0;
     const home = raven.getBoundingClientRect();
     const bird = raven.cloneNode(true);
     bird.removeAttribute('data-raven');
@@ -466,19 +480,24 @@ if (raven && stage && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     // chase the pointer for a few seconds, a little faster than a hand moves a mouse at ease
     const start = performance.now();
     let caught = false;
-    while (performance.now() - start < 3500) {
+    while (performance.now() - start < chase + 4000) {
       await frame();
-      const tx = (px < 0 ? innerWidth / 2 : px) - size * 0.85;
-      const ty = (py < 0 ? innerHeight / 2 : py) - size * 0.35;
+      const t = performance.now() - start;
+      // too early to strike: circle around the pointer, closer and closer
+      const circling = t < chase;
+      const radius = circling ? 30 + 90 * (1 - t / chase) : 0;
+      const angle = t / 260;
+      const tx = (px < 0 ? innerWidth / 2 : px) - size * 0.85 + Math.cos(angle) * radius;
+      const ty = (py < 0 ? innerHeight / 2 : py) - size * 0.35 + Math.sin(angle) * radius * 0.6;
       const dx = tx - x;
       const dy = ty - y;
       const dist = Math.hypot(dx, dy);
       if (Math.abs(dx) > 4) face = dx < 0 ? -1 : 1;
-      if (dist < 14) {
+      if (!circling && dist < 14) {
         caught = true;
         break;
       }
-      const step = Math.min(dist, 11);
+      const step = Math.min(dist, 13);
       x += (dx / dist) * step;
       y += (dy / dist) * step + Math.sin(performance.now() / 70) * 1.5;
       place(Math.sin(performance.now() / 60) * 8);
@@ -511,10 +530,11 @@ if (raven && stage && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     }
     bird.remove();
     raven.style.visibility = '';
+    last = Date.now();
     attacking = false;
   }
 
-  raven.addEventListener('click', attack);
+  raven.addEventListener('click', () => attack(2200));
 }
 
 // the 404 raven's query asks for the address that was opened
