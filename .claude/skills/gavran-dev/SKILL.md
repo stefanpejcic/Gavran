@@ -163,7 +163,13 @@ Last updated 2026-12-03 (afternoon). CI was green up to the demo test fix (70792
 - The breadcrumb sits in the header; "All databases" is pinned at the bottom of the sidebar.
 - Also: resizable sidebar, demo with a WordPress database, gavrandb.com site in `site/`.
 
-**Next on the roadmap:** every phpMyAdmin tab has a feature now except table Tracking, which needs storage of its own and is left out (stateless). Open items: spatial data on a map, a visual (drag and drop) query builder beside the Query by example tab, XLSX/JSON import, published benchmarks against phpMyAdmin and Adminer, PostgreSQL. Partitions cover HASH and KEY from the form; RANGE and LIST open an example in the SQL editor, because their values would be raw SQL.
+**Next on the roadmap:** every phpMyAdmin tab has a feature now except table Tracking, which needs storage of its own and is left out (stateless). Spatial preview, the visual query builder, and XLSX/JSON import are done. Open: PostgreSQL (planned below, postponed by the user on 2026-12-03), then published benchmarks against phpMyAdmin and Adminer, which the user wants last.
+
+**PostgreSQL plan (agreed, not started):** about 30 Go files are MySQL-specific (information_schema, SHOW, mysql.* tables, backtick quoting), and the browser side assumes MySQL in the DDL forms, types and generated SQL (`lib/sql.ts`, `lib/qbe.ts`). It needs a driver (pgx through database/sql) and PostgreSQL 16 and 17 in `e2e/docker-compose.yml`, the test server and CI. Three steps, each released on its own:
+1. Basics: login in all three connection modes, databases then schemas then tables with counts and sizes, browse with paging, sort and filters, row edits by primary key, SQL editor with cancel, read-only structure, export to CSV, JSON and XLSX. Pages that only exist for MySQL are hidden for PostgreSQL, not broken.
+2. Changes: structure editing (columns, indexes, keys), import of CSV, JSON and XLSX, SQL export.
+3. Admin: roles and privileges, server pages (pg_stat_activity, settings), SSO with temporary roles.
+Start by widening `internal/dialect` (Flavor PostgreSQL, quoting with double quotes, a placeholder style) and the `quoteIdent` helper in the browser to follow the server's flavor.
 
 **Waiting on the user, do not do on your own:** the `v0.1.0` tag (publishes the GHCR image), registering gavrandb.com, the demo repository with `DEMO_REPO` and `DEMO_DEPLOY_KEY`, enabling Pages. Gavran is not close to launch.
 

@@ -113,7 +113,10 @@ The name is Serbian for *raven*. Gavran is a sister project of [Golub](https://g
 - [x] Query by example: columns, criteria and sorting, joined along foreign keys
 - [x] Visual query builder: tables dragged onto a canvas, columns picked by clicking, joins drawn between columns
 - [x] Import from XLSX and JSON into a table
-- [ ] PostgreSQL support
+- [ ] PostgreSQL support, in three steps:
+  - [ ] Basics: login in every connection mode, databases, schemas and tables, browse and edit rows by primary key, SQL editor with cancel, read-only structure, export to CSV, JSON and XLSX; MySQL-only pages hidden
+  - [ ] Changes: structure editing (columns, indexes, keys), import of CSV, JSON and XLSX, SQL export
+  - [ ] Admin: roles and privileges, server pages (activity, settings), SSO with temporary roles
 
 ### Not planned
 
