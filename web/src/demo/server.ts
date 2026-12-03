@@ -104,6 +104,11 @@ export class DemoServer {
     }
     if (parts[3] === 'export') return this.exportDB(db, url);
     if (parts[3] === 'import') return this.importDB(req, db, url);
+    if (parts[3] === 'routines') {
+      // SQLite has no stored routines, so the demo lists none and says so when asked to make one
+      if (m === 'GET' && parts.length === 4) return json(200, []);
+      throw new DemoError(422, 'db.error', 'Stored procedures and functions need a real MySQL or MariaDB server; the demo runs on SQLite in your browser.', 1289);
+    }
     if (parts[3] === 'views' && parts.length === 4 && m === 'POST') {
       const b = await this.body<ViewBody & { preview?: boolean }>(req);
       return json(b.preview ? 200 : 201, { sql: saveView(e, db, b, false, !!b.preview) });

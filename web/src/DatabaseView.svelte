@@ -11,6 +11,7 @@
   import { dropDatabaseSQL } from './lib/sql';
   import CreateTableForm from './CreateTableForm.svelte';
   import ViewForm from './ViewForm.svelte';
+  import RoutineList from './RoutineList.svelte';
   import ExportForm from './ExportForm.svelte';
   import ImportForm from './ImportForm.svelte';
 
@@ -103,6 +104,7 @@
       </div>
     {/if}
   {/if}
+  <RoutineList {db} />
 </section>
 
 {#if transfer === 'export'}

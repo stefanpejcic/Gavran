@@ -22,3 +22,17 @@ func TestParseCreateView(t *testing.T) {
 		}
 	}
 }
+
+func TestCleanType(t *testing.T) {
+	for in, want := range map[string]string{
+		"varchar(20) CHARSET utf8mb4 COLLATE utf8mb4_0900_ai_ci": "varchar(20)",
+		"text CHARSET latin1":           "text",
+		"int":                           "int",
+		"decimal(10,2) ":                "decimal(10,2)",
+		"enum('a','b') CHARSET utf8mb4": "enum('a','b')",
+	} {
+		if got := cleanType(in); got != want {
+			t.Errorf("cleanType(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

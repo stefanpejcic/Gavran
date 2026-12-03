@@ -93,8 +93,7 @@
       <span>{t('view.algorithm')}</span>
       <select class="input" bind:value={algorithm} data-testid="view-algorithm">
         <option value="">{t('structure.server_default')}</option>
-        <option value="MERGE">{'MERGE'}</option>
-        <option value="TEMPTABLE">{'TEMPTABLE'}</option>
+        {#each ['MERGE', 'TEMPTABLE'] as a (a)}<option value={a}>{a}</option>{/each}
       </select>
     </label>
     <label class="form-field">
@@ -108,8 +107,7 @@
       <span>{t('view.check_option')}</span>
       <select class="input" bind:value={checkOption} data-testid="view-check">
         <option value="">{t('view.check_none')}</option>
-        <option value="CASCADED">{'CASCADED'}</option>
-        <option value="LOCAL">{'LOCAL'}</option>
+        {#each ['CASCADED', 'LOCAL'] as c (c)}<option value={c}>{c}</option>{/each}
       </select>
     </label>
   </div>
