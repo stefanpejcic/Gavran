@@ -12,12 +12,17 @@
   import ForeignKeyForm from './ForeignKeyForm.svelte';
   import TableOptionsForm from './TableOptionsForm.svelte';
   import MoveTableForm from './MoveTableForm.svelte';
-  import ExportForm from './ExportForm.svelte';
-  import ImportForm from './ImportForm.svelte';
   import ViewForm from './ViewForm.svelte';
   import TriggerList from './TriggerList.svelte';
 
-  let { db, table, structure, onchanged }: { db: string; table: string; structure: Structure; onchanged: () => void } = $props();
+  // part picks the tab this view fills: the columns and keys, the table operations, or the triggers
+  let {
+    db,
+    table,
+    structure,
+    onchanged,
+    part = 'structure',
+  }: { db: string; table: string; structure: Structure; onchanged: () => void; part?: 'structure' | 'operations' | 'triggers' } = $props();
 
   const t = $derived(i18n.t);
   const base = $derived(tablePath(db, table));
@@ -32,8 +37,6 @@
     | { kind: 'options' }
     | { kind: 'rename' }
     | { kind: 'copy' }
-    | { kind: 'export' }
-    | { kind: 'import' }
     | { kind: 'view' };
   let form = $state<Form | null>(null);
 
@@ -131,23 +134,48 @@
 </script>
 
 <div class="structure" data-testid="structure-view">
-  <div class="actions-bar">
-    {#if editable}
-      <button class="btn" type="button" onclick={() => (form = { kind: 'options' })} data-testid="table-options">{t('structure.options')}</button>
-      <button class="btn" type="button" onclick={() => (form = { kind: 'copy' })} data-testid="table-copy">{t('structure.copy')}</button>
+  {#if part === 'operations'}
+    <div class="operations" data-testid="table-operations">
+      {#if editable}
+        <section class="panel">
+          <h2>{t('ops.table_options')}</h2>
+          {#if structure.options}
+            <p class="muted">{structure.options.engine} · {structure.options.collation}{structure.options.comment ? ' · ' + structure.options.comment : ''}</p>
+          {/if}
+          <button class="btn" type="button" onclick={() => (form = { kind: 'options' })} data-testid="table-options">{t('structure.options')}</button>
+        </section>
+      {/if}
+      <section class="panel">
+        <h2>{t('ops.move_table')}</h2>
+        <button class="btn" type="button" onclick={() => (form = { kind: 'rename' })} data-testid="table-rename">{t('structure.rename')}</button>
+      </section>
+      {#if editable}
+        <section class="panel">
+          <h2>{t('ops.copy_table')}</h2>
+          <button class="btn" type="button" onclick={() => (form = { kind: 'copy' })} data-testid="table-copy">{t('structure.copy')}</button>
+        </section>
+      {/if}
+      <section class="panel">
+        <h2>{t('ops.remove_table')}</h2>
+        <div class="row">
+          {#if editable}
+            <button class="btn" type="button" onclick={truncate} data-testid="table-truncate">{t('structure.truncate')}</button>
+          {/if}
+          <button class="btn btn-danger-outline" type="button" onclick={drop} data-testid="table-drop">{t('structure.drop')}</button>
+        </div>
+      </section>
+    </div>
+  {:else if part === 'triggers'}
+    {#if structure.view}
+      <p class="muted">{t('ops.view_no_triggers')}</p>
+    {:else}
+      <TriggerList {db} {table} {onchanged} />
     {/if}
+  {:else}
+  <div class="actions-bar">
     {#if structure.view}
       <button class="btn" type="button" onclick={() => (form = { kind: 'view' })} data-testid="view-edit">{t('view.edit')}</button>
     {/if}
-    <button class="btn" type="button" onclick={() => (form = { kind: 'export' })} data-testid="table-export">{t('dump.export')}</button>
-    {#if editable}
-      <button class="btn" type="button" onclick={() => (form = { kind: 'import' })} data-testid="table-import">{t('dump.import')}</button>
-    {/if}
-    <button class="btn" type="button" onclick={() => (form = { kind: 'rename' })} data-testid="table-rename">{t('structure.rename')}</button>
-    {#if editable}
-      <button class="btn" type="button" onclick={truncate} data-testid="table-truncate">{t('structure.truncate')}</button>
-    {/if}
-    <button class="btn btn-danger-outline" type="button" onclick={drop} data-testid="table-drop">{t('structure.drop')}</button>
     {#if structure.options}
       <span class="muted opts">{structure.options.engine} · {structure.options.collation}{structure.options.comment ? ' · ' + structure.options.comment : ''}</span>
     {/if}
@@ -265,8 +293,6 @@
     <p class="muted">{t('structure.none')}</p>
   {/if}
 
-  {#if !structure.view}
-    <TriggerList {db} {table} {onchanged} />
   {/if}
 </div>
 
@@ -287,10 +313,6 @@
   <ForeignKeyForm {db} columns={names} onsave={saveForeignKey} onclose={() => (form = null)} />
 {:else if form?.kind === 'options' && structure.options}
   <TableOptionsForm initial={structure.options} onsave={saveOptions} onclose={() => (form = null)} />
-{:else if form?.kind === 'export'}
-  <ExportForm {db} {table} onclose={() => (form = null)} />
-{:else if form?.kind === 'import'}
-  <ImportForm {db} {table} onclose={() => (form = null)} ondone={() => ((form = null), onchanged())} />
 {:else if form?.kind === 'rename' || form?.kind === 'copy'}
   {@const mode = form.kind}
   <MoveTableForm {mode} {db} {table} onsave={(r) => saveMove(mode, r)} onclose={() => (form = null)} />
@@ -312,6 +334,32 @@
   }
   .section-head h2 {
     margin: 0;
+  }
+  .operations {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    gap: var(--space-3);
+  }
+  .panel {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    background: var(--color-surface-raised);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+  }
+  .operations h2 {
+    margin: 0;
+    font-size: 1rem;
+  }
+  .panel p {
+    margin: 0;
+  }
+  .row {
+    display: flex;
+    gap: var(--space-2);
   }
   .actions-bar {
     display: flex;

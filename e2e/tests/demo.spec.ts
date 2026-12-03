@@ -40,7 +40,7 @@ test('the demo runs the real interface on a database in the browser', async ({ p
   await expect(page.getByTestId('notice')).toContainText('UPDATE `shop`.`customers`');
   await expect(grid.locator('tbody tr').first()).toContainText('Kragujevac');
 
-  await page.getByTestId('tab-structure').click();
+  await page.getByTestId('table-tab-structure').click();
   await expect(page.getByTestId('structure-fk')).toHaveCount(0);
   await page.getByTestId('column-add').click();
   await page.getByTestId('column-name').fill('phone');

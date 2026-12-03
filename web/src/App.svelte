@@ -114,7 +114,7 @@
     <Sidebar />
     <main>
       <Breadcrumb {route} />
-      {#if route.table === undefined}<TopTabs {route} />{/if}
+      <TopTabs {route} />
       <NoticeBar />
       {#if route.server}
         {#await import('./ServerPages.svelte') then m}
@@ -140,7 +140,7 @@
         {/key}
       {:else}
         {#key `${route.db}\u0000${route.table}\u0000${JSON.stringify(route.filters ?? [])}\u0000${route.search ?? ''}`}
-          <TableView db={route.db} table={route.table} initialFilters={route.filters} initialSearch={route.search} />
+          <TableView db={route.db} table={route.table} tab={route.tabletab ?? 'browse'} initialFilters={route.filters} initialSearch={route.search} />
         {/key}
       {/if}
     </main>

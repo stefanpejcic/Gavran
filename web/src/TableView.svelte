@@ -24,19 +24,21 @@
   import ReplaceForm from './ReplaceForm.svelte';
   import { downloadSelection, type ExportFormat } from './lib/dump';
   import StructureView from './StructureView.svelte';
+  import ExportForm from './ExportForm.svelte';
+  import ImportForm from './ImportForm.svelte';
 
   let {
     db,
     table,
+    tab = 'browse',
     initialFilters = [],
     initialSearch = '',
-  }: { db: string; table: string; initialFilters?: Filter[]; initialSearch?: string } = $props();
+  }: { db: string; table: string; tab?: string; initialFilters?: Filter[]; initialSearch?: string } = $props();
 
   const t = $derived(i18n.t);
   const base = $derived(tablePath(db, table));
   const PAGE_SIZES = [25, 50, 100, 250, 500];
 
-  let tab = $state<'browse' | 'structure'>('browse');
   let structure = $state<Structure | null>(null);
   let page = $state<Page | null>(null);
   let loadError = $state<unknown>(null);
@@ -60,6 +62,16 @@
   let form = $state<{ mode: 'insert' | 'edit' | 'duplicate'; row?: number } | null>(null);
 
   const editable = $derived(!!structure && !structure.view && !!structure.key);
+  const part = $derived(tab === 'structure' || tab === 'operations' || tab === 'triggers' ? tab : null);
+  const backToBrowse = () => router.go({ db, table });
+
+  // Search opens the browse grid with its column filters, Insert the new row form, as their own tabs
+  $effect(() => {
+    if (tab === 'search') showFilters = true;
+  });
+  $effect(() => {
+    if (tab === 'insert' && editable && page !== null && !form) form = { mode: 'insert' };
+  });
   const fks = $derived(structure ? fkTargets(structure, db) : new Map());
 
   async function loadStructure() {
@@ -241,23 +253,14 @@
 <section class="view" data-testid="table-view">
   <div class="head">
     <h1>{table}</h1>
-    <div class="tabs" role="tablist">
-      <button role="tab" type="button" aria-selected={tab === 'browse'} onclick={() => (tab = 'browse')} data-testid="tab-browse">
-        {t('table.tab_browse')}
-      </button>
-      <button role="tab" type="button" aria-selected={tab === 'structure'} onclick={() => (tab = 'structure')} data-testid="tab-structure">
-        {t('table.tab_structure')}
-      </button>
-      <a class="tab-link" href={routePath({ sql: true, db })} onclick={(e) => (e.preventDefault(), router.go({ sql: true, db }))}>{t('sql.title')}</a>
-    </div>
   </div>
 
   {#if loadError && !page}
     <p class="error" role="alert">{errorMessage(t, loadError)}</p>
   {/if}
 
-  {#if tab === 'structure' && structure}
-    <StructureView {db} {table} {structure} onchanged={() => loadStructure()} />
+  {#if part && structure}
+    <StructureView {db} {table} {structure} {part} onchanged={() => loadStructure()} />
   {:else if structure}
     {#if !editable}
       <p class="readonly" data-testid="readonly-notice">{structure.view ? t('rows.view_readonly') : t('rows.no_key')}</p>
@@ -461,9 +464,22 @@
     mode={form.mode}
     row={form.row !== undefined ? page.rows[form.row] : undefined}
     rowKey={form.row !== undefined ? page.keys[form.row] : undefined}
-    onclose={() => (form = null)}
-    onsaved={saved}
+    onclose={() => {
+      form = null;
+      if (tab === 'insert') backToBrowse();
+    }}
+    onsaved={() => {
+      void saved();
+      if (tab === 'insert') backToBrowse();
+    }}
   />
+{/if}
+
+<!-- export and import are forms over the grid; closing them goes back to browsing -->
+{#if tab === 'export'}
+  <ExportForm {db} {table} onclose={backToBrowse} />
+{:else if tab === 'import' && structure && editable}
+  <ImportForm {db} {table} onclose={backToBrowse} ondone={() => (backToBrowse(), void load())} />
 {/if}
 
 {#if replacing && structure}
@@ -497,30 +513,6 @@
     margin: 0;
     font-size: 1.3rem;
     word-break: break-all;
-  }
-  .tabs {
-    display: flex;
-    gap: var(--space-1);
-    padding: 2px;
-    background: var(--color-hover);
-    border-radius: var(--radius);
-  }
-  .tabs button,
-  .tab-link {
-    padding-block: 0.3rem;
-    padding-inline: 0.75rem;
-    font: inherit;
-    color: var(--color-text-muted);
-    text-decoration: none;
-    background: none;
-    border: none;
-    border-radius: calc(var(--radius) - 2px);
-    cursor: pointer;
-  }
-  .tabs button[aria-selected='true'] {
-    color: var(--color-text);
-    background: var(--color-surface-raised);
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.1);
   }
   .toolbar {
     display: flex;

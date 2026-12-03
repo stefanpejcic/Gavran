@@ -57,12 +57,13 @@ test('tables without a key are read-only', async ({ page }) => {
   await expect(page.getByTestId('row-insert')).toHaveCount(0);
 });
 
-test('structure tab lists columns, indexes, keys and triggers', async ({ page }) => {
+test('structure and triggers tabs list columns, indexes, keys and triggers', async ({ page }) => {
   await login(page);
   await page.goto('/db/shop/table/orders');
-  await page.getByTestId('tab-structure').click();
+  await page.getByTestId('table-tab-structure').click();
   await expect(page.getByTestId('structure-column')).toHaveCount(5);
   await expect(page.getByTestId('structure-fk')).toContainText('customers');
+  await page.getByTestId('table-tab-triggers').click();
   await expect(page.getByTestId('trigger-row')).toHaveCount(1);
 });
 

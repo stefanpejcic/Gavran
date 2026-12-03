@@ -69,8 +69,6 @@
   "table.rows_estimate": "InnoDB row counts are estimates",
   "errors.schema.invalid_name": "Names must be 1 to 64 characters and cannot end with a space.",
   "errors.request.canceled": "The request was canceled.",
-  "table.tab_browse": "Browse",
-  "table.tab_structure": "Structure",
   "sql.title": "SQL",
   "rows.insert": "Insert row",
   "rows.delete": "Delete",
@@ -616,5 +614,12 @@
   "tabs.designer": "Designer",
   "ops.rename": "Rename database to",
   "ops.copy": "Copy database to",
-  "ops.remove": "Remove database"
+  "ops.remove": "Remove database",
+  "tabs.browse": "Browse",
+  "tabs.insert": "Insert",
+  "ops.table_options": "Table options",
+  "ops.move_table": "Rename or move table",
+  "ops.copy_table": "Copy table",
+  "ops.remove_table": "Delete data or table",
+  "ops.view_no_triggers": "Views have no triggers."
 }

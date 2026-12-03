@@ -21,7 +21,7 @@ test('triggers are made and changed from the structure tab, events from the data
   await runSQL(page, `CREATE DATABASE ${db}; CREATE TABLE ${db}.t (id INT PRIMARY KEY, n INT)`);
   try {
     await page.goto(`/db/${db}/table/t`);
-    await page.getByTestId('tab-structure').click();
+    await page.getByTestId('table-tab-triggers').click();
     await page.getByTestId('trigger-create').click();
     await page.getByTestId('trigger-name').fill('t_bi');
     await page.getByTestId('trigger-timing').selectOption('BEFORE');

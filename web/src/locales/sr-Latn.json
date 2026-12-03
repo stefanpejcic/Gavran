@@ -70,8 +70,6 @@
   "table.rows_estimate": "Broj redova za InnoDB je procena",
   "errors.schema.invalid_name": "Naziv mora imati od 1 do 64 znaka i ne sme se završavati razmakom.",
   "errors.request.canceled": "Zahtev je otkazan.",
-  "table.tab_browse": "Pregled",
-  "table.tab_structure": "Struktura",
   "sql.title": "SQL",
   "rows.insert": "Dodaj red",
   "rows.delete": "Obriši",
@@ -634,5 +632,12 @@
   "tabs.designer": "Dizajner",
   "ops.rename": "Preimenuj bazu u",
   "ops.copy": "Kopiraj bazu u",
-  "ops.remove": "Ukloni bazu"
+  "ops.remove": "Ukloni bazu",
+  "tabs.browse": "Pregled",
+  "tabs.insert": "Umetni",
+  "ops.table_options": "Opcije tabele",
+  "ops.move_table": "Preimenuj ili premesti tabelu",
+  "ops.copy_table": "Kopiraj tabelu",
+  "ops.remove_table": "Obriši podatke ili tabelu",
+  "ops.view_no_triggers": "Pogledi nemaju okidače."
 }

@@ -17,7 +17,7 @@ test('edit columns, indexes, keys and options, with the SQL shown first', async 
   );
   try {
     await page.goto(`/db/${db}/table/items`);
-    await page.getByTestId('tab-structure').click();
+    await page.getByTestId('table-tab-structure').click();
     const cols = page.getByTestId('structure-column');
     await expect(cols).toHaveCount(3);
 
@@ -69,12 +69,14 @@ test('edit columns, indexes, keys and options, with the SQL shown first', async 
     await confirm(page, 'DROP FOREIGN KEY `fk_parent`');
     await expect(page.getByTestId('structure-fk')).toHaveCount(0);
 
+    await page.getByTestId('table-tab-operations').click();
     await page.getByTestId('table-options').click();
     await page.getByTestId('options-comment').fill('my items');
     await page.getByTestId('options-form-submit').click();
     await confirm(page, "COMMENT='my items'");
     await expect(page.getByTestId('structure-view')).toContainText('my items');
 
+    await page.getByTestId('table-tab-structure').click();
     await cols.nth(3).getByTestId('column-drop').click();
     await confirm(page, 'DROP COLUMN `price`');
     await expect(cols).toHaveCount(3);
@@ -89,7 +91,7 @@ test('copy, rename, truncate and drop a table', async ({ page }) => {
   await runSQL(page, `CREATE DATABASE ${db}; CREATE TABLE ${db}.t (id INT PRIMARY KEY); INSERT INTO ${db}.t VALUES (1), (2)`);
   try {
     await page.goto(`/db/${db}/table/t`);
-    await page.getByTestId('tab-structure').click();
+    await page.getByTestId('table-tab-operations').click();
     await page.getByTestId('table-copy').click();
     await page.getByTestId('move-name').fill('t2');
     await page.getByTestId('move-form-submit').click();
@@ -97,7 +99,7 @@ test('copy, rename, truncate and drop a table', async ({ page }) => {
     await expect(page).toHaveURL(new RegExp(`/db/${db}/table/t2$`));
     await expect(page.getByTestId('rows-range')).toHaveText('1–2 of 2');
 
-    await page.getByTestId('tab-structure').click();
+    await page.getByTestId('table-tab-operations').click();
     await page.getByTestId('table-truncate').click();
     await confirm(page, 'TRUNCATE TABLE');
     await page.getByTestId('table-rename').click();
@@ -107,7 +109,7 @@ test('copy, rename, truncate and drop a table', async ({ page }) => {
     await expect(page).toHaveURL(new RegExp(`/db/${db}/table/t3$`));
     await expect(page.getByText('No rows.')).toBeVisible();
 
-    await page.getByTestId('tab-structure').click();
+    await page.getByTestId('table-tab-operations').click();
     await page.getByTestId('table-drop').click();
     await confirm(page, 'DROP TABLE');
     await expect(page).toHaveURL(new RegExp(`/db/${db}$`));

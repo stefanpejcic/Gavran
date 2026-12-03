@@ -30,7 +30,7 @@ test('create a view, edit it and make one from the SQL editor', async ({ page })
     await expect(page).toHaveURL(new RegExp(`/db/${db}/table/big`));
     await expect(page.getByTestId('rows-grid').locator('tbody tr')).toHaveCount(1);
 
-    await page.getByTestId('tab-structure').click();
+    await page.getByTestId('table-tab-structure').click();
     await page.getByTestId('view-edit').click();
     await expect(page.getByTestId('view-definition')).toContainText('10');
     await expect(page.getByTestId('view-check')).toHaveValue('CASCADED');

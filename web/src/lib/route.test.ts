@@ -22,6 +22,8 @@ describe('routes', () => {
     expect(parseRoute('/db/a%20b/designer')).toEqual({ db: 'a b', designer: true });
     expect(parseRoute(routePath({ db: 'a b', dbtab: 'operations' }))).toEqual({ db: 'a b', dbtab: 'operations' });
     expect(parseRoute('/db/shop/Bad')).toEqual({ db: 'shop' });
+    expect(parseRoute(routePath({ db: 'shop', table: 'a/b', tabletab: 'operations' }))).toEqual({ db: 'shop', table: 'a/b', tabletab: 'operations' });
+    expect(parseRoute('/db/shop/table/t/Nope')).toEqual({ db: 'shop', table: 't' });
     expect(parseRoute('/db/shop/table/t', '?f=nope')).toEqual({ db: 'shop', table: 't' });
     const s = { db: 'shop', table: 'orders', search: '50% & more', filters: [{ column: 'id', op: 'ge', value: '2' }] };
     const [p2, q2] = routePath(s).split('?');

@@ -59,8 +59,7 @@ test('export one table as CSV and import it back', async ({ page }) => {
   await runSQL(page, `CREATE DATABASE ${db}; CREATE TABLE ${db}.customers LIKE shop.customers`);
   try {
     await page.goto('/db/shop/table/customers');
-    await page.getByTestId('tab-structure').click();
-    await page.getByTestId('table-export').click();
+    await page.getByTestId('table-tab-export').click();
     await page.getByTestId('export-csv').check();
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-form-submit').click()]);
     expect(download.suggestedFilename()).toMatch(/^shop-customers-.*\.csv$/);
@@ -68,12 +67,11 @@ test('export one table as CSV and import it back', async ({ page }) => {
     expect(csv.toString()).toMatch(/^id,email,name,city,created_at\n/);
 
     await page.goto(`/db/${db}/table/customers`);
-    await page.getByTestId('tab-structure').click();
-    await page.getByTestId('table-import').click();
+    await page.getByTestId('table-tab-import').click();
     await page.getByTestId('import-file').setInputFiles({ name: 'customers.csv', mimeType: 'text/csv', buffer: csv });
     await page.getByTestId('import-form-submit').click();
     await expect(page.getByTestId('notice')).toContainText('5 statements');
-    await page.getByTestId('tab-browse').click();
+    await page.getByTestId('table-tab-browse').click();
     await expect(page.getByTestId('rows-range')).toHaveText('1–5 of 5');
   } finally {
     await runSQL(page, `DROP DATABASE ${db}`);
@@ -115,19 +113,18 @@ test('copy a database, then rename the copy', async ({ page }) => {
 test('export a table as JSON, Markdown and Excel, and selected rows as JSON', async ({ page }) => {
   await login(page);
   await page.goto('/db/shop/table/customers');
-  await page.getByTestId('tab-structure').click();
   for (const [f, check] of [
     ['json', (b: Buffer) => expect(JSON.parse(b.toString())[0].email).toBe('ana@example.com')],
     ['md', (b: Buffer) => expect(b.toString()).toMatch(/^\| id \| email \|/)],
     ['xlsx', (b: Buffer) => expect(b.subarray(0, 2).toString()).toBe('PK')],
   ] as const) {
-    await page.getByTestId('table-export').click();
+    await page.getByTestId('table-tab-export').click();
     await page.getByTestId(`export-${f}`).check();
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-form-submit').click()]);
     expect(download.suggestedFilename()).toMatch(new RegExp(`^shop-customers-.*\\.${f}$`));
     check(await readFile(await download.path()));
   }
-  await page.getByTestId('tab-browse').click();
+  await page.getByTestId('table-tab-browse').click();
   await page.getByTestId('rows-grid').locator('tbody tr').first().locator('input[type=checkbox]').check();
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('rows-export-as').selectOption('json')]);
   expect(JSON.parse((await readFile(await download.path())).toString())).toHaveLength(1);

@@ -17,6 +17,8 @@ export interface Route {
   designer?: boolean;
   // the other database tabs live at /db/<name>/<tab>
   dbtab?: string;
+  // table tabs other than Browse live at /db/<name>/table/<name>/<tab>
+  tabletab?: string;
 }
 
 // Paths are /db/<name> and /db/<name>/table/<name>; names are percent-encoded so any character works.
@@ -44,6 +46,7 @@ export function parseRoute(path: string, search = ''): Route {
     if (table !== undefined) {
       const params = new URLSearchParams(search);
       const r: Route = { db, table };
+      if (parts.length === 5 && /^[a-z]+$/.test(parts[4])) r.tabletab = parts[4];
       const filters = parseFilters(params.get('f'));
       if (filters) r.filters = filters;
       const q = params.get('q');
@@ -78,7 +81,7 @@ export function routePath(r: Route): string {
   if (r.designer) return `${db}/designer`;
   if (r.dbtab) return `${db}/${r.dbtab}`;
   if (r.table === undefined) return db;
-  const path = `${db}/table/${encodeURIComponent(r.table)}`;
+  const path = `${db}/table/${encodeURIComponent(r.table)}${r.tabletab ? `/${r.tabletab}` : ''}`;
   const params = new URLSearchParams();
   if (r.filters?.length) params.set('f', JSON.stringify(r.filters));
   if (r.search) params.set('q', r.search);

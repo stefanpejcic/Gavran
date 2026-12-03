@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest';
-import { SERVER_TABS, STATUS_TABS, activeDbTab, activeServerTab, dbTabs } from './tabs';
+import { SERVER_TABS, STATUS_TABS, activeDbTab, activeServerTab, activeTableTab, dbTabs, tableTabs } from './tabs';
 
 describe('server tabs', () => {
   it('come in the order people know', () => {
@@ -32,5 +32,17 @@ describe('database tabs', () => {
     expect(activeDbTab({ sql: true, db: 'shop' })).toBe('sql');
     expect(activeDbTab({ db: 'shop', table: 't' })).toBeNull();
     expect(activeDbTab({})).toBeNull();
+  });
+});
+
+describe('table tabs', () => {
+  it('come in the order people know', () => {
+    expect(tableTabs('shop', 't').map((x) => x.id)).toEqual(['browse', 'structure', 'sql', 'search', 'insert', 'export', 'import', 'operations', 'triggers']);
+    expect(tableTabs('shop', 't')[0].route).toEqual({ db: 'shop', table: 't' });
+  });
+  it('mark the tab a route belongs to', () => {
+    expect(activeTableTab({ db: 'shop', table: 't' })).toBe('browse');
+    expect(activeTableTab({ db: 'shop', table: 't', tabletab: 'insert' })).toBe('insert');
+    expect(activeTableTab({ db: 'shop' })).toBeNull();
   });
 });

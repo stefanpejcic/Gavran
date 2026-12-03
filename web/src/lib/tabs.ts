@@ -59,3 +59,24 @@ export function activeDbTab(r: Route): string | null {
   if (r.designer) return 'designer';
   return r.dbtab ?? 'structure';
 }
+
+// tableTabs are the table tabs, in phpMyAdmin's order; Browse is the table page itself.
+export function tableTabs(db: string, table: string): Tab[] {
+  const at = (tabletab: string): Route => ({ db, table, tabletab });
+  return [
+    { id: 'browse', route: { db, table } },
+    { id: 'structure', route: at('structure') },
+    { id: 'sql', route: { sql: true, db } },
+    { id: 'search', route: at('search') },
+    { id: 'insert', route: at('insert') },
+    { id: 'export', route: at('export') },
+    { id: 'import', route: at('import') },
+    { id: 'operations', route: at('operations') },
+    { id: 'triggers', route: at('triggers') },
+  ];
+}
+
+export function activeTableTab(r: Route): string | null {
+  if (r.db === undefined || r.table === undefined) return null;
+  return r.tabletab ?? 'browse';
+}

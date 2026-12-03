@@ -42,3 +42,26 @@ test('the home page has settings and server panels, and the server tabs in the f
   await page.getByTestId('server-transfer-open').click();
   await expect(page.getByTestId('export-form')).toBeVisible();
 });
+
+test('database and table tabs follow phpMyAdmin, and Search and Insert open their forms', async ({ page }) => {
+  await login(page);
+  await page.goto('/db/shop');
+  const dbTabs = ['structure', 'sql', 'search', 'export', 'import', 'operations', 'routines', 'events', 'triggers', 'designer'];
+  const tabs = page.getByTestId('top-tabs').getByRole('link');
+  for (const [i, id] of dbTabs.entries()) await expect(tabs.nth(i)).toHaveAttribute('data-testid', `db-tab-${id}`);
+  await expect(page.getByTestId('breadcrumb')).toContainText('shop');
+
+  await page.goto('/db/shop/table/customers');
+  const tableTabs = ['browse', 'structure', 'sql', 'search', 'insert', 'export', 'import', 'operations', 'triggers'];
+  for (const [i, id] of tableTabs.entries()) await expect(tabs.nth(i)).toHaveAttribute('data-testid', `table-tab-${id}`);
+  await expect(page.getByTestId('table-tab-browse')).toHaveAttribute('aria-current', 'page');
+
+  await page.getByTestId('table-tab-search').click();
+  await expect(page.getByTestId('filter-city')).toBeVisible();
+
+  await page.getByTestId('table-tab-insert').click();
+  await expect(page.getByTestId('row-form')).toBeVisible();
+  await page.getByTestId('row-form').getByRole('button', { name: 'Cancel' }).click();
+  await expect(page).toHaveURL(/\/db\/shop\/table\/customers$/);
+  await expect(page.getByTestId('table-tab-browse')).toHaveAttribute('aria-current', 'page');
+});
