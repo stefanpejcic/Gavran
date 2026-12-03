@@ -139,3 +139,13 @@ test('the demo shows tables as not partitioned and says partitioning needs the r
   await section.getByTestId('partition-submit').click();
   await expect(page.getByTestId('notice')).toContainText('needs a real MySQL or MariaDB server');
 });
+
+test('the demo draws geometry from a query result', async ({ page }) => {
+  await start(page, '/sql?db=shop');
+  await page.getByTestId('sql-view').getByTestId('sql-editor').click();
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.keyboard.insertText("SELECT 'Beograd' AS city, 'POINT(20.46 44.81)' AS here UNION ALL SELECT 'Novi Sad', 'POINT(19.84 45.25)'");
+  await page.getByTestId('sql-run').click();
+  await page.getByTestId('sql-gis-toggle').click();
+  await expect(page.getByTestId('gis').getByTestId('gis-point')).toHaveCount(2);
+});

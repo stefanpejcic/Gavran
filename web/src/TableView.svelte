@@ -24,6 +24,7 @@
   import ReplaceForm from './ReplaceForm.svelte';
   import { downloadSelection, type ExportFormat } from './lib/dump';
   import StructureView from './StructureView.svelte';
+  import GisPanel from './GisPanel.svelte';
   import PrivilegeHolders from './PrivilegeHolders.svelte';
   import ExportForm from './ExportForm.svelte';
   import ImportForm from './ImportForm.svelte';
@@ -57,6 +58,9 @@
   let search = $state(initialSearch);
   // svelte-ignore state_referenced_locally
   let showFilters = $state(initialFilters.length > 0);
+  // the map draws the geometry of the rows on this page
+  let showMap = $state(false);
+  const hasSpatial = $derived(!!structure?.columns.some((c) => c.kind === 'spatial'));
   let selected = $state<Set<number>>(new Set());
   let editing = $state<{ row: number; col: number; value: string | null; multiline: boolean } | null>(null);
   let replacing = $state(false);
@@ -315,6 +319,9 @@
         {t('rows.filter')}{filters.length ? ` (${filters.length})` : ''}
       </button>
       <button class="btn" type="button" onclick={() => load()} disabled={loading} data-testid="rows-refresh">{t('rows.refresh')}</button>
+      {#if hasSpatial}
+        <button class="btn" type="button" aria-pressed={showMap} onclick={() => (showMap = !showMap)} data-testid="rows-gis-toggle">{t('gis.show')}</button>
+      {/if}
       <div class="spacer"></div>
       {#if page}
         <span class="muted range" data-testid="rows-range">
@@ -334,6 +341,9 @@
       </button>
     </div>
 
+    {#if showMap && page}
+      <GisPanel columns={structure.columns} rows={page.rows} />
+    {/if}
     <div class="grid-wrap" class:loading>
       <table class="grid" data-testid="rows-grid">
         <thead>

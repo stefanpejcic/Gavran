@@ -17,6 +17,8 @@
   import { loadDraft, newQueryID, saveDraft, type QueryResponse } from './lib/query';
   import CellValue from './CellValue.svelte';
   import ChartPanel from './ChartPanel.svelte';
+  import GisPanel from './GisPanel.svelte';
+  import { spatialColumns } from './lib/wkt';
   import { defaultSpec } from './lib/chart';
   import { SvelteSet } from 'svelte/reactivity';
 
@@ -29,6 +31,8 @@
   let response = $state<QueryResponse | null>(null);
   // results showing a chart, by position
   const charts = new SvelteSet<number>();
+  // results showing a map of their geometry, by position
+  const maps = new SvelteSet<number>();
   let failure = $state<unknown>(null);
   let started = 0;
   let elapsed = $state(0);
@@ -105,6 +109,7 @@
     try {
       response = await api<QueryResponse>('POST', '/api/query', { sql, database: db, id, confirmed });
       charts.clear();
+      maps.clear();
       addHistory({ sql, db, at: Date.now(), ok: !response.results.some((r) => r.error) });
       libraryRefresh++;
     } catch (e) {
@@ -242,6 +247,9 @@
             {#if r.columns && r.rows && defaultSpec(r.columns, r.rows)}
               <button class="btn btn-small" type="button" aria-pressed={charts.has(i)} onclick={() => (charts.has(i) ? charts.delete(i) : charts.add(i))} data-testid="sql-chart-toggle">{t('chart.show')}</button>
             {/if}
+            {#if r.columns && r.rows && spatialColumns(r.columns, r.rows).length}
+              <button class="btn btn-small" type="button" aria-pressed={maps.has(i)} onclick={() => (maps.has(i) ? maps.delete(i) : maps.add(i))} data-testid="sql-gis-toggle">{t('gis.show')}</button>
+            {/if}
           </header>
           {#if r.error}
             <p class="error-text" data-testid="sql-result-error">
@@ -249,6 +257,9 @@
               {#if response.results.length > 1 && r.line > 1}<span class="muted">· {t('sql.line', { line: r.line })}</span>{/if}
             </p>
           {:else if r.columns}
+            {#if maps.has(i) && r.rows}
+              <GisPanel columns={r.columns} rows={r.rows} />
+            {/if}
             {#if charts.has(i) && r.rows}
               {@const spec = defaultSpec(r.columns, r.rows)}
               {#if spec}<ChartPanel columns={r.columns} rows={r.rows} {spec} />{/if}

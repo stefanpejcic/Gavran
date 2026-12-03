@@ -684,5 +684,18 @@
   "partitions.op_rebuild": "Rebuild",
   "partitions.op_truncate": "Truncate",
   "partitions.op_drop": "Drop",
-  "errors.demo.real_server": "The demo cannot do this; it needs a real MySQL or MariaDB server."
+  "errors.demo.real_server": "The demo cannot do this; it needs a real MySQL or MariaDB server.",
+  "gis.show": "Map",
+  "gis.column": "Geometry",
+  "gis.label": "Label",
+  "gis.count": {
+    "one": "{count} shape",
+    "other": "{count} shapes"
+  },
+  "gis.picture": {
+    "one": "Drawing of {count} shape",
+    "other": "Drawing of {count} shapes"
+  },
+  "gis.empty": "No geometry to draw.",
+  "gis.note": "Drawn from the rows shown, coordinates as stored, without a background map."
 }

@@ -703,5 +703,20 @@
   "partitions.op_rebuild": "Ponovo izgradi",
   "partitions.op_truncate": "Isprazni",
   "partitions.op_drop": "Obriši",
-  "errors.demo.real_server": "Demo ovo ne može; potreban je pravi MySQL ili MariaDB server."
+  "errors.demo.real_server": "Demo ovo ne može; potreban je pravi MySQL ili MariaDB server.",
+  "gis.show": "Mapa",
+  "gis.column": "Geometrija",
+  "gis.label": "Oznaka",
+  "gis.count": {
+    "one": "{count} oblik",
+    "few": "{count} oblika",
+    "other": "{count} oblika"
+  },
+  "gis.picture": {
+    "one": "Crtež {count} oblika",
+    "few": "Crtež {count} oblika",
+    "other": "Crtež {count} oblika"
+  },
+  "gis.empty": "Nema geometrije za crtanje.",
+  "gis.note": "Nacrtano iz prikazanih redova, koordinate kako su sačuvane, bez mape u pozadini."
 }
