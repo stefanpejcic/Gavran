@@ -1,0 +1,99 @@
+<!--meta {"title":"Documentation","description":"Install, configure and use Gavran: connection modes, every environment variable, single sign-on, keyboard shortcuts and how each part of the interface works.","nav":"docs"} -->
+      <header class="page-head waves">
+        <div class="wrap">
+          <h1>Documentation</h1>
+          <p>Everything about running and using Gavran on one page.</p>
+        </div>
+      </header>
+
+      <div class="section">
+        <div class="wrap with-toc">
+          <nav class="toc" aria-label="On this page">
+            <a href="#install">Install</a>
+            <a href="#servers">Servers and connection modes</a>
+            <a href="#configuration">Configuration</a>
+            <a href="#browse-and-edit">Browse and edit</a>
+            <a href="#sql-editor">SQL editor</a>
+            <a href="#structure">Structure</a>
+            <a href="#export-and-import">Export and import</a>
+            <a href="#safety">Safety</a>
+            <a href="#single-sign-on">Single sign-on</a>
+            <a href="#keyboard-shortcuts">Keyboard shortcuts</a>
+          </nav>
+          <div class="prose">
+            <h2 id="install">Install</h2>
+            <p>Gavran is one container. See <a href="/download/">Download</a> for Compose and <code>docker run</code>. It needs only <code>GAVRAN_SECRET_KEY</code> and a server to connect to.</p>
+
+            <h2 id="servers">Servers and connection modes</h2>
+            <p><code>GAVRAN_DB_MODE</code> decides how users reach a server:</p>
+            <ul>
+              <li><code>fixed</code> (default): one server from <code>GAVRAN_DB_HOST</code> and <code>GAVRAN_DB_PORT</code>; the login asks only for a user name and password.</li>
+              <li><code>list</code>: <code>GAVRAN_DB_HOSTS</code> as <code>name=host:port,…</code>; users pick a name, never type a host.</li>
+              <li><code>any</code>: users type host and port. Loopback, private, link-local and metadata addresses are refused unless <code>GAVRAN_DB_ALLOW_PRIVATE=true</code>, checked on every connection.</li>
+            </ul>
+            <p>MySQL 8.0 and 8.4 and MariaDB 10.11 and 11.4 are tested on every change.</p>
+
+            <h2 id="configuration">Configuration</h2>
+            <p>All settings are environment variables, checked at startup. A wrong or contradictory value stops Gavran with a message naming the variable.</p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th scope="col">Variable</th><th scope="col">Default</th><th scope="col">Meaning</th></tr></thead>
+                <tbody>
+                  <tr><td><code>GAVRAN_SECRET_KEY</code></td><td>required</td><td>32 random bytes, base64; encrypts the session cookie</td></tr>
+                  <tr><td><code>GAVRAN_LISTEN</code></td><td><code>:8080</code></td><td>Address to listen on</td></tr>
+                  <tr><td><code>GAVRAN_TLS_CERT</code>, <code>GAVRAN_TLS_KEY</code></td><td></td><td>Serve HTTPS; reloaded when the files change and on SIGHUP</td></tr>
+                  <tr><td><code>GAVRAN_TRUST_PROXY</code></td><td></td><td>CIDRs of proxies whose X-Forwarded-For is believed</td></tr>
+                  <tr><td><code>GAVRAN_DB_MODE</code></td><td><code>fixed</code></td><td><code>fixed</code>, <code>list</code> or <code>any</code></td></tr>
+                  <tr><td><code>GAVRAN_DB_HOST</code>, <code>GAVRAN_DB_PORT</code></td><td>port 3306</td><td>The server in <code>fixed</code> mode</td></tr>
+                  <tr><td><code>GAVRAN_DB_HOSTS</code></td><td></td><td>Named servers in <code>list</code> mode</td></tr>
+                  <tr><td><code>GAVRAN_DB_ALLOW_PRIVATE</code></td><td><code>false</code></td><td>Allow private addresses in <code>any</code> mode</td></tr>
+                  <tr><td><code>GAVRAN_DB_TLS</code></td><td><code>preferred</code></td><td><code>preferred</code>, <code>required</code> or <code>none</code></td></tr>
+                  <tr><td><code>GAVRAN_TLS_CA</code></td><td></td><td>CA file for the database server's certificate</td></tr>
+                  <tr><td><code>GAVRAN_SESSION_TTL</code></td><td><code>12h</code></td><td>How long a sign-in lasts</td></tr>
+                  <tr><td><code>GAVRAN_QUERY_TIMEOUT</code></td><td><code>5m</code></td><td>Longest a statement may run</td></tr>
+                  <tr><td><code>GAVRAN_MAX_ROWS</code></td><td><code>1000</code></td><td>Most rows a page or result shows</td></tr>
+                  <tr><td><code>GAVRAN_IMPORT_MAX_SIZE</code></td><td><code>512M</code></td><td>Largest file an import accepts</td></tr>
+                  <tr><td><code>GAVRAN_DEFAULT_LOCALE</code></td><td><code>en</code></td><td><code>en</code> or <code>sr-Latn</code></td></tr>
+                  <tr><td><code>GAVRAN_DEFAULT_THEME</code></td><td><code>system</code></td><td><code>system</code>, <code>light</code> or <code>dark</code></td></tr>
+                  <tr><td><code>GAVRAN_LOG_LEVEL</code></td><td><code>info</code></td><td><code>debug</code>, <code>info</code>, <code>warn</code> or <code>error</code></td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h2 id="browse-and-edit">Browse and edit</h2>
+            <p>Open a table to page through its rows. Click a column name to sort, and open the filters to narrow each column: plain text matches anywhere; <code>=</code>, <code>!=</code>, <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code> compare; <code>^text</code> and <code>text$</code> match the start and end; <code>~pattern</code> is a LIKE; <code>NULL</code> and <code>!NULL</code> test for NULL.</p>
+            <p>Double-click a cell to edit it, or use the row buttons to edit, duplicate or delete. Rows are found by the primary key, or a unique key on NOT NULL columns; tables without one are read-only here and editable through SQL. Foreign key values link to the row they reference. BLOBs show as hex with a download link; long text is cut in the grid and loaded whole for editing.</p>
+
+            <h2 id="sql-editor">SQL editor</h2>
+            <p>Statements run one after another on one connection, so <code>USE</code>, variables and temporary tables carry over. Each statement gets its own result with rows, affected rows, warnings and timing; the first error stops the rest. Explain shows the plan of the statement under the cursor, and Cancel stops a running query on the server.</p>
+
+            <h2 id="structure">Structure</h2>
+            <p>The Structure tab lists columns, indexes, foreign keys and triggers, and edits them: add, change, reorder and drop columns, add and drop indexes and foreign keys, change engine, collation and comment, and copy, rename, truncate or drop the table. Each change shows its SQL before it runs.</p>
+
+            <h2 id="export-and-import">Export and import</h2>
+            <p>Export a database, chosen tables or one table as SQL, or one table as CSV, optionally gzip compressed. Imports take SQL or CSV files, compressed or not, show progress, and on failure name the statement and line where they stopped; what ran before stays applied. SQL dumps restore with the <code>mysql</code> client too.</p>
+            <p>Restoring triggers on MySQL with binary logging needs the SUPER privilege or <code>log_bin_trust_function_creators=1</code> on the server.</p>
+
+            <h2 id="safety">Safety</h2>
+            <p>DROP, TRUNCATE, and DELETE or UPDATE without WHERE ask for confirmation and show the exact statement. Every statement has a time limit, and every change shows the SQL that ran.</p>
+
+            <h2 id="single-sign-on">Single sign-on</h2>
+            <p>A host application can open Gavran for a user without a password. Set <code>GAVRAN_DB_MODE=fixed</code>, <code>GAVRAN_SSO_SECRET</code> (at least 32 characters), and an admin account in <code>GAVRAN_SSO_ADMIN_USER</code> and <code>GAVRAN_SSO_ADMIN_PASSWORD</code>. The host signs <code>user|db1,db2|expiry|nonce|lang|theme</code> with HMAC-SHA256 and redirects to <code>/sso?token=…</code>; a token lives at most 60 seconds and works once.</p>
+            <p>Gavran then creates a temporary user <code>gv_&lt;expiry&gt;_&lt;random&gt;</code>, grants it <code>GAVRAN_SSO_GRANTS</code> (default <code>ALL PRIVILEGES</code>, never GRANT OPTION) on exactly those databases, and drops it at logout or once it expires. The admin account needs <code>CREATE USER</code> and the granted privileges <code>WITH GRANT OPTION</code> on those databases.</p>
+
+            <h2 id="keyboard-shortcuts">Keyboard shortcuts</h2>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th scope="col">Keys</th><th scope="col">Where</th><th scope="col">Does</th></tr></thead>
+                <tbody>
+                  <tr><td><code>/</code></td><td>anywhere</td><td>Focus the database or table filter</td></tr>
+                  <tr><td><code>Ctrl+Enter</code></td><td>SQL editor</td><td>Run everything, or the selection</td></tr>
+                  <tr><td><code>Ctrl+Shift+Enter</code></td><td>SQL editor</td><td>Run the statement under the cursor</td></tr>
+                  <tr><td><code>Ctrl+Space</code></td><td>SQL editor</td><td>Suggest keywords, tables and columns</td></tr>
+                  <tr><td>Double-click</td><td>table grid</td><td>Edit a cell; Enter saves, Esc cancels</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>

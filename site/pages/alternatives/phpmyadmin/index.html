@@ -1,0 +1,28 @@
+<!--meta {"title":"Gavran compared with phpMyAdmin","description":"How Gavran and phpMyAdmin differ: deployment, state, access control and what each one covers today."} -->
+      <header class="page-head waves">
+        <div class="wrap">
+          <h1>Gavran compared with phpMyAdmin</h1>
+          <p>phpMyAdmin is the long-standing web client for MySQL. Gavran covers the everyday work with a much smaller footprint. Here is an honest comparison.</p>
+        </div>
+      </header>
+
+      <div class="section">
+        <div class="wrap narrow prose">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col"></th><th scope="col">Gavran</th><th scope="col">phpMyAdmin</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Runs as</th><td>One Go binary in a 13 MB container</td><td>A PHP application on a web server</td></tr>
+                <tr><th scope="row">State on the server</th><td>None; encrypted cookie session</td><td>PHP sessions, optional configuration storage database</td></tr>
+                <tr><th scope="row">Browse, edit, SQL, structure</th><td>Yes</td><td>Yes</td></tr>
+                <tr><th scope="row">Export and import</th><td>SQL and CSV, streamed</td><td>Many formats</td></tr>
+                <tr><th scope="row">Single sign-on</th><td>Signed token, temporary MySQL user scoped to listed databases</td><td>Signon auth with a PHP session or script</td></tr>
+                <tr><th scope="row">Users, privileges, server status</th><td>On the roadmap</td><td>Yes</td></tr>
+                <tr><th scope="row">Designer, charts, routines editor</th><td>On the roadmap</td><td>Yes</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Choose Gavran when you want a small, stateless client that is easy to run next to a database or inside a hosting panel. Choose phpMyAdmin when you need its wider set of administration pages today.</p>
+          <p class="fine">phpMyAdmin is a registered trademark of Software Freedom Conservancy. Gavran is not affiliated with or endorsed by the phpMyAdmin project.</p>
+        </div>
+      </div>

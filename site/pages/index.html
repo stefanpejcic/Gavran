@@ -1,0 +1,250 @@
+<!--meta {"description":"A lightweight, open-source web client for MySQL and MariaDB: browse and edit data, run SQL, change structure, export and import. One small container.","nav":"home"} -->
+
+      <section class="b-hero">
+        <div class="wrap">
+          <h1>A <span class="b-mark">lightweight</span> web client for MySQL and MariaDB.</h1>
+          <div class="b-top">
+            <div>
+              <p class="lead">Gavran lets people browse and edit data, run SQL, change table structure and move databases in and out, right from the browser. One small container, no PHP, no database of its own, and every action runs as the user's own MySQL account.</p>
+              <div class="actions">
+                <a class="btn btn-primary btn-lg" href="https://demo.gavrandb.com/" target="_blank" rel="noopener">Try the live demo<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M9 2.5h4.5V7M13.5 2.5 7 9" /><path d="M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3" /></svg></a>
+                <div class="b-install">
+                  <span>Install with</span>
+                  <a href="/download/"><img src="/logos/docker.svg" alt="" width="18" height="18" />Docker</a>
+                  <a href="/docs/#single-sign-on"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="7" width="11" height="7" rx="1" /><path d="M5 7V5a3 3 0 0 1 6 0v2" /></svg>Your panel, with SSO</a>
+                </div>
+              </div>
+            </div>
+            <div class="b-facts">
+              <span><strong>Gavran {{version}}</strong></span>
+              <span><span class="b-wide">Free software, </span>GPL-3.0</span>
+              <a class="b-image" href="https://github.com/stefanpejcic/Gavran/pkgs/container/gavran"><img src="/logos/docker.svg" alt="" width="18" height="18" />Docker image</a>
+            </div>
+          </div>
+          <div class="b-stage slider" data-slider aria-roledescription="carousel" aria-label="Gavran screenshots">
+            <div class="frame slides">
+              <img src="/screens/table-dark.jpg" alt="The rows of a table in the dark theme" width="1440" height="900" fetchpriority="high" data-slide="0" />
+              <img src="/screens/table-light.jpg" alt="The rows of a table in the light theme" width="1440" height="900" loading="lazy" data-slide="1" data-wide-only hidden />
+              <img src="/screens/sql.jpg" alt="The SQL editor with a query and its result" width="1440" height="900" loading="lazy" data-slide="2" hidden />
+              <img src="/screens/structure.jpg" alt="Editing a column of a table" width="1440" height="900" loading="lazy" data-slide="3" hidden />
+              <img src="/screens/export.jpg" alt="Exporting a database as SQL" width="1440" height="900" loading="lazy" data-slide="4" hidden />
+            </div>
+            <div class="slider-bar">
+              <div class="slider-tabs" role="tablist" aria-label="Choose a screenshot">
+                <button type="button" role="tab" aria-selected="true" data-go="0">Dark</button>
+                <button type="button" role="tab" aria-selected="false" data-go="1" data-wide-only>Light</button>
+                <button type="button" role="tab" aria-selected="false" data-go="2">SQL</button>
+                <button type="button" role="tab" aria-selected="false" data-go="3">Structure</button>
+                <button type="button" role="tab" aria-selected="false" data-go="4">Export</button>
+              </div>
+              <div class="slider-arrows"><button type="button" data-step="-1" aria-label="Previous"></button><button type="button" data-step="1" aria-label="Next"></button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="b-stats" aria-label="At a glance">
+        <div class="wrap b-stats-grid">
+          <div><strong>13 MB</strong><span>container image</span></div>
+          <div><strong>5 MB</strong><span>memory at idle</span></div>
+          <div><strong>9 ms</strong><span>first page of 10M rows</span></div>
+          <div><strong>12 MB</strong><span>memory to export 1 GB</span></div>
+        </div>
+      </section>
+
+      <section class="b-section">
+        <div class="wrap">
+          <h2>Everything you open a database client for.</h2>
+          <p class="b-sub">Rows, queries, structure and dumps, in the browser. MySQL itself decides what each user may see and change, so <span class="b-mark" style="--c: #8f82ff">Gavran never widens anyone's access</span>.</p>
+          <div class="b-cards">
+            <a class="b-card" href="/docs/#browse-and-edit">
+              <div class="b-ui" aria-hidden="true">
+                <div class="b-row"><strong>orders</strong><span></span><span class="b-muted">1–50 of about 10,000,000</span></div>
+                <div class="b-row"><span class="dot"></span><span>1 · paid · 2025-04-01</span><span class="b-muted">key</span></div>
+                <div class="b-row"><span></span><span class="b-muted">First page in 9 ms</span><span></span></div>
+              </div>
+              <h3>Fast on any table</h3>
+              <p>Paging, sorting and filters run on the server, so a table of ten million rows opens as fast as a small one.</p>
+            </a>
+            <a class="b-card" href="/docs/#browse-and-edit">
+              <div class="b-ui" aria-hidden="true">
+                <div class="b-search">status <span class="b-muted">= paid</span></div>
+                <div class="b-chips"><span class="b-chip on">^Beo</span><span class="b-chip on">&gt;= 100</span><span class="b-chip">NULL</span><span class="b-chip">~a_c%</span></div>
+              </div>
+              <h3>Filters on every column</h3>
+              <p>Type a word to search, or compare, match a prefix, test for NULL and use LIKE patterns, one column at a time.</p>
+            </a>
+            <a class="b-card" href="/docs/#browse-and-edit">
+              <div class="b-ui" aria-hidden="true">
+                <div class="b-row"><span></span><span>customer_id</span><span class="b-muted">→ customers</span></div>
+                <div class="b-row"><span class="dot"></span><span>Double-click a cell to edit it</span><span class="b-muted">Enter</span></div>
+              </div>
+              <h3>Edit in place</h3>
+              <p>Inline edits, insert, duplicate and delete by primary or unique key. Foreign key values link to the row they point at.</p>
+            </a>
+            <a class="b-card" href="/docs/#sql-editor">
+              <div class="b-ui" aria-hidden="true">
+                <div class="b-search b-mono">SELECT * FROM cust|</div>
+                <div class="b-pop"><div class="b-row"><span></span><strong>customers</strong><span class="b-muted">table</span></div></div>
+              </div>
+              <h3>SQL editor</h3>
+              <p>Syntax highlighting, autocomplete of tables and columns, several statements at once with one result each, and EXPLAIN.</p>
+            </a>
+            <a class="b-card" href="/docs/#sql-editor">
+              <div class="b-ui" aria-hidden="true">
+                <div class="b-notice"><span>Running… 12.4 s</span><span class="btn">Cancel query</span></div>
+                <div class="b-muted">KILL QUERY on its own connection</div>
+              </div>
+              <h3>Cancel and time limits</h3>
+              <p>A runaway query stops on the server when you cancel it, and every statement has a time limit you set.</p>
+            </a>
+            <a class="b-card" href="/docs/#structure">
+              <div class="b-ui" aria-hidden="true">
+                <div class="b-row"><span></span><span class="b-mono">ADD COLUMN `price`</span><span class="b-muted">AFTER `title`</span></div>
+                <div class="b-sig"><svg class="icon" viewBox="0 0 16 16"><path d="m3.5 8.5 3 3 6-7" /></svg>Shown before it runs</div>
+              </div>
+              <h3>Structure without typing DDL</h3>
+              <p>Create, copy and rename tables. Add, change, reorder and drop columns, indexes and foreign keys. Change engine and collation.</p>
+            </a>
+            <a class="b-card" href="/docs/#export-and-import">
+              <div class="b-ui" aria-hidden="true">
+                <div class="b-attach"><span class="b-chip">shop.sql.gz <span class="b-muted">streamed</span></span><span class="b-chip">customers.csv</span></div>
+              </div>
+              <h3>Export and import</h3>
+              <p>SQL and CSV, gzip or plain, streamed both ways. An import shows its progress and the exact statement where it stopped.</p>
+            </a>
+            <a class="b-card" href="/docs/#safety">
+              <div class="b-ui" aria-hidden="true">
+                <div class="b-notice"><span>DELETE FROM orders</span><span class="btn">Run anyway</span></div>
+                <div class="b-muted">No WHERE: asks first, shows the SQL</div>
+              </div>
+              <h3>Asks before it hurts</h3>
+              <p>DROP, TRUNCATE and DELETE or UPDATE without WHERE need a confirmation that shows the exact statement.</p>
+            </a>
+            <a class="b-card" href="/docs/#single-sign-on">
+              <div class="b-ui" aria-hidden="true">
+                <div class="b-search b-mono">/sso?token=ZTJlLXBhbmVsLXVzZXJ8c2hvcA…</div>
+                <div class="b-sig"><svg class="icon" viewBox="0 0 16 16"><path d="m3.5 8.5 3 3 6-7" /></svg>gv_temporary user, shop only</div>
+              </div>
+              <h3>Single sign-on</h3>
+              <p>Control panels open Gavran with a signed token. It creates a temporary MySQL user limited to the databases in the token.</p>
+            </a>
+            <a class="b-card" href="/docs/#servers">
+              <div class="b-ui" aria-hidden="true">
+                <div class="b-chips"><span class="b-chip on">MySQL 8.0</span><span class="b-chip on">MySQL 8.4</span><span class="b-chip on">MariaDB 10.11</span><span class="b-chip on">MariaDB 11.4</span></div>
+              </div>
+              <h3>MySQL and MariaDB</h3>
+              <p>Tested on every pull request against four server versions, including zero dates, BIT, spatial types and emoji.</p>
+            </a>
+            <a class="b-card" href="/docs/#configuration">
+              <div class="b-ui" aria-hidden="true">
+                <div class="b-themes"><span>System</span><span class="on">Light</span><span>Dark</span></div>
+                <div class="b-swatches"><span class="b-sw light">Aa</span><span class="b-sw dark">Aa</span></div>
+              </div>
+              <h3>Light and dark</h3>
+              <p>Follows the system or a choice of its own, in English and Serbian, on a desktop or a phone.</p>
+            </a>
+            <a class="b-card" href="/docs/#keyboard-shortcuts">
+              <div class="b-ui" aria-hidden="true">
+                <div class="b-row"><span></span><span class="b-mono">Ctrl+Enter</span><span class="b-muted">run</span></div>
+                <div class="b-row"><span></span><span class="b-mono">/</span><span class="b-muted">find a table</span></div>
+              </div>
+              <h3>Keyboard first</h3>
+              <p>Run queries, jump to the table filter and edit cells without reaching for the mouse.</p>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section class="b-section" style="padding-top: 0">
+        <div class="wrap">
+          <h2>And what it does differently.</h2>
+          <p class="b-sub">Choices that make Gavran easier to run and to trust than a typical database tool on the web.</p>
+          <div class="b-cards">
+            <a class="b-card" href="/about/#stateless">
+              <div class="b-ui" aria-hidden="true">
+                <div class="b-row"><span></span><span>Database of its own</span><span class="b-muted">none</span></div>
+                <div class="b-row"><span></span><span>Files written</span><span class="b-muted">none</span></div>
+                <div class="b-row"><span></span><span>Session</span><span class="b-muted">encrypted cookie</span></div>
+              </div>
+              <h3>Nothing to back up</h3>
+              <p>No configuration database and no files written at runtime. Updating is replacing the container, and restarting it at any time is safe.</p>
+            </a>
+            <a class="b-card" href="/about/#access">
+              <div class="b-ui" aria-hidden="true">
+                <div class="b-row"><span class="dot"></span><span>alice@'%'</span><span class="b-muted">her own grants</span></div>
+                <div class="b-row"><span></span><span class="b-muted">SHOW DATABASES shows only hers</span><span></span></div>
+              </div>
+              <h3>MySQL decides access</h3>
+              <p>Everything runs as the account that signed in. Gavran does not filter SQL to hide things; the server's grants are the only limit.</p>
+            </a>
+            <a class="b-card" href="/about/#learn">
+              <div class="b-ui" aria-hidden="true">
+                <div class="b-notice"><span>1 row affected</span><span class="btn">Show query</span></div>
+                <div class="b-muted b-mono">UPDATE `shop`.`orders` SET …</div>
+              </div>
+              <h3>Shows the SQL it runs</h3>
+              <p>Every change made through the interface comes with the statement it ran, to learn from or copy into a script.</p>
+            </a>
+            <a class="b-card" href="/download/">
+              <div class="b-ui" aria-hidden="true">
+                <div class="b-search b-mono">ghcr.io/stefanpejcic/gavran</div>
+                <div class="b-sig"><svg class="icon" viewBox="0 0 16 16"><path d="m3.5 8.5 3 3 6-7" /></svg>amd64, arm64 · signed · SBOM</div>
+              </div>
+              <h3>One small container</h3>
+              <p>A single Go binary with the interface built in. No PHP and no web server in front of it.</p>
+            </a>
+            <a class="b-card" href="/about/#security">
+              <div class="b-ui" aria-hidden="true">
+                <div class="b-row"><span></span><span>Connect to 169.254.169.254</span><span class="b-muted">refused</span></div>
+                <div class="b-row"><span></span><span>Strict CSP, CSRF token</span><span class="b-muted">always</span></div>
+              </div>
+              <h3>Careful by default</h3>
+              <p>Private and metadata addresses are refused when users type a host, values always travel as placeholders, and the page runs under a strict CSP.</p>
+            </a>
+            <a class="b-card" href="/about/#streaming">
+              <div class="b-ui" aria-hidden="true">
+                <div class="b-row"><span></span><span>Export of 1.15 GB</span><span class="b-muted">12 MB peak</span></div>
+                <div class="b-row"><span></span><span>Import</span><span class="b-muted">statement by statement</span></div>
+              </div>
+              <h3>Big dumps, flat memory</h3>
+              <p>Exports stream straight to the download and imports run as the upload arrives, so database size does not matter.</p>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section class="b-section b-faq" style="padding-top: 0">
+        <div class="wrap b-split b-faq-grid">
+          <div class="b-faq-text">
+            <h2>Questions</h2>
+            <p class="b-sub" style="margin: 0">More in the <a href="/docs/">documentation</a>, or ask on <a href="https://github.com/stefanpejcic/Gavran/issues">GitHub</a>.</p>
+          </div>
+          <div class="faq">
+            <details>
+              <summary>What is Gavran?</summary>
+              <p>A web client for MySQL and MariaDB: a page in the browser for browsing and editing data, running SQL, changing table structure and exporting or importing databases. It connects to an existing database server; it is not a database itself.</p>
+            </details>
+            <details>
+              <summary>Is Gavran a phpMyAdmin alternative?</summary>
+              <p>Yes, for everyday work: browsing, editing, SQL, structure, export and import. It is written in Go and ships as one small container instead of a PHP application. phpMyAdmin still covers more, such as user management and server status pages, which are on Gavran's roadmap. Gavran is not affiliated with phpMyAdmin.</p>
+            </details>
+            <details>
+              <summary>Which servers does it work with?</summary>
+              <p>MySQL 8.0 and 8.4 and MariaDB 10.11 and 11.4 are tested on every change. The admin chooses one fixed server, a list of named servers, or lets users type any host, with private addresses refused unless allowed.</p>
+            </details>
+            <details>
+              <summary>Does Gavran need a database of its own?</summary>
+              <p>No. The session lives in an encrypted cookie and the editor's drafts in the browser. Restart or replace the container whenever you like.</p>
+            </details>
+            <details>
+              <summary>Can a hosting panel log users in?</summary>
+              <p>Yes. With single sign-on the panel sends a signed, single-use token, and Gavran creates a temporary MySQL user that can reach only the databases in that token. The user is dropped on logout and expired ones are swept automatically.</p>
+            </details>
+            <details>
+              <summary>Is Gavran free?</summary>
+              <p>Yes. It is open source under GPL-3.0-or-later, with no paid edition and no telemetry.</p>
+            </details>
+          </div>
+        </div>
+      </section>

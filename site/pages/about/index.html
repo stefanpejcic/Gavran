@@ -1,0 +1,77 @@
+<!--meta {"title":"About","description":"What Gavran is, how it connects to MySQL and MariaDB, how it keeps access with the server, security, requirements and license.","nav":"about"} -->
+      <header class="page-head waves">
+        <div class="wrap">
+          <h1>About Gavran</h1>
+          <p>Gavran is a free, open-source web client for MySQL and MariaDB, written in Go. It puts a fast, modern database tool in the browser without a PHP stack next to it.</p>
+        </div>
+      </header>
+
+      <section class="b-stats" aria-label="At a glance">
+        <div class="wrap b-stats-grid">
+          <a class="b-stat" href="https://github.com/stefanpejcic/Gavran/releases"><strong>{{version}}</strong><span>current version</span></a>
+          <a class="b-stat" href="#languages"><strong>{{languages}}</strong><span>languages</span></a>
+          <a class="b-stat" href="#license"><strong>GPL-3.0</strong><span>free software, no paid edition</span></a>
+          <a class="b-stat" href="https://github.com/stefanpejcic/Gavran"><strong>Go</strong><span>and Svelte, one small binary</span></a>
+        </div>
+      </section>
+
+      <div class="section">
+        <div class="wrap with-toc">
+          <nav class="toc" aria-label="On this page">
+            <a href="#how">How it works</a>
+            <a href="#access">Access stays with MySQL</a>
+            <a href="#stateless">Stateless</a>
+            <a href="#learn">It shows its SQL</a>
+            <a href="#streaming">Large databases</a>
+            <a href="#security">Security</a>
+            <a href="#languages">Languages</a>
+            <a href="#requirements">Requirements</a>
+            <a href="#license">License</a>
+            <a href="#name">The name</a>
+          </nav>
+          <div class="prose">
+            <h2 id="how">How it works</h2>
+            <p>Gavran is a web client, not a database. It sits between the browser and a MySQL or MariaDB server you already run. People sign in with a MySQL account, and Gavran opens a small pool of connections for that session.</p>
+            <p>The admin picks how servers are reached: one fixed server, a list of named servers to choose from, or any server the user types, with private and cloud metadata addresses refused unless allowed.</p>
+
+            <h2 id="access">Access stays with MySQL</h2>
+            <p>Everything a user does runs as their own MySQL account. Gavran never parses SQL to decide what someone may see; the server's grants are the only limit. A user who cannot read a database in the <code>mysql</code> client cannot read it in Gavran either.</p>
+            <p>With single sign-on, Gavran creates a temporary account limited to the databases in the token, uses it for the session and drops it afterwards.</p>
+
+            <h2 id="stateless">Stateless</h2>
+            <p>Gavran has no database of its own and writes no files while it runs. The session is an encrypted cookie; drafts in the SQL editor stay in the browser. Restarting, updating or running several copies side by side is safe.</p>
+
+            <h2 id="learn">It shows its SQL</h2>
+            <p>Every change made through the interface, from an edited cell to a new index, comes with the exact statement that ran. Structure changes show their SQL before they run, so nothing happens by surprise.</p>
+
+            <h2 id="streaming">Large databases</h2>
+            <p>Browsing pages through the server, so a table of ten million rows opens in milliseconds. Exports are written straight to the download and imports run statement by statement as the file arrives, so memory use stays flat whatever the size: a 1.15 GB export peaks at about 12 MB.</p>
+
+            <h2 id="security">Security</h2>
+            <ul>
+              <li>Values always travel as placeholders; names are quoted by one helper.</li>
+              <li>A strict Content Security Policy, a CSRF token on every change, and cookies that are HttpOnly, SameSite and Secure over HTTPS.</li>
+              <li>Login attempts are rate limited per address and per account.</li>
+              <li>TLS to the database server, verified against the system roots or your own CA.</li>
+              <li>DROP, TRUNCATE and DELETE or UPDATE without WHERE ask first and show the statement.</li>
+            </ul>
+            <p>Report vulnerabilities privately through <a href="https://github.com/stefanpejcic/Gavran/security/advisories/new">GitHub security advisories</a>.</p>
+
+            <h2 id="languages">Languages</h2>
+            <p>The interface is in English and Serbian, follows the browser's language, and can be switched at any time.</p>
+
+            <h2 id="requirements">Requirements</h2>
+            <ul>
+              <li>Docker or any OCI container runtime, on amd64 or arm64.</li>
+              <li>MySQL 8.0 or newer, or MariaDB 10.11 or newer. Older versions may work but are not tested.</li>
+              <li>A current browser: Chrome, Edge, Firefox or Safari.</li>
+            </ul>
+
+            <h2 id="license">License</h2>
+            <p>Gavran is free software under the <a href="https://github.com/stefanpejcic/Gavran/blob/main/LICENSE">GNU General Public License, version 3 or later</a>. There is no paid edition and no telemetry.</p>
+
+            <h2 id="name">The name</h2>
+            <p>Gavran is Serbian for <em>raven</em>, a bird known for remembering where it put things. Its sister project <a href="https://golubmail.com/">Golub</a>, the pigeon, is webmail built the same way.</p>
+          </div>
+        </div>
+      </div>

@@ -9,3 +9,4 @@
 /testdata/tls/*.pem
 /test-results/
 /e2e/tls/
+/_site/

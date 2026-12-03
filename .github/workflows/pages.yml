@@ -1,0 +1,59 @@
+name: pages
+
+# gavrandb.com is this repo's Pages site. Every change is built and checked; deploying is manual
+# until Pages and the domain are set up for the repo.
+on:
+  push:
+    branches: [main]
+    paths:
+      - site/**
+      - VERSION
+      - web/src/theme/**
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  site-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      # the site uses the app's font and theme tokens
+      - run: npm ci
+        working-directory: web
+      - run: node site/build.mjs _site
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      # a broken link or image stops the deploy
+      - run: node site/check.mjs _site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+          include-hidden-files: true
+
+  site:
+    if: github.event_name == 'workflow_dispatch'
+    needs: site-build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
