@@ -454,5 +454,9 @@
     "one": "{count} row changed",
     "other": "{count} rows changed"
   },
-  "errors.replace.nothing": "No row contains that text."
+  "errors.replace.nothing": "No row contains that text.",
+  "dump.format_json": "JSON",
+  "dump.format_md": "Markdown",
+  "dump.format_xlsx": "Excel (XLSX)",
+  "rows.export_as": "Export as…"
 }

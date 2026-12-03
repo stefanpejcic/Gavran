@@ -85,7 +85,7 @@ The name is Serbian for *raven*. Gavran is a sister project of [Golub](https://g
 - [x] Find and replace in a column
 - [x] Choose a display column for foreign keys and pick values from a dropdown
 - [x] Query history and saved queries, kept in the browser
-- [ ] Export as JSON, Markdown and XLSX
+- [x] Export as JSON, Markdown and XLSX
 - [ ] Published benchmarks against phpMyAdmin and Adminer: memory, image size, page and export times, with the method
 
 ### 0.3: server

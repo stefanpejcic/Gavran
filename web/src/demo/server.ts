@@ -3,7 +3,7 @@
 
 import { insert, page, remove, searchWhere, update, value } from './browse';
 import { alterTable, copyTable, createTable, dropTable, renameTable, truncateTable } from './ddl';
-import { exportCSV, exportSQL, importCSV, importSQL } from './dump';
+import { exportCSV, exportRows, exportSQL, importCSV, importSQL } from './dump';
 import { DemoError, type Engine, q, quoteValue, sq } from './engine';
 import { destructive, Session, splitStatements } from './query';
 import { readView, saveView, type ViewBody } from './views';
@@ -278,11 +278,14 @@ export class DemoServer {
       throw new DemoError(400, 'request.invalid');
     }
     const format = p.get('format');
-    if ((format !== 'sql' && format !== 'csv') || (format === 'csv' && tables.length !== 1)) throw new DemoError(400, 'request.invalid');
+    const one = format === 'csv' || format === 'json' || format === 'md';
+    if ((format !== 'sql' && !one) || (one && tables.length !== 1)) throw new DemoError(400, 'request.invalid', format === 'xlsx' ? 'Excel export needs the real server.' : '');
     const text =
       format === 'csv'
         ? exportCSV(this.engine, db, tables[0])
-        : exportSQL(this.engine, db, tables, { structure: p.get('structure') !== '0', data: p.get('data') !== '0', drop: p.get('drop') !== '0' });
+        : format === 'json' || format === 'md'
+          ? exportRows(this.engine, db, tables[0], format)
+          : exportSQL(this.engine, db, tables, { structure: p.get('structure') !== '0', data: p.get('data') !== '0', drop: p.get('drop') !== '0' });
     const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
     let name = `${db}${tables.length === 1 ? '-' + tables[0] : ''}-${stamp}.${format}`;
     let body: BodyInit = text;
@@ -307,11 +310,12 @@ export class DemoServer {
     const where = ' WHERE ' + conds.join(' OR ');
     let text: string;
     if (b.format === 'csv') text = exportCSV(this.engine, db, table, where, args);
+    else if (b.format === 'json' || b.format === 'md') text = exportRows(this.engine, db, table, b.format, where, args);
     else {
       const r = this.engine.exec(db, `SELECT * FROM ${sq(table)}${where}`, args as never[]);
       text = r.values.map((row) => `INSERT INTO ${q(table)} (${r.columns.map(q).join(', ')}) VALUES (${row.map(quoteValue).join(', ')});`).join('\n') + '\n';
     }
-    return new Response(text, { headers: { 'Content-Disposition': `attachment; filename="${db}-${table}-selection.${b.format === 'csv' ? 'csv' : 'sql'}"` } });
+    return new Response(text, { headers: { 'Content-Disposition': `attachment; filename="${db}-${table}-selection.${['csv', 'json', 'md'].includes(String(b.format)) ? b.format : 'sql'}"` } });
   }
 
   private async importDB(req: Request, db: string, url: URL): Promise<Response> {

@@ -73,6 +73,44 @@ export function exportCSV(e: Engine, db: string, table: string, where = '', args
   return lines.join('\n') + '\n';
 }
 
+// exportRows writes JSON or Markdown, matching the real server's formats
+export function exportRows(e: Engine, db: string, table: string, format: 'json' | 'md', where = '', args: unknown[] = []): string {
+  const cols = e.columns(db, table);
+  const r = e.exec(db, `SELECT ${cols.map((c) => sq(c.name)).join(', ')} FROM ${sq(table)}${where}`, args as never[]);
+  const text = (i: number, v: unknown): string => {
+    if (v instanceof Uint8Array) return '0x' + toHex(v);
+    const cell = e.cell(cols[i], v as never);
+    return typeof cell === 'string' ? cell : String(v);
+  };
+  if (format === 'json') {
+    const rows = r.values.map((row) =>
+      '{' +
+      row
+        .map((v, i) => {
+          const k = JSON.stringify(cols[i].name);
+          if (v === null) return `${k}:null`;
+          if (cols[i].kind === 'number' && typeof v === 'number') return `${k}:${v}`;
+          if (cols[i].kind === 'json') {
+            try {
+              return `${k}:${JSON.stringify(JSON.parse(String(v)))}`;
+            } catch {
+              // not valid JSON after all: it goes out as text
+            }
+          }
+          return `${k}:${JSON.stringify(text(i, v))}`;
+        })
+        .join(',') +
+      '}',
+    );
+    return '[' + rows.map((x) => '\n' + x).join(',') + '\n]\n';
+  }
+  const esc = (x: string) => x.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r\n|\n|\r/g, '<br>');
+  const line = (cells: string[]) => '| ' + cells.join(' | ') + ' |';
+  const out = [line(cols.map((c) => esc(c.name))), line(cols.map((c) => (c.kind === 'number' ? '---:' : '---')))];
+  for (const row of r.values) out.push(line(row.map((v, i) => (v === null ? '*NULL*' : esc(text(i, v))))));
+  return out.join('\n') + '\n';
+}
+
 function parseCSV(text: string): string[][] {
   const out: string[][] = [];
   let row: string[] = [];

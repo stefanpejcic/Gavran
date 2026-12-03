@@ -2,7 +2,7 @@
 <script lang="ts">
   import { i18n } from './lib/locale.svelte';
   import { nav } from './lib/nav.svelte';
-  import { exportURL, type ExportOptions } from './lib/dump';
+  import { exportURL, TABLE_FORMATS, type ExportFormat, type ExportOptions } from './lib/dump';
   import Modal from './Modal.svelte';
 
   let { db, table = '', onclose }: { db: string; table?: string; onclose: () => void } = $props();
@@ -11,7 +11,7 @@
   const all = $derived(nav.tablesOf(db) ?? []);
   // svelte-ignore state_referenced_locally
   let selected = $state<string[]>(table ? [table] : []);
-  let format = $state<'sql' | 'csv'>('sql');
+  let format = $state<ExportFormat>('sql');
   let structure = $state(true);
   let data = $state(true);
   let drop = $state(true);
@@ -58,10 +58,12 @@
     <span>{t('dump.format')}</span>
     <div class="form-row">
       <label class="form-check"><input type="radio" bind:group={format} value="sql" data-testid="export-sql" /> {t('dump.format_sql')}</label>
-      <label class="form-check" title={csvOK ? '' : t('dump.csv_one_table')}>
-        <input type="radio" bind:group={format} value="csv" disabled={!csvOK} data-testid="export-csv" />
-        {t('dump.format_csv')}
-      </label>
+      {#each TABLE_FORMATS as f (f)}
+        <label class="form-check" title={csvOK ? '' : t('dump.csv_one_table')}>
+          <input type="radio" bind:group={format} value={f} disabled={!csvOK} data-testid="export-{f}" />
+          {t(`dump.format_${f}`)}
+        </label>
+      {/each}
     </div>
   </div>
   {#if format === 'sql' || !csvOK}
@@ -74,7 +76,9 @@
       {/if}
     </div>
   {/if}
-  <label class="form-check"><input type="checkbox" bind:checked={gzip} data-testid="export-gzip" /> {t('dump.gzip')}</label>
+  {#if format !== 'xlsx' || !csvOK}
+    <label class="form-check"><input type="checkbox" bind:checked={gzip} data-testid="export-gzip" /> {t('dump.gzip')}</label>
+  {/if}
 </Modal>
 
 <style>

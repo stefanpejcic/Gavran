@@ -469,5 +469,9 @@
     "few": "{count} reda izmenjena",
     "other": "{count} redova izmenjeno"
   },
-  "errors.replace.nothing": "Nijedan red ne sadrži taj tekst."
+  "errors.replace.nothing": "Nijedan red ne sadrži taj tekst.",
+  "dump.format_json": "JSON",
+  "dump.format_md": "Markdown",
+  "dump.format_xlsx": "Excel (XLSX)",
+  "rows.export_as": "Izvezi kao…"
 }

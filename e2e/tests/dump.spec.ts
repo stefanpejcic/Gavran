@@ -109,3 +109,24 @@ test('copy a database, then rename the copy', async ({ page }) => {
     await runSQL(page, `DROP DATABASE IF EXISTS ${src}; DROP DATABASE IF EXISTS ${src}_b; DROP DATABASE IF EXISTS ${src}_c`);
   }
 });
+
+test('export a table as JSON, Markdown and Excel, and selected rows as JSON', async ({ page }) => {
+  await login(page);
+  await page.goto('/db/shop/table/customers');
+  await page.getByTestId('tab-structure').click();
+  for (const [f, check] of [
+    ['json', (b: Buffer) => expect(JSON.parse(b.toString())[0].email).toBe('ana@example.com')],
+    ['md', (b: Buffer) => expect(b.toString()).toMatch(/^\| id \| email \|/)],
+    ['xlsx', (b: Buffer) => expect(b.subarray(0, 2).toString()).toBe('PK')],
+  ] as const) {
+    await page.getByTestId('table-export').click();
+    await page.getByTestId(`export-${f}`).check();
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-form-submit').click()]);
+    expect(download.suggestedFilename()).toMatch(new RegExp(`^shop-customers-.*\\.${f}$`));
+    check(await readFile(await download.path()));
+  }
+  await page.getByTestId('tab-browse').click();
+  await page.getByTestId('rows-grid').locator('tbody tr').first().locator('input[type=checkbox]').check();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('rows-export-as').selectOption('json')]);
+  expect(JSON.parse((await readFile(await download.path())).toString())).toHaveLength(1);
+});

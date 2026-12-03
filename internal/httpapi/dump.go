@@ -32,7 +32,8 @@ func (d *dataAPI) export(w http.ResponseWriter, r *http.Request, c conn) {
 			return
 		}
 	}
-	if format != "sql" && format != "csv" || format == "csv" && len(tables) != 1 {
+	_, tableFormat := dump.TableFormats[format]
+	if format != "sql" && !tableFormat || tableFormat && len(tables) != 1 {
 		writeError(w, http.StatusBadRequest, "request.invalid")
 		return
 	}
@@ -43,9 +44,11 @@ func (d *dataAPI) export(w http.ResponseWriter, r *http.Request, c conn) {
 	name += "-" + time.Now().UTC().Format("20060102-150405") + "." + format
 	compress := q.Get("gzip") == "1"
 	ctype := "application/sql; charset=utf-8"
-	if format == "csv" {
-		ctype = "text/csv; charset=utf-8"
+	if tableFormat {
+		ctype = dump.TableFormats[format]
 	}
+	// an xlsx file is a zip already
+	compress = compress && format != "xlsx"
 	if compress {
 		name += ".gz"
 		ctype = "application/gzip"
@@ -62,8 +65,8 @@ func (d *dataAPI) export(w http.ResponseWriter, r *http.Request, c conn) {
 		out = gz
 	}
 	var err error
-	if format == "csv" {
-		err = dump.ExportCSV(r.Context(), c.db, database, tables[0], out)
+	if tableFormat {
+		err = dump.ExportTable(r.Context(), c.db, database, tables[0], "", nil, format, out)
 	} else {
 		err = dump.ExportSQL(r.Context(), c.db, c.srv, dump.Options{
 			Database: database, Tables: tables, Version: d.o.Version,
@@ -181,7 +184,8 @@ func (d *dataAPI) exportRows(w http.ResponseWriter, r *http.Request, c conn, t b
 	if !decodeJSONLimit(w, r, &req, 4<<20) {
 		return
 	}
-	if len(req.Keys) > d.maxRows() || req.Format != "csv" && req.Format != "sql" {
+	_, tableFormat := dump.TableFormats[req.Format]
+	if len(req.Keys) > d.maxRows() || !tableFormat && req.Format != "sql" {
 		writeError(w, http.StatusBadRequest, "request.invalid")
 		return
 	}
@@ -191,15 +195,15 @@ func (d *dataAPI) exportRows(w http.ResponseWriter, r *http.Request, c conn, t b
 		return
 	}
 	name := t.Database + "-" + t.Name + "-selection." + req.Format
-	ctype := "text/csv; charset=utf-8"
-	if req.Format == "sql" {
-		ctype = "application/sql; charset=utf-8"
+	ctype := "application/sql; charset=utf-8"
+	if tableFormat {
+		ctype = dump.TableFormats[req.Format]
 	}
 	h := w.Header()
 	h.Set("Content-Type", ctype)
 	h.Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": name}))
-	if req.Format == "csv" {
-		err = dump.ExportCSVWhere(r.Context(), c.db, t.Database, t.Name, where, args, w)
+	if tableFormat {
+		err = dump.ExportTable(r.Context(), c.db, t.Database, t.Name, where, args, req.Format, w)
 	} else {
 		err = dump.ExportInserts(r.Context(), c.db, t.Database, t.Name, where, args, w)
 	}

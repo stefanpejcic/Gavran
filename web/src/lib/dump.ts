@@ -2,8 +2,12 @@
 
 import { ApiError, csrfToken } from './api';
 
+// the formats besides SQL hold one table's rows
+export const TABLE_FORMATS = ['csv', 'json', 'md', 'xlsx'] as const;
+export type ExportFormat = 'sql' | (typeof TABLE_FORMATS)[number];
+
 export interface ExportOptions {
-  format: 'sql' | 'csv';
+  format: ExportFormat;
   tables: string[];
   structure: boolean;
   data: boolean;
@@ -106,7 +110,7 @@ export async function runImport(
 }
 
 // downloadSelection fetches the selected rows and saves them through a temporary link.
-export async function downloadSelection(db: string, table: string, keys: unknown[][], format: 'csv' | 'sql'): Promise<void> {
+export async function downloadSelection(db: string, table: string, keys: unknown[][], format: ExportFormat): Promise<void> {
   const res = await fetch(`/api/databases/${encodeURIComponent(db)}/tables/${encodeURIComponent(table)}/rows/export`, {
     method: 'POST',
     credentials: 'same-origin',

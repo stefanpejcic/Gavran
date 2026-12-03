@@ -8,6 +8,7 @@ import { exportCSV, exportSQL, importCSV, importSQL } from './dump';
 import { Engine } from './engine';
 import { destructive, Session, splitStatements, toSQLite } from './query';
 import { seed } from './seed';
+import { exportRows } from './dump';
 import { DemoServer } from './server';
 import { readView, saveView } from './views';
 
@@ -193,5 +194,14 @@ describe('demo engine', () => {
     expect(e.isView('shop2', 'order_totals')).toBe(true);
     expect((await post('/api/databases/shop2/copy', { name: 'shop3', data: true, rename: true })).response.status).toBe(201);
     expect(e.databases().map((d) => d.name)).toEqual(['library', 'shop', 'shop3', 'wordpress']);
+  });
+  it('exports a table as JSON and Markdown', () => {
+    const e = fresh();
+    const rows = JSON.parse(exportRows(e, 'library', 'books', 'json'));
+    expect(rows[0]).toMatchObject({ id: 1, title: 'Na Drini ćuprija', tags: ['novel', 'history'] });
+    const md = exportRows(e, 'shop', 'customers', 'md').split('\n');
+    expect(md[0]).toBe('| id | email | name | city | created_at |');
+    expect(md[1]).toBe('| ---: | --- | --- | --- | --- |');
+    expect(md[6]).toContain('*NULL*');
   });
 });

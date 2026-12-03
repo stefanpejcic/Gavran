@@ -22,7 +22,7 @@
   import { fkTargets, tablePath, type Change, type Column, type Page, type Structure } from './lib/table';
   import RowForm from './RowForm.svelte';
   import ReplaceForm from './ReplaceForm.svelte';
-  import { downloadSelection } from './lib/dump';
+  import { downloadSelection, type ExportFormat } from './lib/dump';
   import StructureView from './StructureView.svelte';
 
   let {
@@ -181,7 +181,7 @@
     await change('POST', `${base}/rows/delete`, { keys: rows.map((r) => page!.keys[r]) });
   }
 
-  async function exportSelected(format: 'csv' | 'sql') {
+  async function exportSelected(format: ExportFormat) {
     if (!page) return;
     const keys = [...selected].sort((a, b) => a - b).map((r) => page!.keys[r]);
     try {
@@ -278,6 +278,19 @@
         {#if selected.size > 0}
           <button class="btn" type="button" onclick={() => exportSelected('csv')} data-testid="rows-export-csv">{t('rows.export_csv')}</button>
           <button class="btn" type="button" onclick={() => exportSelected('sql')} data-testid="rows-export-sql">{t('rows.export_sql')}</button>
+          <select
+            class="input more"
+            aria-label={t('rows.export_as')}
+            onchange={(e) => {
+              const f = e.currentTarget.value as ExportFormat;
+              e.currentTarget.value = '';
+              if (f) void exportSelected(f);
+            }}
+            data-testid="rows-export-as"
+          >
+            <option value="">{t('rows.export_as')}</option>
+            {#each ['json', 'md', 'xlsx'] as f (f)}<option value={f}>{t(`dump.format_${f}`)}</option>{/each}
+          </select>
         {/if}
       {/if}
       <form
