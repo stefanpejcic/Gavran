@@ -197,6 +197,9 @@ export class DemoServer {
     if (!e.tableNames(db).includes(table)) throw new DemoError(404, 'schema.table_not_found');
     const action = parts.slice(5).join('/');
     if (action === 'structure') return json(200, e.structure(db, table));
+    // SQLite has no partitions, so demo tables are never partitioned and changing that needs the real server
+    if (action === 'partitions' && m === 'GET') return json(200, { method: '', expression: '', subMethod: '', subExpression: '', partitions: [] });
+    if (action === 'partition' || action === 'unpartition' || action.startsWith('partitions/')) throw new DemoError(400, 'demo.real_server');
     if (action === 'view' && m === 'GET') return json(200, readView(e, db, table));
     if (m === 'GET' && action === 'fk-values') {
       const column = url.searchParams.get('column') ?? '';

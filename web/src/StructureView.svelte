@@ -14,6 +14,7 @@
   import MoveTableForm from './MoveTableForm.svelte';
   import ViewForm from './ViewForm.svelte';
   import TriggerList from './TriggerList.svelte';
+  import PartitionsPanel from './PartitionsPanel.svelte';
 
   // part picks the tab this view fills: the columns and keys, the table operations, or the triggers
   let {
@@ -293,6 +294,9 @@
     <p class="muted">{t('structure.none')}</p>
   {/if}
 
+  {#if !structure.view}
+    <PartitionsPanel {db} {table} columns={names} {editable} />
+  {/if}
   {/if}
 </div>
 

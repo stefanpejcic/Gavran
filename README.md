@@ -108,8 +108,9 @@ The name is Serbian for *raven*. Gavran is a sister project of [Golub](https://g
 
 - [x] Designer: diagram of tables and relations, export as SVG
 - [x] Charts from query results
-- [ ] Partitions: view and manage
+- [x] Partitions: view, maintain, partition by HASH or KEY, remove partitioning (RANGE and LIST start as an example in the SQL editor)
 - [ ] Spatial data preview on a map
+- [x] Query by example: columns, criteria and sorting, joined along foreign keys
 - [ ] Visual query builder
 - [ ] Import from XLSX and JSON
 - [ ] PostgreSQL support

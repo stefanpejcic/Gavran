@@ -131,3 +131,11 @@ test('the demo builds a query and runs it', async ({ page }) => {
   await page.getByTestId('sql-run').click();
   await expect(page.getByTestId('sql-result').first()).toContainText('Ana Petrović');
 });
+
+test('the demo shows tables as not partitioned and says partitioning needs the real server', async ({ page }) => {
+  await start(page, '/db/shop/table/orders/structure');
+  const section = page.getByTestId('partitions');
+  await expect(section).toContainText('not partitioned');
+  await section.getByTestId('partition-submit').click();
+  await expect(page.getByTestId('notice')).toContainText('needs a real MySQL or MariaDB server');
+});
