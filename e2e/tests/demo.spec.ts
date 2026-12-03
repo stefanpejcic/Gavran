@@ -2,6 +2,14 @@
 
 import { expect, test, type Page } from '@playwright/test';
 
+// the service worker answers deep links only once the start page has installed it
+async function start(page: Page, path: string) {
+  await page.goto('/');
+  await expect(page.getByTestId('demo-banner')).toBeVisible();
+  await expect(page.getByTestId('db-table')).toContainText('shop');
+  await page.goto(path);
+}
+
 async function editor(page: Page, sql: string) {
   await page.getByTestId('sql-editor').click();
   await page.keyboard.press('ControlOrMeta+A');
@@ -69,7 +77,7 @@ test('the demo exports a database', async ({ page }) => {
 });
 
 test('the demo draws the designer', async ({ page }) => {
-  await page.goto('/db/shop');
+  await start(page, '/db/shop');
   await page.getByTestId('db-designer').click();
   const canvas = page.getByTestId('designer-canvas');
   await expect(canvas.locator('[data-table="orders"]')).toBeVisible();
@@ -77,7 +85,7 @@ test('the demo draws the designer', async ({ page }) => {
 });
 
 test('the demo manages user accounts', async ({ page }) => {
-  await page.goto('/server/users');
+  await start(page, '/server/users');
   await expect(page.getByTestId('users-row').filter({ hasText: 'shop_app' })).toHaveCount(1);
   await page.getByTestId('users-create').click();
   await page.getByTestId('account-user').fill('visitor');
@@ -96,7 +104,7 @@ test('the demo manages user accounts', async ({ page }) => {
 });
 
 test('the demo charts a query result', async ({ page }) => {
-  await page.goto('/sql?db=shop');
+  await start(page, '/sql?db=shop');
   await editor(page, 'SELECT status, COUNT(*) AS n FROM orders GROUP BY status ORDER BY status');
   await page.getByTestId('sql-run').click();
   await page.getByTestId('sql-chart-toggle').click();
