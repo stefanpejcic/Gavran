@@ -1595,22 +1595,29 @@ main:has(.notfound){
   isolation: isolate;
   border-block-end: 1px solid var(--color-border);
 }
-/* soft wave lines behind the hero; in the dark theme they are turned into light lines on dark */
+/* a faint diagram of the demo schema behind the hero, rows running along its joins; in the dark theme it is turned light on dark */
 .b-hero::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: url(/images/hero-waves-flow.svg) center 12rem / 100% auto no-repeat;
+  /* the picture scales with the page width; this keeps its long join (row 523 of 2400) under the buttons at every width */
+  background: url(/images/hero-schema.svg) center calc(24.75rem - 21.79vw) / 100% auto no-repeat;
+}
+/* on a phone the diagram would shrink to unreadable bits behind the text */
+@media (max-width: 44rem) {
+  .b-hero::before {
+    display: none;
+  }
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme='system'] .b-hero::before {
-    filter: invert(1);
+    filter: invert(1) hue-rotate(180deg);
     opacity: 0.6;
   }
 }
 :root[data-theme='dark'] .b-hero::before {
-  filter: invert(1);
+  filter: invert(1) hue-rotate(180deg);
   opacity: 0.6;
 }
 .b-hero h1 {
@@ -2312,11 +2319,7 @@ a.b-card {
     block-size: 15px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .b-hero::before {
-    background-image: url(/images/hero-waves.svg);
-  }
-}
+
 
 /* the closing call to the live demo, on every page above the footer */
 .b-end{
