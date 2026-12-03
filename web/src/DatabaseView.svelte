@@ -22,6 +22,7 @@
   import { tablePath } from './lib/table';
   import ExportForm from './ExportForm.svelte';
   import ImportForm from './ImportForm.svelte';
+  import PrivilegeHolders from './PrivilegeHolders.svelte';
 
   let { db, tab = 'structure' }: { db: string; tab?: string } = $props();
 
@@ -141,6 +142,8 @@
         <button class="btn btn-danger-outline" type="button" onclick={drop} data-testid="db-drop">{t('db.drop')}</button>
       </section>
     </div>
+  {:else if tab === 'privileges'}
+    <PrivilegeHolders {db} />
   {:else if tab === 'routines'}
     <RoutineList {db} />
   {:else if tab === 'events'}

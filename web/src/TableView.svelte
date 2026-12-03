@@ -24,6 +24,7 @@
   import ReplaceForm from './ReplaceForm.svelte';
   import { downloadSelection, type ExportFormat } from './lib/dump';
   import StructureView from './StructureView.svelte';
+  import PrivilegeHolders from './PrivilegeHolders.svelte';
   import ExportForm from './ExportForm.svelte';
   import ImportForm from './ImportForm.svelte';
 
@@ -259,7 +260,9 @@
     <p class="error" role="alert">{errorMessage(t, loadError)}</p>
   {/if}
 
-  {#if part && structure}
+  {#if tab === 'privileges'}
+    <PrivilegeHolders {db} {table} />
+  {:else if part && structure}
     <StructureView {db} {table} {structure} {part} onchanged={() => loadStructure()} />
   {:else if structure}
     {#if !editable}

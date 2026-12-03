@@ -639,5 +639,15 @@
   "ops.copy_table": "Kopiraj tabelu",
   "ops.remove_table": "Obriši podatke ili tabelu",
   "ops.view_no_triggers": "Pogledi nemaju okidače.",
-  "table.empty": "Isprazni"
+  "table.empty": "Isprazni",
+  "tabs.privileges": "Privilegije",
+  "holders.title_db": "Korisnici sa pristupom bazi {name}",
+  "holders.title_table": "Korisnici sa pristupom tabeli {name}",
+  "holders.none": "Nijedan nalog nema privilegije ovde.",
+  "holders.type": "Vrsta",
+  "holders.privileges": "Privilegije",
+  "holders.level_global": "Globalne",
+  "holders.level_database": "Za bazu",
+  "holders.level_table": "Za tabelu",
+  "holders.level_column": "Za kolonu"
 }

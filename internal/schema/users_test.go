@@ -41,3 +41,20 @@ func TestGlobalPrivileges(t *testing.T) {
 		}
 	}
 }
+
+func TestPrivilegeSet(t *testing.T) {
+	for _, tc := range []struct {
+		in, want string
+		grant    bool
+	}{
+		{"Select,Insert,Grant", "SELECT, INSERT", true},
+		{"Select,Insert,Update,Delete,Create,Drop,References,Index,Alter,Create View,Show view,Trigger", "ALL PRIVILEGES", false},
+		{"", "USAGE", false},
+		{"Delete versioning rows", "DELETE VERSIONING ROWS", false},
+	} {
+		got, grant := privilegeSet(tc.in, tablePrivilegeCount)
+		if got != tc.want || grant != tc.grant {
+			t.Errorf("%q: %q %v", tc.in, got, grant)
+		}
+	}
+}

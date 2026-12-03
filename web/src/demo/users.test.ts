@@ -12,6 +12,17 @@ describe('demo users', () => {
     expect(g.grants[0].revocable).toBe(false);
     expect(g.grants[1].on).toBe('`shop`.*');
   });
+  it('lists who may use a database or a table, at which level', () => {
+    const u = new DemoUsers();
+    u.change('grant', { user: 'shop_app', host: '10.0.0.%', grant: { privileges: ['UPDATE'], database: 'shop', table: 'customers', columns: ['city'] } });
+    const db = u.holders('shop');
+    expect(db.find((h) => h.user === 'demo')).toMatchObject({ level: 'global', privileges: 'ALL PRIVILEGES', grant: true });
+    expect(db.find((h) => h.user === 'shop_app')).toMatchObject({ level: 'database', on: '`shop`.*' });
+    expect(db.some((h) => h.level === 'column')).toBe(false);
+    expect(db.some((h) => h.on.includes('library'))).toBe(false);
+    expect(u.holders('shop', 'customers').find((h) => h.level === 'column')).toMatchObject({ user: 'shop_app', privileges: 'UPDATE (`city`)' });
+    expect(u.holders('shop', 'orders').some((h) => h.level === 'column')).toBe(false);
+  });
   it('previews without changing, then creates, grants, revokes and drops', () => {
     const u = new DemoUsers();
     const who = { user: "o'neil", host: '%' };

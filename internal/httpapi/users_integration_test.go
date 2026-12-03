@@ -59,6 +59,33 @@ func TestIntegrationUsers(t *testing.T) {
 					t.Fatalf("grant %s %d %+v", g, code, res)
 				}
 			}
+			type holder struct {
+				User, Host, Level, On, Privileges string
+				Grant                             bool
+			}
+			has := func(list []holder, level, privs string) bool {
+				for _, x := range list {
+					if x.User == "gvt_o'k" && x.Host == "%" && x.Level == level && x.Privileges == privs {
+						return true
+					}
+				}
+				return false
+			}
+			var holders []holder
+			if code := c.do("GET", "/api/databases/shop/privileges", "", &holders); code != 200 || !has(holders, "database", "SELECT, INSERT") {
+				t.Fatalf("database privileges %d %+v", code, holders)
+			}
+			for _, x := range holders {
+				if x.Level == "global" && x.Privileges == "USAGE" {
+					t.Fatalf("an account without global privileges is listed %+v", x)
+				}
+			}
+			if code := c.do("GET", "/api/databases/shop/tables/customers/privileges", "", &holders); code != 200 || !has(holders, "column", "UPDATE (`city`)") || !has(holders, "database", "SELECT, INSERT") {
+				t.Fatalf("table privileges %d %+v", code, holders)
+			}
+			if code := c.do("GET", "/api/databases/shop/tables/orders/privileges", "", &holders); code != 200 || has(holders, "column", "UPDATE (`city`)") {
+				t.Fatalf("other table privileges %d %+v", code, holders)
+			}
 			var gr struct {
 				Grants []struct {
 					Text      string

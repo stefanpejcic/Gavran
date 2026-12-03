@@ -12,6 +12,16 @@ export interface AccountInfo {
   grant: boolean;
 }
 
+// PrivilegeHolder is an account whose privileges reach a database or table, and the level they were granted at.
+export interface PrivilegeHolder {
+  user: string;
+  host: string;
+  level: 'global' | 'database' | 'table' | 'column';
+  on: string;
+  privileges: string;
+  grant: boolean;
+}
+
 export interface GrantLine {
   text: string;
   privileges: string;

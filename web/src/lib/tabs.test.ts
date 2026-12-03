@@ -22,7 +22,7 @@ describe('server tabs', () => {
 
 describe('database tabs', () => {
   it('come in the order people know and point at this database', () => {
-    expect(dbTabs('shop').map((x) => x.id)).toEqual(['structure', 'sql', 'search', 'export', 'import', 'operations', 'routines', 'events', 'triggers', 'designer']);
+    expect(dbTabs('shop').map((x) => x.id)).toEqual(['structure', 'sql', 'search', 'export', 'import', 'operations', 'privileges', 'routines', 'events', 'triggers', 'designer']);
     expect(dbTabs('shop')[1].route).toEqual({ sql: true, db: 'shop' });
   });
   it('mark the tab a route belongs to', () => {
@@ -37,7 +37,7 @@ describe('database tabs', () => {
 
 describe('table tabs', () => {
   it('come in the order people know', () => {
-    expect(tableTabs('shop', 't').map((x) => x.id)).toEqual(['browse', 'structure', 'sql', 'search', 'insert', 'export', 'import', 'operations', 'triggers']);
+    expect(tableTabs('shop', 't').map((x) => x.id)).toEqual(['browse', 'structure', 'sql', 'search', 'insert', 'export', 'import', 'privileges', 'operations', 'triggers']);
     expect(tableTabs('shop', 't')[0].route).toEqual({ db: 'shop', table: 't' });
   });
   it('mark the tab a route belongs to', () => {

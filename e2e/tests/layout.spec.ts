@@ -46,13 +46,13 @@ test('the home page has settings and server panels, and the server tabs in the f
 test('database and table tabs follow phpMyAdmin, and Search and Insert open their forms', async ({ page }) => {
   await login(page);
   await page.goto('/db/shop');
-  const dbTabs = ['structure', 'sql', 'search', 'export', 'import', 'operations', 'routines', 'events', 'triggers', 'designer'];
+  const dbTabs = ['structure', 'sql', 'search', 'export', 'import', 'operations', 'privileges', 'routines', 'events', 'triggers', 'designer'];
   const tabs = page.getByTestId('top-tabs').getByRole('link');
   for (const [i, id] of dbTabs.entries()) await expect(tabs.nth(i)).toHaveAttribute('data-testid', `db-tab-${id}`);
   await expect(page.getByTestId('breadcrumb')).toContainText('Database: shop');
 
   await page.goto('/db/shop/table/customers');
-  const tableTabs = ['browse', 'structure', 'sql', 'search', 'insert', 'export', 'import', 'operations', 'triggers'];
+  const tableTabs = ['browse', 'structure', 'sql', 'search', 'insert', 'export', 'import', 'privileges', 'operations', 'triggers'];
   for (const [i, id] of tableTabs.entries()) await expect(tabs.nth(i)).toHaveAttribute('data-testid', `table-tab-${id}`);
   await expect(page.getByTestId('table-tab-browse')).toHaveAttribute('aria-current', 'page');
 

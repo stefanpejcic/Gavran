@@ -111,3 +111,12 @@ test('the demo charts a query result', async ({ page }) => {
   await page.getByTestId('sql-chart-toggle').click();
   await expect(page.getByTestId('chart-bar').first()).toBeVisible();
 });
+
+test('the demo lists who may use a database and a table', async ({ page }) => {
+  await start(page, '/db/shop/privileges');
+  await expect(page.getByTestId('holder-row').filter({ hasText: 'shop_app' })).toContainText('Database-specific');
+  await page.goto('/db/shop/table/orders/privileges');
+  await expect(page.getByTestId('holder-row').filter({ hasText: 'root' })).toContainText('Global');
+  await page.getByTestId('holder-row').filter({ hasText: 'shop_app' }).getByTestId('holder-edit').click();
+  await expect(page.getByTestId('privileges')).toContainText('shop_app');
+});

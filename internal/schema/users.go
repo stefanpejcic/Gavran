@@ -219,3 +219,134 @@ func Grants(ctx context.Context, db *sql.DB, account string) ([]GrantLine, error
 	}
 	return out, rows.Err()
 }
+
+// PrivilegeHolder is an account with privileges that reach a database or table, and at which level they were granted.
+type PrivilegeHolder struct {
+	User       string `json:"user"`
+	Host       string `json:"host"`
+	Level      string `json:"level"`
+	On         string `json:"on"`
+	Privileges string `json:"privileges"`
+	Grant      bool   `json:"grant"`
+}
+
+// the table privileges a server knows, apart from Grant; having them all reads as ALL PRIVILEGES
+const tablePrivilegeCount = 12
+
+// privilegeSet reads a SET column of tables_priv or columns_priv, such as "Select,Insert,Grant".
+func privilegeSet(set string, all int) (string, bool) {
+	var have []string
+	grant := false
+	for _, p := range strings.Split(set, ",") {
+		p = strings.TrimSpace(p)
+		switch {
+		case p == "":
+		case strings.EqualFold(p, "grant"):
+			grant = true
+		default:
+			have = append(have, strings.ToUpper(p))
+		}
+	}
+	switch {
+	case len(have) == 0:
+		return "USAGE", grant
+	case all > 0 && len(have) >= all:
+		return "ALL PRIVILEGES", grant
+	}
+	return strings.Join(have, ", "), grant
+}
+
+// PrivilegeHolders lists who may use a database, or one of its tables when table is set:
+// global privileges, database grants (whose names may be patterns), table grants and column grants.
+func PrivilegeHolders(ctx context.Context, db *sql.DB, srv dialect.Server, database, table string) ([]PrivilegeHolder, error) {
+	out := []PrivilegeHolder{}
+	accounts, err := Accounts(ctx, db, srv)
+	if err != nil {
+		return nil, err
+	}
+	for _, a := range accounts {
+		if a.Global != "" && a.Global != "USAGE" {
+			out = append(out, PrivilegeHolder{User: a.User, Host: a.Host, Level: "global", On: "*.*", Privileges: a.Global, Grant: a.Grant})
+		}
+	}
+	// a stored database name is a LIKE pattern, so match this name against it
+	if err := eachRow(ctx, db, "SELECT * FROM mysql.db WHERE ? LIKE Db ORDER BY User, Host", []any{database}, func(cols, vals []string) {
+		h := PrivilegeHolder{Level: "database"}
+		for i, c := range cols {
+			switch strings.ToLower(c) {
+			case "user":
+				h.User = vals[i]
+			case "host":
+				h.Host = vals[i]
+			case "db":
+				h.On = "`" + strings.ReplaceAll(vals[i], "`", "``") + "`.*"
+			}
+		}
+		h.Privileges, h.Grant = GlobalPrivileges(cols, vals)
+		out = append(out, h)
+	}); err != nil {
+		return nil, err
+	}
+	q, args := "SELECT User, Host, Table_name, Table_priv FROM mysql.tables_priv WHERE Db = ?", []any{database}
+	if table != "" {
+		q, args = q+" AND Table_name = ?", append(args, table)
+	}
+	if err := eachRow(ctx, db, q+" ORDER BY Table_name, User, Host", args, func(_, v []string) {
+		h := PrivilegeHolder{User: v[0], Host: v[1], Level: "table", On: quoteName(database) + "." + quoteName(v[2])}
+		h.Privileges, h.Grant = privilegeSet(v[3], tablePrivilegeCount)
+		if h.Privileges != "USAGE" || h.Grant {
+			out = append(out, h)
+		}
+	}); err != nil {
+		return nil, err
+	}
+	if table == "" {
+		return out, nil
+	}
+	err = eachRow(ctx, db, `SELECT User, Host, Column_name, Column_priv FROM mysql.columns_priv
+		WHERE Db = ? AND Table_name = ? ORDER BY Column_name, User, Host`, []any{database, table}, func(_, v []string) {
+		privs, _ := privilegeSet(v[3], 0)
+		if privs == "USAGE" {
+			return
+		}
+		list := strings.Split(privs, ", ")
+		for i := range list {
+			list[i] += " (" + quoteName(v[2]) + ")"
+		}
+		out = append(out, PrivilegeHolder{User: v[0], Host: v[1], Level: "column", On: quoteName(database) + "." + quoteName(table), Privileges: strings.Join(list, ", ")})
+	})
+	return out, err
+}
+
+func quoteName(s string) string {
+	return "`" + strings.ReplaceAll(s, "`", "``") + "`"
+}
+
+// eachRow runs a query and hands every row to fn as strings, with the column names.
+func eachRow(ctx context.Context, db *sql.DB, q string, args []any, fn func(cols, vals []string)) error {
+	rows, err := db.QueryContext(ctx, q, args...)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	cols, err := rows.Columns()
+	if err != nil {
+		return err
+	}
+	raw := make([]sql.NullString, len(cols))
+	ptrs := make([]any, len(cols))
+	for i := range raw {
+		ptrs[i] = &raw[i]
+	}
+	for rows.Next() {
+		if err := rows.Scan(ptrs...); err != nil {
+			return err
+		}
+		vals := make([]string, len(cols))
+		for i := range raw {
+			vals[i] = raw[i].String
+		}
+		fn(cols, vals)
+	}
+	return rows.Err()
+}

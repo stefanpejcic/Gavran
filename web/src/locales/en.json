@@ -621,5 +621,15 @@
   "ops.copy_table": "Copy table",
   "ops.remove_table": "Delete data or table",
   "ops.view_no_triggers": "Views have no triggers.",
-  "table.empty": "Empty"
+  "table.empty": "Empty",
+  "tabs.privileges": "Privileges",
+  "holders.title_db": "Users with access to {name}",
+  "holders.title_table": "Users with access to {name}",
+  "holders.none": "No account has privileges here.",
+  "holders.type": "Type",
+  "holders.privileges": "Privileges",
+  "holders.level_global": "Global",
+  "holders.level_database": "Database-specific",
+  "holders.level_table": "Table-specific",
+  "holders.level_column": "Column-specific"
 }

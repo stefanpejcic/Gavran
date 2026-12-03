@@ -73,6 +73,25 @@ export class DemoUsers {
       });
   }
 
+  // holders answers a Privileges tab: who may use a database, or one of its tables
+  holders(db: string, table = '') {
+    const out: { user: string; host: string; level: string; on: string; privileges: string; grant: boolean }[] = [];
+    const onDb = `${bt(db)}.*`;
+    const onTable = `${bt(db)}.${bt(table)}`;
+    for (const a of this.list()) {
+      for (const g of this.grants.get(key(a)) ?? []) {
+        if (g.roles) continue;
+        const h = { user: a.user, host: a.host, on: g.on, privileges: g.privileges, grant: g.grantOption };
+        if (g.on === '*.*') out.push({ ...h, level: 'global' });
+        else if (g.on === onDb) out.push({ ...h, level: 'database' });
+        else if (table && g.on === onTable) out.push({ ...h, level: g.privileges.includes('(') ? 'column' : 'table' });
+        else if (!table && g.on.startsWith(`${bt(db)}.`) && !g.privileges.includes('(')) out.push({ ...h, level: 'table' });
+      }
+    }
+    const order = ['global', 'database', 'table', 'column'];
+    return out.sort((x, y) => order.indexOf(x.level) - order.indexOf(y.level));
+  }
+
   private find(a: Who): Account {
     const found = this.accounts.find((x) => x.user === a.user && x.host === a.host);
     if (!found) throw new DemoError(422, 'db.error', `Operation failed for ${acct(a)}`, 1396);

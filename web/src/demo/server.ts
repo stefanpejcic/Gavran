@@ -85,6 +85,8 @@ export class DemoServer {
     if (path.startsWith('/api/server/processes/')) throw new DemoError(422, 'db.error', 'Unknown thread id', 1094);
     if (path === '/api/server/binlog') throw new DemoError(404, 'server.no_binlog');
     if (path === '/api/users' && m === 'GET') return json(200, this.users.list());
+    const holders = /^\/api\/databases\/([^/]+)(?:\/tables\/([^/]+))?\/privileges$/.exec(path);
+    if (holders && m === 'GET') return json(200, this.users.holders(decodeURIComponent(holders[1]), holders[2] ? decodeURIComponent(holders[2]) : ''));
     if (path === '/api/users/grants' && m === 'GET') return json(200, this.users.grantsOf({ user: url.searchParams.get('user') ?? '', host: url.searchParams.get('host') ?? '' }));
     if (path.startsWith('/api/users/') && m === 'POST') return json(200, { sql: this.users.change(path.slice('/api/users/'.length), await this.body<UserBody>(req)) });
     if (path === '/api/account/password' && m === 'POST') {

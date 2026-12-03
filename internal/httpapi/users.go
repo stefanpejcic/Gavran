@@ -71,6 +71,16 @@ func (d *dataAPI) accounts(w http.ResponseWriter, r *http.Request, c conn) {
 	writeJSON(w, http.StatusOK, list)
 }
 
+// privilegeHolders answers the Privileges tab of a database or a table.
+func (d *dataAPI) privilegeHolders(w http.ResponseWriter, r *http.Request, c conn) {
+	list, err := schema.PrivilegeHolders(r.Context(), c.db, c.srv, r.PathValue("db"), r.PathValue("table"))
+	if err != nil {
+		writeQueryError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, list)
+}
+
 func (d *dataAPI) accountGrants(w http.ResponseWriter, r *http.Request, c conn) {
 	a := ddl.Account{User: r.URL.Query().Get("user"), Host: r.URL.Query().Get("host")}
 	if _, err := ddl.DropUserSQL(a); err != nil {
@@ -180,6 +190,8 @@ func (d *dataAPI) ownPassword(w http.ResponseWriter, r *http.Request, c conn, s 
 
 func (d *dataAPI) userRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/users", d.withDB(d.accounts))
+	mux.HandleFunc("GET /api/databases/{db}/privileges", d.withDB(d.privilegeHolders))
+	mux.HandleFunc("GET /api/databases/{db}/tables/{table}/privileges", d.withDB(d.privilegeHolders))
 	mux.HandleFunc("GET /api/users/grants", d.withDB(d.accountGrants))
 	mux.HandleFunc("POST /api/users/{op}", d.withDB(d.accountChange))
 	mux.HandleFunc("POST /api/account/password", d.withDBSession(d.ownPassword))

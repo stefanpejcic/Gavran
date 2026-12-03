@@ -45,6 +45,7 @@ export function dbTabs(db: string): Tab[] {
     { id: 'export', route: at('export') },
     { id: 'import', route: at('import') },
     { id: 'operations', route: at('operations') },
+    { id: 'privileges', route: at('privileges') },
     { id: 'routines', route: at('routines') },
     { id: 'events', route: at('events') },
     { id: 'triggers', route: at('triggers') },
@@ -71,6 +72,7 @@ export function tableTabs(db: string, table: string): Tab[] {
     { id: 'insert', route: at('insert') },
     { id: 'export', route: at('export') },
     { id: 'import', route: at('import') },
+    { id: 'privileges', route: at('privileges') },
     { id: 'operations', route: at('operations') },
     { id: 'triggers', route: at('triggers') },
   ];
