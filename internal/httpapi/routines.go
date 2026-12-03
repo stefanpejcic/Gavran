@@ -92,6 +92,16 @@ func (d *dataAPI) replaceRoutine(w http.ResponseWriter, r *http.Request, c conn)
 		d.runDDL(w, r, c, stmts, true, http.StatusOK)
 		return
 	}
+	trial := req.Routine
+	trial.Name = "gv_check_" + randomHex(8)
+	check, _ := ddl.RoutineSQL(db, trial)
+	dropCheck, _ := ddl.DropRoutineSQL(db, typ, trial.Name)
+	d.replaceChecked(w, r, c, db, check, dropCheck, stmts)
+}
+
+// replaceChecked swaps an object that has no CREATE OR REPLACE: check makes the new definition under a
+// throwaway name and dropCheck removes it, so a definition the server refuses stops before stmts drop the old one.
+func (d *dataAPI) replaceChecked(w http.ResponseWriter, r *http.Request, c conn, db, check, dropCheck string, stmts []string) {
 	cn, err := c.db.Conn(r.Context())
 	if err != nil {
 		writeQueryError(w, err)
@@ -103,19 +113,8 @@ func (d *dataAPI) replaceRoutine(w http.ResponseWriter, r *http.Request, c conn)
 		writeQueryError(w, err)
 		return
 	}
-	trial := req.Routine
-	trial.Name = "gv_check_" + randomHex(8)
-	check, _ := ddl.RoutineSQL(db, trial)
-	if _, err := cn.ExecContext(r.Context(), check); err != nil {
-		writeQueryError(w, err)
-		return
-	}
-	dropCheck, _ := ddl.DropRoutineSQL(db, typ, trial.Name)
-	if _, err := cn.ExecContext(r.Context(), dropCheck); err != nil {
-		writeQueryError(w, err)
-		return
-	}
-	for _, s := range stmts {
+	for _, s := range append([]string{check, dropCheck}, stmts...) {
+		//nolint:gosec // statements come from the ddl package, which validates and quotes every part
 		if _, err := cn.ExecContext(r.Context(), s); err != nil {
 			writeQueryError(w, err)
 			return

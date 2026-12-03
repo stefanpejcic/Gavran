@@ -15,6 +15,7 @@
   import ExportForm from './ExportForm.svelte';
   import ImportForm from './ImportForm.svelte';
   import ViewForm from './ViewForm.svelte';
+  import TriggerList from './TriggerList.svelte';
 
   let { db, table, structure, onchanged }: { db: string; table: string; structure: Structure; onchanged: () => void } = $props();
 
@@ -264,16 +265,8 @@
     <p class="muted">{t('structure.none')}</p>
   {/if}
 
-  <h2>{t('structure.triggers')}</h2>
-  {#if structure.triggers.length}
-    {#each structure.triggers as tr (tr.name)}
-      <div class="trigger" data-testid="structure-trigger">
-        <strong>{tr.name}</strong> <span class="muted">{tr.timing} {tr.event}</span>
-        <pre class="sql">{tr.statement}</pre>
-      </div>
-    {/each}
-  {:else}
-    <p class="muted">{t('structure.none')}</p>
+  {#if !structure.view}
+    <TriggerList {db} {table} {onchanged} />
   {/if}
 </div>
 
@@ -367,8 +360,5 @@
   .row-actions button:disabled {
     opacity: 0.35;
     cursor: default;
-  }
-  .trigger {
-    margin-block-end: var(--space-3);
   }
 </style>

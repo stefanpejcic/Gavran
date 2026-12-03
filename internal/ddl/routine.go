@@ -101,16 +101,16 @@ func RoutineSQL(db string, r Routine) (string, error) {
 	if r.Comment != "" {
 		traits = append(traits, "COMMENT "+dialect.QuoteString(r.Comment))
 	}
-	// a body is sent as one statement, so no DELIMITER is needed and a trailing semicolon would end it early
-	body := strings.TrimRight(strings.TrimSpace(r.Body), "; \t\r\n")
-	if body == "" {
-		return "", bad("the routine needs a body")
+	// a body is sent as one statement, so no DELIMITER is needed
+	b, err := body(r.Body, "routine")
+	if err != nil {
+		return "", err
 	}
 	out := head + "\n"
 	if len(traits) > 0 {
 		out += strings.Join(traits, " ") + "\n"
 	}
-	return out + body, nil
+	return out + b, nil
 }
 
 // DropRoutineSQL renders DROP PROCEDURE or DROP FUNCTION.

@@ -104,6 +104,17 @@ export class DemoServer {
     }
     if (parts[3] === 'export') return this.exportDB(db, url);
     if (parts[3] === 'import') return this.importDB(req, db, url);
+    if (parts[3] === 'triggers' && m === 'GET') {
+      const r = e.exec(db, "SELECT name, tbl_name, sql FROM sqlite_master WHERE type = 'trigger' ORDER BY tbl_name, name");
+      return json(200, r.values.map(([name, table, sql]) => {
+        const head = /\b(BEFORE|AFTER|INSTEAD OF)\s+(INSERT|UPDATE|DELETE)\b/i.exec(String(sql));
+        return { name, table, timing: (head?.[1] ?? 'AFTER').toUpperCase(), event: (head?.[2] ?? '').toUpperCase(), statement: /\bBEGIN\b[\s\S]*$/i.exec(String(sql))?.[0] ?? String(sql) };
+      }));
+    }
+    if (parts[3] === 'events' && m === 'GET') return json(200, { scheduler: 'OFF', events: [] });
+    if (parts[3] === 'triggers' || parts[3] === 'events') {
+      throw new DemoError(422, 'db.error', 'Changing triggers and events needs a real MySQL or MariaDB server; the demo runs on SQLite in your browser.', 1289);
+    }
     if (parts[3] === 'routines') {
       // SQLite has no stored routines, so the demo lists none and says so when asked to make one
       if (m === 'GET' && parts.length === 4) return json(200, []);

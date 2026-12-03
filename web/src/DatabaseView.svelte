@@ -12,6 +12,8 @@
   import CreateTableForm from './CreateTableForm.svelte';
   import ViewForm from './ViewForm.svelte';
   import RoutineList from './RoutineList.svelte';
+  import TriggerList from './TriggerList.svelte';
+  import EventList from './EventList.svelte';
   import ExportForm from './ExportForm.svelte';
   import ImportForm from './ImportForm.svelte';
 
@@ -105,6 +107,8 @@
     {/if}
   {/if}
   <RoutineList {db} />
+  <TriggerList {db} />
+  <EventList {db} />
 </section>
 
 {#if transfer === 'export'}

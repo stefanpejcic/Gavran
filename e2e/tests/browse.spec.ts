@@ -63,7 +63,7 @@ test('structure tab lists columns, indexes, keys and triggers', async ({ page })
   await page.getByTestId('tab-structure').click();
   await expect(page.getByTestId('structure-column')).toHaveCount(5);
   await expect(page.getByTestId('structure-fk')).toContainText('customers');
-  await expect(page.getByTestId('structure-trigger')).toHaveCount(1);
+  await expect(page.getByTestId('trigger-row')).toHaveCount(1);
 });
 
 test('insert, edit inline, duplicate and delete rows', async ({ page }) => {

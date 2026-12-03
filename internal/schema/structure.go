@@ -193,6 +193,8 @@ type Trigger struct {
 	Timing    string `json:"timing"`
 	Event     string `json:"event"`
 	Statement string `json:"statement"`
+	Table     string `json:"table,omitempty"`
+	Definer   string `json:"definer,omitempty"`
 }
 
 // Triggers lists a table's triggers.

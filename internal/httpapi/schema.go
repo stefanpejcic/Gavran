@@ -230,6 +230,7 @@ func (d *dataAPI) routes(mux *http.ServeMux) {
 	d.rowRoutes(mux)
 	d.ddlRoutes(mux)
 	d.routineRoutes(mux)
+	d.triggerRoutes(mux)
 	d.dumpRoutes(mux)
 	mux.HandleFunc("POST /api/query", d.withDB(d.runQuery))
 	mux.HandleFunc("POST /api/query/cancel", d.withDB(d.cancelQuery))
