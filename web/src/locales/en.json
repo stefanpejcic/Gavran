@@ -699,5 +699,14 @@
   "gis.empty": "No geometry to draw.",
   "gis.note": "Drawn from the rows shown, coordinates as stored, without a background map.",
   "dump.json_hint": "An array of objects, one per row; the keys name the columns. null is NULL, a missing key takes the column default.",
-  "dump.xlsx_hint": "The first sheet is read; its first row names the columns. An empty cell is NULL, or the column default where NULL is not allowed. Dates come in as dates."
+  "dump.xlsx_hint": "The first sheet is read; its first row names the columns. An empty cell is NULL, or the column default where NULL is not allowed. Dates come in as dates.",
+  "qbe.visual": "Visual builder",
+  "qbe.tables": "Tables",
+  "qbe.add_table": "Add {name} to the canvas",
+  "qbe.canvas": "Query canvas",
+  "qbe.canvas_hint": "Drag a table here, or click it in the list.",
+  "qbe.remove_table": "Remove {name} from the query",
+  "qbe.drag_to_join": "Drag to a column of another table to join them",
+  "qbe.joins": "Joins",
+  "qbe.join_kind": "Join kind"
 }

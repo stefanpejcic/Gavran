@@ -161,3 +161,15 @@ test('the demo imports rows from JSON and says Excel needs the real server', asy
   await page.getByTestId('import-form-submit').click();
   await expect(page.getByTestId('import-form')).toContainText('needs a real MySQL or MariaDB server');
 });
+
+test('the demo builds a query on the visual canvas', async ({ page }) => {
+  await start(page, '/db/shop/query');
+  await page.getByTestId('qbe-visual-add-orders').click();
+  await page.getByTestId('qbe-visual-add-customers').click();
+  await page.getByTestId('qbe-canvas').locator('[data-col="customers.name"]').click();
+  await page.getByTestId('qbe-canvas').locator('[data-col="orders.status"]').click();
+  await expect(page.getByTestId('qbe-sql')).toContainText('LEFT JOIN `customers` ON `orders`.`customer_id` = `customers`.`id`');
+  await page.getByTestId('qbe-run').click();
+  await page.getByTestId('sql-run').click();
+  await expect(page.getByTestId('sql-result').first()).toContainText('Ana Petrović');
+});

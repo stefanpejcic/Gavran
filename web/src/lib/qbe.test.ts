@@ -62,3 +62,65 @@ describe('query builder storage', () => {
     expect(loadSpec('one', 'shop', s)).toEqual(emptySpec());
   });
 });
+
+describe('visual joins', () => {
+  const base = { match: 'AND' as const, distinct: false, limit: '', tables: [] as string[], joins: [], positions: {}, visual: true };
+
+  it('uses a drawn join before a foreign key, with its kind', () => {
+    const sql = buildQuery(
+      {
+        ...base,
+        columns: [col('customers', 'name'), col('orders', 'id')],
+        joins: [{ from: { table: 'orders', column: 'note' }, to: { table: 'customers', column: 'email' }, kind: 'INNER' }],
+      },
+      [fk],
+    );
+    expect(sql).toBe('SELECT `customers`.`name`, `orders`.`id`\nFROM `customers`\nINNER JOIN `orders` ON `orders`.`note` = `customers`.`email`');
+  });
+
+  it('counts tables placed on the canvas even with no column picked', () => {
+    const sql = buildQuery({ ...base, columns: [], tables: ['orders', 'customers'] }, [fk]);
+    expect(sql).toBe('SELECT *\nFROM `orders`\nLEFT JOIN `customers` ON `orders`.`customer_id` = `customers`.`id`');
+  });
+
+  it('joins on every drawn pair between the same two tables', () => {
+    const sql = buildQuery(
+      {
+        ...base,
+        columns: [col('a', 'x'), col('b', 'y')],
+        joins: [
+          { from: { table: 'a', column: 'k1' }, to: { table: 'b', column: 'k1' }, kind: 'LEFT' },
+          { from: { table: 'b', column: 'k2' }, to: { table: 'a', column: 'k2' }, kind: 'LEFT' },
+        ],
+      },
+      [],
+    );
+    expect(sql).toContain('LEFT JOIN `b` ON `a`.`k1` = `b`.`k1` AND `b`.`k2` = `a`.`k2`');
+  });
+});
+
+describe('visual canvas', () => {
+  it('toggles a column into the first free slot and out again', async () => {
+    const { toggleColumn, emptySpec } = await import('./qbe');
+    const s = emptySpec();
+    toggleColumn(s, 'orders', 'id');
+    expect(s.columns[0]).toMatchObject({ table: 'orders', column: 'id', show: true });
+    expect(s.columns).toHaveLength(3);
+    toggleColumn(s, 'orders', 'status');
+    expect(s.columns[1].column).toBe('status');
+    toggleColumn(s, 'orders', 'id');
+    expect(s.columns.map((c) => c.column)).toEqual(['status', '', '']);
+  });
+
+  it('removes a table with its columns, joins and position', async () => {
+    const { removeTable, emptySpec } = await import('./qbe');
+    const s = { ...emptySpec(), tables: ['a', 'b'], positions: { a: { x: 1, y: 1 }, b: { x: 2, y: 2 } } };
+    s.columns = [col('a', 'x'), col('b', 'y')];
+    s.joins = [{ from: { table: 'a', column: 'x' }, to: { table: 'b', column: 'y' }, kind: 'INNER' }];
+    removeTable(s, 'a');
+    expect(s.tables).toEqual(['b']);
+    expect(s.columns.map((c) => c.table)).toEqual(['b']);
+    expect(s.joins).toEqual([]);
+    expect(Object.keys(s.positions)).toEqual(['b']);
+  });
+});

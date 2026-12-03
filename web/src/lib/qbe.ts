@@ -14,12 +14,22 @@ export interface QbeColumn {
   value: string;
 }
 
-// QbeSpec is the whole query builder form.
+export interface QbeJoin {
+  from: { table: string; column: string };
+  to: { table: string; column: string };
+  kind: 'INNER' | 'LEFT';
+}
+
+// QbeSpec is the whole query builder form; tables, joins and positions come from the visual canvas.
 export interface QbeSpec {
   columns: QbeColumn[];
   match: 'AND' | 'OR';
   distinct: boolean;
   limit: string;
+  tables: string[];
+  joins: QbeJoin[];
+  positions: Record<string, { x: number; y: number }>;
+  visual: boolean;
 }
 
 // the comparisons offered, with the ones that take no value marked
@@ -47,27 +57,37 @@ function condition(c: QbeColumn): string | null {
   return `${qcol(c)} ${c.op} ${literal(c.value)}`;
 }
 
-// joinOn finds a foreign key between a table and one already in the query, and writes its ON clause.
-function joinOn(table: string, joined: string[], fks: DiagramForeignKey[]): string | null {
+// joinOn finds how a table joins one already in the query: joins drawn on the canvas first, then a foreign key.
+function joinOn(table: string, joined: string[], joins: QbeJoin[], fks: DiagramForeignKey[]): { kind: string; on: string } | null {
+  for (const other of joined) {
+    const drawn = joins.filter((j) => (j.from.table === table && j.to.table === other) || (j.to.table === table && j.from.table === other));
+    if (drawn.length) {
+      const on = drawn.map((j) => `${quoteIdent(j.from.table)}.${quoteIdent(j.from.column)} = ${quoteIdent(j.to.table)}.${quoteIdent(j.to.column)}`).join(' AND ');
+      return { kind: drawn[0].kind, on };
+    }
+  }
   for (const fk of fks) {
     const pair =
       fk.table === table && joined.includes(fk.refTable) ? [fk.table, fk.refTable] : fk.refTable === table && joined.includes(fk.table) ? [fk.table, fk.refTable] : null;
     if (!pair) continue;
-    return fk.columns.map((c, i) => `${quoteIdent(pair[0])}.${quoteIdent(c)} = ${quoteIdent(pair[1])}.${quoteIdent(fk.refColumns[i])}`).join(' AND ');
+    return { kind: 'LEFT', on: fk.columns.map((c, i) => `${quoteIdent(pair[0])}.${quoteIdent(c)} = ${quoteIdent(pair[1])}.${quoteIdent(fk.refColumns[i])}`).join(' AND ') };
   }
   return null;
 }
 
 // buildQuery writes the SELECT the form describes; tables join along foreign keys in the order they first appear.
-export function buildQuery(spec: QbeSpec, fks: DiagramForeignKey[]): string {
+// the parts of the form that make the query; canvas tables and joins are optional
+export type QbeQuery = Pick<QbeSpec, 'columns' | 'match' | 'distinct' | 'limit'> & Partial<Pick<QbeSpec, 'tables' | 'joins'>>;
+
+export function buildQuery(spec: QbeQuery, fks: DiagramForeignKey[]): string {
   const used = spec.columns.filter((c) => c.table && c.column);
-  if (!used.length) return '';
-  const tables = [...new Set(used.map((c) => c.table))];
+  const tables = [...new Set([...(spec.tables ?? []), ...used.map((c) => c.table)])];
+  if (!tables.length) return '';
   const shown = used.filter((c) => c.show).map((c) => (c.alias ? `${qcol(c)} AS ${quoteIdent(c.alias)}` : qcol(c)));
   const lines = [`SELECT ${spec.distinct ? 'DISTINCT ' : ''}${shown.length ? shown.join(', ') : '*'}`, `FROM ${quoteIdent(tables[0])}`];
   for (let i = 1; i < tables.length; i++) {
-    const on = joinOn(tables[i], tables.slice(0, i), fks);
-    lines.push(on ? `LEFT JOIN ${quoteIdent(tables[i])} ON ${on}` : `CROSS JOIN ${quoteIdent(tables[i])}`);
+    const j = joinOn(tables[i], tables.slice(0, i), spec.joins ?? [], fks);
+    lines.push(j ? `${j.kind} JOIN ${quoteIdent(tables[i])} ON ${j.on}` : `CROSS JOIN ${quoteIdent(tables[i])}`);
   }
   const where = used.map(condition).filter((x): x is string => x !== null);
   if (where.length) lines.push(`WHERE ${where.join(`\n  ${spec.match} `)}`);
@@ -79,7 +99,38 @@ export function buildQuery(spec: QbeSpec, fks: DiagramForeignKey[]): string {
 }
 
 export const emptyColumn = (): QbeColumn => ({ table: '', column: '', alias: '', show: true, sort: '', op: '', value: '' });
-export const emptySpec = (): QbeSpec => ({ columns: [emptyColumn(), emptyColumn(), emptyColumn()], match: 'AND', distinct: false, limit: '' });
+export const emptySpec = (): QbeSpec => ({
+  columns: [emptyColumn(), emptyColumn(), emptyColumn()],
+  match: 'AND',
+  distinct: false,
+  limit: '',
+  tables: [],
+  joins: [],
+  positions: {},
+  visual: true,
+});
+
+// toggleColumn puts a column into the first free slot of the grid, or takes it out when it is there.
+export function toggleColumn(spec: QbeSpec, table: string, column: string): void {
+  const has = spec.columns.some((c) => c.table === table && c.column === column);
+  if (has) {
+    spec.columns = spec.columns.filter((c) => c.table !== table || c.column !== column);
+    while (spec.columns.length < 3) spec.columns.push(emptyColumn());
+    return;
+  }
+  const free = spec.columns.findIndex((c) => !c.table);
+  const c = { ...emptyColumn(), table, column };
+  if (free >= 0) spec.columns[free] = c;
+  else spec.columns.push(c);
+}
+
+// removeTable takes a table off the canvas with everything that names it.
+export function removeTable(spec: QbeSpec, table: string): void {
+  spec.tables = spec.tables.filter((t) => t !== table);
+  spec.columns = spec.columns.filter((c) => c.table !== table);
+  spec.joins = spec.joins.filter((j) => j.from.table !== table && j.to.table !== table);
+  spec.positions = Object.fromEntries(Object.entries(spec.positions).filter(([name]) => name !== table));
+}
 
 const specKey = (server: string, db: string) => `gavran.qbe.${JSON.stringify([server, db])}`;
 

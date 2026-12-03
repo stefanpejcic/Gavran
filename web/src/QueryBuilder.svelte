@@ -9,6 +9,7 @@
   import { loadDraft, saveDraft } from './lib/query';
   import { router } from './lib/router.svelte';
   import { session } from './lib/session.svelte';
+  import VisualQuery from './VisualQuery.svelte';
 
   let { db }: { db: string } = $props();
 
@@ -50,6 +51,12 @@
   {#if failed}
     <p class="error" role="alert">{errorMessage(t, failed)}</p>
   {:else if diagram}
+    <div class="options">
+      <label class="form-check"><input type="checkbox" bind:checked={spec.visual} data-testid="qbe-visual-toggle" /> {t('qbe.visual')}</label>
+    </div>
+    {#if spec.visual}
+      <VisualQuery {diagram} bind:spec />
+    {/if}
     <div class="grid">
       {#each spec.columns as c, i (i)}
         <fieldset class="col" data-testid="qbe-column-{i}">

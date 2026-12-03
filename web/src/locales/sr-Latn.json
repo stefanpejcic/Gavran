@@ -720,5 +720,14 @@
   "gis.empty": "Nema geometrije za crtanje.",
   "gis.note": "Nacrtano iz prikazanih redova, koordinate kako su sačuvane, bez mape u pozadini.",
   "dump.json_hint": "Niz objekata, jedan po redu; ključevi su imena kolona. null je NULL, ključ koji nedostaje dobija podrazumevanu vrednost kolone.",
-  "dump.xlsx_hint": "Čita se prvi list; njegov prvi red daje imena kolona. Prazna ćelija je NULL, ili podrazumevana vrednost gde NULL nije dozvoljen. Datumi stižu kao datumi."
+  "dump.xlsx_hint": "Čita se prvi list; njegov prvi red daje imena kolona. Prazna ćelija je NULL, ili podrazumevana vrednost gde NULL nije dozvoljen. Datumi stižu kao datumi.",
+  "qbe.visual": "Vizuelni graditelj",
+  "qbe.tables": "Tabele",
+  "qbe.add_table": "Dodaj {name} na platno",
+  "qbe.canvas": "Platno upita",
+  "qbe.canvas_hint": "Prevucite tabelu ovde, ili je kliknite u listi.",
+  "qbe.remove_table": "Ukloni {name} iz upita",
+  "qbe.drag_to_join": "Prevucite do kolone druge tabele da ih spojite",
+  "qbe.joins": "Spojevi",
+  "qbe.join_kind": "Vrsta spoja"
 }
