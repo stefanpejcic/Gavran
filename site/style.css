@@ -1552,17 +1552,17 @@ main:has(.notfound){
   inset-inline-start: 100%;
   inset-block-end: -1rem;
   inline-size: calc((100vw - 100%) / 2);
-  block-size: 8rem;
+  block-size: 7rem;
   overflow: hidden;
   pointer-events: none;
 }
 .b-mascot {
   position: absolute;
   inset-block-end: 0.5rem;
-  /* it starts out peeking from behind the screenshot */
-  inset-inline-start: -3.75rem;
-  inline-size: 6rem;
-  block-size: 6rem;
+  /* it starts out peeking from behind the screenshot, only its eye and beak showing */
+  inset-inline-start: -3.1rem;
+  inline-size: 4.5rem;
+  block-size: 4.5rem;
   filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.2));
   pointer-events: auto;
   cursor: pointer;
@@ -1572,7 +1572,7 @@ main:has(.notfound){
 }
 @keyframes b-walk {
   from {
-    inset-inline-start: -6.5rem;
+    inset-inline-start: -4.75rem;
   }
 }
 @keyframes b-step {
@@ -1612,7 +1612,7 @@ main:has(.notfound){
 .b-say {
   position: absolute;
   z-index: 3;
-  inset-block-end: 6rem;
+  inset-block-end: 4.5rem;
   inset-inline-end: calc((100% - 100vw) / 2 + 0.75rem);
   inline-size: max-content;
   max-inline-size: 21rem;
@@ -1631,7 +1631,7 @@ main:has(.notfound){
   content: '';
   position: absolute;
   inset-block-end: -7px;
-  inset-inline-end: 3rem;
+  inset-inline-end: 2.5rem;
   inline-size: 12px;
   block-size: 12px;
   background: inherit;
@@ -1929,84 +1929,6 @@ main:has(.notfound){
 }
 .b-stage .slider-arrows {
   display: none;
-}
-/* the mascot peeks out from behind the screenshot and walks into the middle of the empty margin when clicked.
-   The lane is that margin; it clips the mascot, so it seems to step out from behind the picture. */
-.b-stage .slider-bar {
-  position: sticky;
-}
-.b-lane {
-  position: absolute;
-  inset-inline-start: 100%;
-  inset-block-end: -1rem;
-  inline-size: calc((100vw - 100%) / 2);
-  block-size: 8rem;
-  overflow: hidden;
-  pointer-events: none;
-}
-.b-mascot {
-  position: absolute;
-  inset-block-end: 0.5rem;
-  /* it starts out peeking from behind the screenshot; a click brings it out */
-  inset-inline-start: -3.75rem;
-  inline-size: 6rem;
-  block-size: 6rem;
-  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.2));
-  pointer-events: auto;
-  cursor: pointer;
-  animation:
-    b-walk 0.9s cubic-bezier(0.3, 0.6, 0.4, 1) 0.8s both,
-    b-step 0.225s ease-in-out 0.8s 4 alternate;
-}
-/* a second hiding place behind the left edge of the screenshot; the mascot runs there after a few rounds */
-.b-lane-left {
-  inset-inline-start: auto;
-  inset-inline-end: 100%;
-}
-.b-mascot-left {
-  inset-inline-start: auto;
-  inset-inline-end: -6.5rem;
-  transform: scaleX(-1);
-  animation: none;
-}
-@keyframes b-walk {
-  from {
-    inset-inline-start: -6.5rem;
-  }
-}
-/* the eye blinks twice every three seconds, from the first steps on, also while it peeks */
-.b-eye {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: b-blink 3s ease-in-out 1s infinite;
-}
-@keyframes b-blink {
-  0%, 6%, 10%, 12%, 16%, 100% {
-    transform: scaleY(1);
-  }
-  8%, 14% {
-    transform: scaleY(0.1);
-  }
-}
-@keyframes b-step {
-  from {
-    transform: translateY(0) rotate(-3deg);
-  }
-  to {
-    transform: translateY(-5px) rotate(3deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .b-mascot,
-  .b-eye {
-    animation: none;
-  }
-}
-/* below this width the margin beside the screenshot is too narrow for it */
-@media (max-width: 1399px) {
-  .b-lane {
-    display: none;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .b-stage {

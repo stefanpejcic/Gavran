@@ -209,77 +209,6 @@ if (logo && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
   });
 }
 
-// the mascot peeks out from behind the screenshot; a click brings it out, another sends it back to peek.
-// After two rounds it runs off to hide behind the left edge instead, and a click there sends it back to the right.
-const right = document.querySelector('.b-mascot:not(.b-mascot-left)');
-const left = document.querySelector('.b-mascot-left');
-if (right && left) {
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const PEEK = '-3.75rem';
-  const HIDDEN = '-6.5rem';
-  const OUT = 'calc(50% - 3rem)';
-  let state = 'peek';
-  let rounds = 0;
-  let busy = false;
-
-  // move one mascot along its lane, hopping, facing the way it goes; side is the CSS property that places it
-  async function go(el, side, to, time, face, ease) {
-    const from = getComputedStyle(el)[side === 'start' ? 'insetInlineStart' : 'insetInlineEnd'];
-    for (const a of el.getAnimations()) a.cancel();
-    const prop = side === 'start' ? 'insetInlineStart' : 'insetInlineEnd';
-    const t = still ? 0 : time;
-    const move = el.animate([{ [prop]: from }, { [prop]: to }], { duration: t, easing: ease, fill: 'forwards' });
-    const step = time > 900 ? 275 : 130;
-    const hop = t
-      ? el.animate(
-          [{ transform: `scaleX(${face}) translateY(0) rotate(-4deg)` }, { transform: `scaleX(${face}) translateY(-6px) rotate(4deg)` }],
-          { duration: step, iterations: Math.max(1, Math.round(t / step)), direction: 'alternate' },
-        )
-      : null;
-    await move.finished;
-    hop?.cancel();
-  }
-  const slow = 'cubic-bezier(0.3, 0.6, 0.4, 1)';
-  const fast = 'cubic-bezier(0.5, 0, 0.75, 1)';
-
-  async function click(fn) {
-    if (busy) return;
-    busy = true;
-    await fn();
-    busy = false;
-  }
-
-  right.addEventListener('click', () =>
-    click(async () => {
-      if (state === 'peek') {
-        await go(right, 'start', OUT, 1400, 1, slow);
-        state = 'out';
-        return;
-      }
-      rounds++;
-      if (rounds < 2) {
-        await go(right, 'start', PEEK, 650, -1, fast);
-        state = 'peek';
-        return;
-      }
-      // after the second round it has had enough: it vanishes behind the picture and turns up on the other side
-      rounds = 0;
-      await go(right, 'start', HIDDEN, 650, -1, fast);
-      await go(left, 'end', PEEK, 900, -1, slow);
-      state = 'left';
-    }),
-  );
-
-  left.addEventListener('click', () =>
-    click(async () => {
-      if (state !== 'left') return;
-      await go(left, 'end', HIDDEN, 650, 1, fast);
-      await go(right, 'start', PEEK, 900, 1, slow);
-      state = 'peek';
-    }),
-  );
-}
-
 // docs: a copy button on every code block
 for (const pre of document.querySelectorAll('.doc pre')) {
   const btn = document.createElement('button');
@@ -476,14 +405,15 @@ if (search) {
   }
 }
 
-// the raven peeks out from behind the screenshot; a click brings it out to run a query, each click another one.
-// It goes back behind the picture by itself, after three queries or when left alone for a few seconds. Ravens like shiny things, and so do its queries.
+// the raven peeks out from behind the screenshot, and ducks back now and then, being shy; a click brings it out
+// to run a query, each click another one. It goes back by itself, after three queries or when left alone a while. Ravens like shiny things, and so do its queries.
 const raven = document.querySelector('[data-raven]');
 const say = document.querySelector('[data-raven-say]');
 if (raven && say) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const PEEK = '-3.75rem';
-  const OUT = 'calc(50% - 3rem)';
+  const PEEK = '-3.1rem';
+  const HIDDEN = '-4.75rem';
+  const OUT = 'calc(50% - 2.25rem)';
   const code = say.querySelector('code');
   const result = say.querySelector('.b-say-result');
   const queries = [
@@ -513,7 +443,8 @@ if (raven && say) {
           direction: 'alternate',
         })
       : null;
-    await move.finished;
+    // a newer move cancels this one, which is fine
+    await move.finished.catch(() => {});
     hop?.cancel();
   }
 
@@ -549,13 +480,26 @@ if (raven && say) {
     busy = false;
   }
 
+  // while nobody clicks, it ducks behind the picture every few seconds and peeks out again
+  // a click always wins: it stops a duck halfway and brings the raven out
+  async function duck() {
+    if (!out && !busy && !still && !document.hidden) {
+      await go(HIDDEN, 350, -1);
+      if (!out) await wait(1800 + Math.random() * 1500);
+      if (!out) await go(PEEK, 700, 1);
+      if (!out) raven.style.transform = '';
+    }
+    setTimeout(duck, 4000 + Math.random() * 3000);
+  }
+  setTimeout(duck, 4000);
+
   raven.addEventListener('click', async () => {
     if (busy) return;
     busy = true;
     clearTimeout(timer);
     if (!out) {
-      await go(OUT, 900, 1);
       out = true;
+      await go(OUT, 900, 1);
     }
     await run();
     busy = false;
