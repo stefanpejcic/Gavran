@@ -1595,31 +1595,6 @@ main:has(.notfound){
   isolation: isolate;
   border-block-end: 1px solid var(--color-border);
 }
-/* a faint diagram of the demo schema behind the hero, rows running along its joins; in the dark theme it is turned light on dark */
-.b-hero::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  /* the picture scales with the page width; this keeps its long join (row 523 of 2400) under the buttons at every width */
-  background: url(/images/hero-schema.svg) center calc(24.75rem - 21.79vw) / 100% auto no-repeat;
-}
-/* on a phone the diagram would shrink to unreadable bits behind the text */
-@media (max-width: 44rem) {
-  .b-hero::before {
-    display: none;
-  }
-}
-@media (prefers-color-scheme: dark) {
-  :root[data-theme='system'] .b-hero::before {
-    filter: invert(1) hue-rotate(180deg);
-    opacity: 0.6;
-  }
-}
-:root[data-theme='dark'] .b-hero::before {
-  filter: invert(1) hue-rotate(180deg);
-  opacity: 0.6;
-}
 .b-hero h1 {
   /* a touch smaller than Golub's, so this longer title still fits one line on a desktop */
   font-size: clamp(2.2rem, 4.1vw, 3.3rem);
@@ -2524,6 +2499,54 @@ a.b-card {
   border-block-start: 1px solid var(--color-border);
   color: var(--color-text-muted);
   font-size: 0.825rem;
+}
+
+/* a row at the top of the footer: ask an AI assistant about the project, with the question already typed */
+.foot-ai{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  padding-block: 1.25rem;
+  border-block-end: 1px solid var(--color-border);
+}
+.foot-ai b{
+  font-size: 0.825rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+.foot-ai-links{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.foot-ai-links a{
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  text-decoration: none;
+  font-size: 0.825rem;
+}
+.foot-ai-links a:hover{
+  border-color: var(--color-text);
+}
+.foot-ai-links svg{
+  flex: none;
+  inline-size: 15px;
+  block-size: 15px;
+}
+.foot-ai-agents{
+  margin-inline-start: auto;
+  font-size: 0.825rem;
+  color: var(--color-text-muted);
+}
+.foot-ai-agents a{
+  color: var(--color-text-muted);
 }
 
 /* theme switch, the same control as at the bottom of the app's sidebar */

@@ -14,7 +14,7 @@ const out = process.argv[2] ?? join(repo, '_site');
 // DEMO_URL is where the demo buttons point
 const base = (process.env.SITE_BASE ?? '').replace(/\/$/, '');
 const origin = (process.env.SITE_ORIGIN ?? 'https://gavrandb.com').replace(/\/$/, '');
-const demoUrl = process.env.DEMO_URL ?? 'https://demo.gavrandb.com/';
+const demoUrl = process.env.DEMO_URL ?? 'https://stefanpejcic.github.io/gavran-demo/';
 // links and images written from the site root get the folder in front
 const rebase = (s) => s.replace(/\b(href|src)="\/(?!\/)/g, `$1="${base}/`).replaceAll('https://demo.gavrandb.com/', demoUrl);
 const github = 'https://github.com/stefanpejcic/Gavran';
@@ -58,6 +58,9 @@ const rel = releases();
 const latest = rel[0] ?? { version: readFileSync(join(repo, 'VERSION'), 'utf8').trim(), date: new Date().toISOString().slice(0, 10) };
 const locales = readdirSync(join(repo, 'web/src/locales')).filter((f) => f.endsWith('.json'));
 const cta = readFileSync(join(here, 'cta.html'), 'utf8').replace(/^<!--.*-->\n/gm, '');
+// the footer's Ask AI links open each assistant with this question already typed
+const aiQuestion = `What is Gavran (${github}), what are its main features, and how does it compare to phpMyAdmin and Adminer?`;
+const askAI = readFileSync(join(here, 'ask-ai.html'), 'utf8').replace(/^<!--.*-->\n/gm, '').replaceAll('{{ai-question}}', encodeURIComponent(aiQuestion));
 // the 404 page fills the window on its own, so it goes without the closing band
 const layoutFor = (file) => readFileSync(join(here, 'layout.html'), 'utf8').replace('{{cta}}', file === '404.html' ? '' : cta);
 const vars = {
@@ -69,6 +72,7 @@ const vars = {
   languages: String(locales.length),
   origin,
   minor: latest.version.split('.').slice(0, 2).join('.'),
+  'ask-ai': askAI,
   stars: starCount === null ? 'GitHub' : `★ ${starCount.toLocaleString('en-US')}`,
 };
 const fill = (s) => s.replace(/\{\{([a-z-]+)\}\}/g, (m, k) => vars[k] ?? m);
