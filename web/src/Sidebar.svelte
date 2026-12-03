@@ -3,7 +3,7 @@
   import { i18n } from './lib/locale.svelte';
   import { nav } from './lib/nav.svelte';
   import { router } from './lib/router.svelte';
-  import { routePath, type Route } from './lib/route';
+  import { type Route, href } from './lib/route';
   import { applySidebar, clampSidebar, loadSidebar, saveSidebar, SIDEBAR_LIMITS } from './lib/resize';
   import Resizer from './Resizer.svelte';
 
@@ -62,14 +62,14 @@
     <a
       class="sql-link"
       class:active={route.sql}
-      href={routePath({ sql: true, db: route.db })}
+      href={href({ sql: true, db: route.db })}
       onclick={(e) => open(e, { sql: true, db: route.db })}
       data-testid="nav-sql"
     >
       <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 5L2 8l3 3M11 5l3 3-3 3M9.5 3l-3 10" /></svg>
       {t('sql.open_editor')}
     </a>
-    <a class="sql-link" class:active={!!route.server} href={routePath({ server: 'overview' })} onclick={(e) => open(e, { server: 'overview' })} data-testid="nav-server">
+    <a class="sql-link" class:active={!!route.server} href={href({ server: 'overview' })} onclick={(e) => open(e, { server: 'overview' })} data-testid="nav-server">
       <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3h11v4h-11zM2.5 9h11v4h-11zM5 5h.01M5 11h.01" /></svg>
       {t('server.title')}
     </a>
@@ -87,7 +87,7 @@
       {#each tables as tb (tb.name)}
         <li>
           <a
-            href={routePath({ db: route.db, table: tb.name })}
+            href={href({ db: route.db, table: tb.name })}
             class:active={route.table === tb.name}
             aria-current={route.table === tb.name ? 'page' : undefined}
             onclick={(e) => open(e, { db: route.db, table: tb.name })}
@@ -107,7 +107,7 @@
     {:else}
       {#each databases as d (d.name)}
         <li>
-          <a href={routePath({ db: d.name })} onclick={(e) => open(e, { db: d.name })} title={d.name}>
+          <a href={href({ db: d.name })} onclick={(e) => open(e, { db: d.name })} title={d.name}>
             <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
               <ellipse cx="8" cy="3.5" rx="5.5" ry="2" /><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2" />
             </svg>
@@ -120,7 +120,7 @@
   <!-- at the bottom, so opening a database does not move the links above -->
   {#if route.db}
     <div class="bottom">
-      <a class="back" href={routePath({ server: 'databases' })} onclick={(e) => open(e, { server: 'databases' })} data-testid="nav-back">
+      <a class="back" href={href({ server: 'databases' })} onclick={(e) => open(e, { server: 'databases' })} data-testid="nav-back">
         <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" /></svg>
         {t('nav.all_databases')}
       </a>

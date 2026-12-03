@@ -5,7 +5,7 @@
   import { nav } from './lib/nav.svelte';
   import { notice } from './lib/notice.svelte';
   import { router } from './lib/router.svelte';
-  import { routePath } from './lib/route';
+  import { href } from './lib/route';
   import { errorMessage } from './lib/errors';
   import { formatBytes, formatCount } from './lib/format';
 
@@ -98,7 +98,7 @@
                 <tr>
                   <td>
                     <a
-                      href={routePath({ db: d.name })}
+                      href={href({ db: d.name })}
                       onclick={(e) => {
                         if (e.button !== 0 || e.metaKey || e.ctrlKey) return;
                         e.preventDefault();

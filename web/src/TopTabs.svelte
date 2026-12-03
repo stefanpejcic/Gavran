@@ -2,7 +2,7 @@
 <script lang="ts">
   import { i18n } from './lib/locale.svelte';
   import { router } from './lib/router.svelte';
-  import { routePath, type Route } from './lib/route';
+  import { type Route, href } from './lib/route';
   import { SERVER_TABS, activeDbTab, activeServerTab, activeTableTab, dbTabs, tableTabs } from './lib/tabs';
 
   let { route }: { route: Route } = $props();
@@ -23,7 +23,7 @@
 
 <nav class="tabs" aria-label={level === 'table' ? t('crumbs.table') : level === 'db' ? t('crumbs.database') : t('server.title')} data-testid="top-tabs">
   {#each tabs as x (x.id)}
-    <a href={routePath(x.route)} aria-current={x.id === active ? 'page' : undefined} onclick={(e) => go(e, x.route)} data-testid="{prefix}-tab-{x.id}">{t(`tabs.${x.id}`)}</a>
+    <a href={href(x.route)} aria-current={x.id === active ? 'page' : undefined} onclick={(e) => go(e, x.route)} data-testid="{prefix}-tab-{x.id}">{t(`tabs.${x.id}`)}</a>
   {/each}
 </nav>
 

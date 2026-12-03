@@ -5,7 +5,7 @@
   import { formatCount } from './lib/format';
   import { i18n } from './lib/locale.svelte';
   import { router } from './lib/router.svelte';
-  import { routePath } from './lib/route';
+  import { href } from './lib/route';
 
   let { db, onclose }: { db: string; onclose: () => void } = $props();
 
@@ -60,7 +60,7 @@
             <tr data-testid="db-search-hit">
               <td>
                 <a
-                  href={routePath({ db, table: h.table, search: searched })}
+                  href={href({ db, table: h.table, search: searched })}
                   onclick={(e) => {
                     if (e.button !== 0 || e.metaKey || e.ctrlKey) return;
                     e.preventDefault();

@@ -4,6 +4,7 @@ import { mount } from 'svelte';
 import DemoBanner from './DemoBanner.svelte';
 import './demo.css';
 import { i18n, ready } from '../lib/locale.svelte';
+import { withBase } from '../lib/route';
 
 const RELOADED = 'gavran-demo-reloaded';
 
@@ -18,7 +19,8 @@ function controlled(ms: number): Promise<boolean> {
 
 async function install(): Promise<boolean> {
   if (!window.isSecureContext || !('serviceWorker' in navigator)) return false;
-  const reg = await navigator.serviceWorker.register('/demo-sw.js');
+  // the worker serves the folder the demo is published in; the app's /api requests reach it from there too
+  const reg = await navigator.serviceWorker.register(withBase('/demo-sw.js'), { scope: withBase('/') });
   const waiting = controlled(8000);
   // after a hard reload the worker is active but not in charge of this page
   if (!navigator.serviceWorker.controller && reg.active) reg.active.postMessage('claim');

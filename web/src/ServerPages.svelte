@@ -8,7 +8,7 @@
   import { i18n } from './lib/locale.svelte';
   import { notice } from './lib/notice.svelte';
   import { router } from './lib/router.svelte';
-  import { routePath } from './lib/route';
+  import { href } from './lib/route';
   import { overview, type Listing } from './lib/serverinfo';
   import ListingTable from './ListingTable.svelte';
   import UsersView from './UsersView.svelte';
@@ -119,7 +119,7 @@
   {#if STATUS_TABS.includes(current)}
     <nav class="subtabs" aria-label={t('server.tab_status')}>
       {#each STATUS_TABS as x (x)}
-        <a href={routePath({ server: x })} aria-current={x === current ? 'page' : undefined} onclick={(e) => go(e, x)} data-testid="status-tab-{x}">{t(`server.sub_${x}`)}</a>
+        <a href={href({ server: x })} aria-current={x === current ? 'page' : undefined} onclick={(e) => go(e, x)} data-testid="status-tab-{x}">{t(`server.sub_${x}`)}</a>
       {/each}
     </nav>
   {/if}

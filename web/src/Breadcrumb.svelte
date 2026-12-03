@@ -2,7 +2,7 @@
 <script lang="ts">
   import { i18n } from './lib/locale.svelte';
   import { router } from './lib/router.svelte';
-  import { routePath, type Route } from './lib/route';
+  import { type Route, href } from './lib/route';
   import { session } from './lib/session.svelte';
 
   let { route }: { route: Route } = $props();
@@ -17,14 +17,14 @@
 </script>
 
 <nav class="crumbs" aria-label={t('crumbs.label')} data-testid="breadcrumb">
-  <span>{t('crumbs.server')}: <a href="/" onclick={(e) => go(e, {})}>{session.info?.server ?? ''}</a></span>
+  <span>{t('crumbs.server')}: <a href={href({})} onclick={(e) => go(e, {})}>{session.info?.server ?? ''}</a></span>
   {#if route.db !== undefined}
     <span class="sep" aria-hidden="true">»</span>
-    <span>{t('crumbs.database')}: <a href={routePath({ db: route.db })} onclick={(e) => go(e, { db: route.db })}>{route.db}</a></span>
+    <span>{t('crumbs.database')}: <a href={href({ db: route.db })} onclick={(e) => go(e, { db: route.db })}>{route.db}</a></span>
   {/if}
   {#if route.db !== undefined && route.table !== undefined}
     <span class="sep" aria-hidden="true">»</span>
-    <span>{t('crumbs.table')}: <a href={routePath({ db: route.db, table: route.table })} onclick={(e) => go(e, { db: route.db, table: route.table })}>{route.table}</a></span>
+    <span>{t('crumbs.table')}: <a href={href({ db: route.db, table: route.table })} onclick={(e) => go(e, { db: route.db, table: route.table })}>{route.table}</a></span>
   {/if}
 </nav>
 

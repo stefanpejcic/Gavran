@@ -18,7 +18,7 @@
   import { nav } from './lib/nav.svelte';
   import { router } from './lib/router.svelte';
   import { notice } from './lib/notice.svelte';
-  import { routePath } from './lib/route';
+  import { routePath, href } from './lib/route';
 
   const t = $derived(i18n.t);
   const route = $derived(router.route);
@@ -86,7 +86,7 @@
         </button>
         <a
           class="home"
-          href="/"
+          href={href({})}
           onclick={(e) => {
             e.preventDefault();
             router.go({});

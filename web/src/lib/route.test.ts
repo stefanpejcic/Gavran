@@ -36,3 +36,18 @@ describe('routes', () => {
     expect(parseRoute('/db/shop/table/%ZZ')).toEqual({ db: 'shop' });
   });
 });
+
+describe('base path', () => {
+  it('adds and strips the folder an app is served from', async () => {
+    const { stripBase, withBase } = await import('./route');
+    expect(withBase('/db/shop', '/Gavran/demo')).toBe('/Gavran/demo/db/shop');
+    expect(withBase('/', '/Gavran/demo')).toBe('/Gavran/demo/');
+    expect(withBase('/sql?db=a', '')).toBe('/sql?db=a');
+    expect(stripBase('/Gavran/demo/db/shop', '/Gavran/demo')).toBe('/db/shop');
+    expect(stripBase('/Gavran/demo', '/Gavran/demo')).toBe('/');
+    expect(stripBase('/Gavran/demo/', '/Gavran/demo')).toBe('/');
+    expect(stripBase('/db/shop', '')).toBe('/db/shop');
+    // a path outside the folder is left as it is
+    expect(stripBase('/elsewhere', '/Gavran/demo')).toBe('/elsewhere');
+  });
+});

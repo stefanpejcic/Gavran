@@ -10,7 +10,13 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..');
 const out = process.argv[2] ?? join(repo, '_site');
-const origin = 'https://gavrandb.com';
+// SITE_ORIGIN and SITE_BASE publish the site under a folder, such as https://stefanpejcic.github.io/Gavran;
+// DEMO_URL is where the demo buttons point
+const base = (process.env.SITE_BASE ?? '').replace(/\/$/, '');
+const origin = (process.env.SITE_ORIGIN ?? 'https://gavrandb.com').replace(/\/$/, '');
+const demoUrl = process.env.DEMO_URL ?? 'https://demo.gavrandb.com/';
+// links and images written from the site root get the folder in front
+const rebase = (s) => s.replace(/\b(href|src)="\/(?!\/)/g, `$1="${base}/`).replaceAll('https://demo.gavrandb.com/', demoUrl);
 const github = 'https://github.com/stefanpejcic/Gavran';
 
 const git = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim();
@@ -61,6 +67,7 @@ const vars = {
   'stars-label': starCount === null ? '' : `, ${starCount.toLocaleString('en-US')} stars`,
   year: String(new Date().getUTCFullYear()),
   languages: String(locales.length),
+  origin,
 };
 const fill = (s) => s.replace(/\{\{([a-z-]+)\}\}/g, (m, k) => vars[k] ?? m);
 
@@ -145,6 +152,7 @@ for (const file of pages(join(here, 'pages')).sort((a, b) => (a === 'index.html'
     .replace('{{content}}', content);
   // the current section gets the selected look, like the open table in the app
   html = fill(html.replace(new RegExp(`data-nav="${meta.nav ?? '-'}"`, 'g'), 'aria-current="page"'));
+  html = rebase(html);
   const target = join(out, file);
   mkdirSync(dirname(target), { recursive: true });
   writeFileSync(target, html);
@@ -184,6 +192,11 @@ for (const [from, to] of [
   ['web/public/favicon.svg', 'favicon.svg'],
 ]) {
   cpSync(join(repo, from), join(out, to), { recursive: true });
+}
+// the stylesheet names fonts and images from the site root too
+for (const f of ['style.css']) {
+  const p = join(out, f);
+  writeFileSync(p, readFileSync(p, 'utf8').replace(/url\(\/(?!\/)/g, `url(${base}/`));
 }
 // the social image is the light table screenshot until a designed one exists
 cpSync(join(here, 'screens/table-light.jpg'), join(out, 'og.jpg'));

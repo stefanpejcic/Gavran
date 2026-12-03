@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import { api, ApiError, setCSRF, setUnauthorizedHandler } from './api';
+import { withBase } from './route';
 
 export interface ServerConfig {
   mode: 'fixed' | 'list' | 'any' | 'socket';
@@ -74,7 +75,7 @@ export const session = {
   async logout() {
     await api('POST', '/api/logout').catch(() => undefined);
     forget();
-    history.replaceState(null, '', '/');
+    history.replaceState(null, '', withBase('/'));
   },
   expire() {
     forget();

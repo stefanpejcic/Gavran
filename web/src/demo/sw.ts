@@ -21,10 +21,12 @@ interface Scope {
   skipWaiting(): Promise<void>;
   clients: { claim(): Promise<void> };
   location: Location;
+  registration: { scope: string };
 }
 const sw = self as unknown as Scope;
 
-const sqlReady = initSqlJs({ locateFile: () => '/sql-wasm.wasm' });
+// the engine file sits next to the worker, wherever the demo is published
+const sqlReady = initSqlJs({ locateFile: () => new URL('sql-wasm.wasm', sw.location.href).href });
 let server: Promise<DemoServer> | null = null;
 // requests run one at a time so two quick clicks cannot interleave their changes
 let queue: Promise<unknown> = Promise.resolve();
@@ -75,6 +77,6 @@ sw.addEventListener('fetch', (e) => {
   }
   // app routes like /db/shop have no file behind them on a static host
   if (e.request.mode === 'navigate' && !/\.[a-z0-9]+$/i.test(url.pathname)) {
-    e.respondWith(fetch('/'));
+    e.respondWith(fetch(sw.registration.scope));
   }
 });

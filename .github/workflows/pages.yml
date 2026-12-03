@@ -1,7 +1,7 @@
 name: pages
 
-# gavrandb.com is this repo's Pages site. Every change is built and checked; deploying is manual
-# until Pages and the domain are set up for the repo.
+# The site is this repo's Pages site, at https://<owner>.github.io/<repo>/ until a domain is set up;
+# the demo goes to the repo named in DEMO_REPO, at https://<owner>.github.io/<demo repo>/.
 on:
   push:
     branches: [main]
@@ -36,6 +36,17 @@ jobs:
       # the site uses the app's font and theme tokens
       - run: npm ci
         working-directory: web
+      # the site lives in the repo's folder of the owner's Pages address, and links to the demo repo's
+      - name: addresses
+        env:
+          OWNER: ${{ github.repository_owner }}
+          REPO: ${{ github.event.repository.name }}
+          DEMO_REPO: ${{ vars.DEMO_REPO }}
+        run: |
+          host="https://$(echo "$OWNER" | tr '[:upper:]' '[:lower:]').github.io"
+          echo "SITE_BASE=/$REPO" >> "$GITHUB_ENV"
+          echo "SITE_ORIGIN=$host/$REPO" >> "$GITHUB_ENV"
+          if [ -n "$DEMO_REPO" ]; then echo "DEMO_URL=$host/${DEMO_REPO#*/}/" >> "$GITHUB_ENV"; fi
       - run: node site/build.mjs _site
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -47,7 +58,6 @@ jobs:
           include-hidden-files: true
 
   site:
-    if: github.event_name == 'workflow_dispatch'
     needs: site-build
     runs-on: ubuntu-latest
     permissions:
@@ -60,7 +70,7 @@ jobs:
       - id: deploy
         uses: actions/deploy-pages@v5
 
-  # demo.gavrandb.com needs its own origin, so it is pushed to the repo named in the DEMO_REPO variable
+  # the demo is pushed to the repo named in the DEMO_REPO variable, which publishes its main branch
   demo:
     if: vars.DEMO_REPO != ''
     runs-on: ubuntu-latest
@@ -75,13 +85,15 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
-      - run: npm run build:demo
+      # served from the demo repo's folder of the Pages address
+      - run: DEMO_BASE="/${DEMO_REPO#*/}/" npm run build:demo
+        env:
+          DEMO_REPO: ${{ vars.DEMO_REPO }}
       - uses: peaceiris/actions-gh-pages@v4
         with:
           deploy_key: ${{ secrets.DEMO_DEPLOY_KEY }}
           external_repository: ${{ vars.DEMO_REPO }}
           publish_branch: main
           publish_dir: web/dist-demo
-          cname: demo.gavrandb.com
           force_orphan: true
           commit_message: Deploy demo from ${{ github.sha }}

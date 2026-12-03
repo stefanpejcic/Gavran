@@ -5,7 +5,7 @@
   import { notice } from './lib/notice.svelte';
   import { dialog } from './lib/dialog.svelte';
   import { router } from './lib/router.svelte';
-  import { routePath } from './lib/route';
+  import { href } from './lib/route';
   import { errorMessage } from './lib/errors';
   import { formatCount } from './lib/format';
   import { quoteIdent } from './lib/sql';
@@ -224,7 +224,7 @@
   function fkLink(col: string, cell: Cell): string | null {
     const target = fks.get(col);
     if (!target || cell === null || typeof cell !== 'string') return null;
-    return routePath({ db: target.db, table: target.table, filters: [{ column: target.column, op: 'eq', value: cell }] });
+    return href({ db: target.db, table: target.table, filters: [{ column: target.column, op: 'eq', value: cell }] });
   }
 
   function openFK(e: MouseEvent, col: string, cell: string) {

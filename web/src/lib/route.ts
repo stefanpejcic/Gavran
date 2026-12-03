@@ -21,6 +21,24 @@ export interface Route {
   tabletab?: string;
 }
 
+// BASE is the folder the app is served from, without the trailing slash: empty for the app itself,
+// set for a demo published under a folder of a static host.
+export const BASE = (import.meta.env.BASE_URL ?? '/').replace(/\/$/, '');
+
+export function withBase(path: string, base = BASE): string {
+  return base + path;
+}
+
+export function stripBase(path: string, base = BASE): string {
+  if (!base || (path !== base && !path.startsWith(base + '/'))) return path;
+  return path.slice(base.length) || '/';
+}
+
+// href is a route as a link: its path with the folder the app is served from.
+export function href(r: Route): string {
+  return withBase(routePath(r));
+}
+
 // Paths are /db/<name> and /db/<name>/table/<name>; names are percent-encoded so any character works.
 export function parseRoute(path: string, search = ''): Route {
   const parts = path.split('/').filter(Boolean);

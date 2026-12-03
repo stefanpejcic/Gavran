@@ -11,7 +11,9 @@ const outDir = '../internal/ui/dist';
 // `--mode demo` builds the static demo app and `--mode demo-sw` the service worker that answers its API
 export default defineConfig(({ mode }) => (mode === 'demo' ? demo : mode === 'demo-sw' ? demoWorker : app));
 
+// DEMO_BASE publishes the demo under a folder, such as /Gavran/demo/ on GitHub Pages
 const demo = defineConfig({
+  base: process.env.DEMO_BASE ?? '/',
   plugins: [svelte()],
   build: { outDir: 'dist-demo', emptyOutDir: true, assetsInlineLimit: 0 },
 });

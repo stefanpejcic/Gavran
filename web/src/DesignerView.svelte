@@ -3,7 +3,7 @@
   import { i18n } from './lib/locale.svelte';
   import { notice } from './lib/notice.svelte';
   import { router } from './lib/router.svelte';
-  import { routePath } from './lib/route';
+  import { href } from './lib/route';
   import { session } from './lib/session.svelte';
   import { errorMessage } from './lib/errors';
   import { api } from './lib/api';
@@ -139,7 +139,7 @@
               <text class="name" x="10" y={HEAD / 2 + 4}>{tb.name}</text>
             </g>
             <a
-              href={routePath({ db, table: tb.name })}
+              href={href({ db, table: tb.name })}
               onclick={(e) => open(e, tb.name)}
               data-testid="designer-table-open"
               aria-label={t('designer.open', { name: tb.name })}
