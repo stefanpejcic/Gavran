@@ -247,7 +247,8 @@ export class Engine {
       const name = String(v[1]);
       if (String(v[3]) === 'pk') continue;
       const cols = this.exec(db, `PRAGMA index_info(${sq(name)})`).values.map((c) => String(c[2]));
-      out.push({ name: name.replace(/^sqlite_autoindex_.*/, cols[0] ?? name), unique: Number(v[2]) === 1, primary: false, type: 'BTREE', columns: cols });
+      const shown = name.startsWith(table + '.') ? name.slice(table.length + 1) : name;
+      out.push({ name: shown.replace(/^sqlite_autoindex_.*/, cols[0] ?? name), unique: Number(v[2]) === 1, primary: false, type: 'BTREE', columns: cols });
     }
     return out;
   }

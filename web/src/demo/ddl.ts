@@ -149,7 +149,8 @@ function build(e: Engine, db: string, table: string, shape: Shape, from?: { tabl
       e.run(db, `DROP TABLE ${sq(from.table)}`);
       e.run(db, `ALTER TABLE ${sq(target)} RENAME TO ${sq(table)}`);
     }
-    for (const ix of shape.indexes.filter((i) => !i.unique)) e.run(db, `CREATE INDEX ${sq(ix.name)} ON ${sq(table)} (${ix.columns.map(sq).join(', ')})`);
+    // SQLite index names are per database and MySQL ones per table, so the table name goes in front
+    for (const ix of shape.indexes.filter((i) => !i.unique)) e.run(db, `CREATE INDEX ${sq(`${table}.${ix.name}`)} ON ${sq(table)} (${ix.columns.map(sq).join(', ')})`);
     // a trigger that names a dropped column cannot come back, the rest do
     for (const t of triggers) {
       try {

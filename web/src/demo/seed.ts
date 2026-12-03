@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Made-up data for the demo: a small shop and a library, with the odd values real databases hold.
+// Made-up data for the demo: a small shop, a library and a WordPress site, with the odd values real databases hold.
 
 import type { SqlJsStatic } from 'sql.js';
 import { createTable, type ColumnDef } from './ddl';
 import { Engine, sq, type DBState } from './engine';
+import { seedWordPress } from './seed-wordpress';
 
 const col = (name: string, type: string, o: Partial<ColumnDef> = {}): ColumnDef => ({ name, type, nullable: false, default: null, autoIncrement: false, ...o });
 const id = col('id', 'int unsigned', { autoIncrement: true });
@@ -113,5 +114,6 @@ export function seed(SQL: SqlJsStatic): Record<string, DBState> {
     [5, 'Kafka on the Shore', 2002, 505, '["novel","magic realism"]'],
     [5, 'Norwegian Wood', 1987, 296, null],
   ]);
+  seedWordPress(e);
   return e.dump();
 }

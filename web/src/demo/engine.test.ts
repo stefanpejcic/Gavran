@@ -18,7 +18,7 @@ const fresh = () => new Engine(SQL, seed(SQL));
 describe('demo engine', () => {
   it('lists databases and tables like MySQL', () => {
     const e = fresh();
-    expect(e.databases().map((d) => d.name)).toEqual(['library', 'shop']);
+    expect(e.databases().map((d) => d.name)).toEqual(['library', 'shop', 'wordpress']);
     const t = e.tables('shop');
     expect(t.find((x) => x.name === 'order_totals')?.view).toBe(true);
     expect(t.find((x) => x.name === 'customers')?.rows).toBe(5);
@@ -140,5 +140,15 @@ describe('demo engine', () => {
     const again = new Engine(SQL, e.dump());
     expect(page(again, 'shop', 'customers', {}).total).toBe(6);
     expect(again.structure('shop', 'orders').columns[2].type).toContain('enum');
+  });
+  it('ships a WordPress site that the editor can query', () => {
+    const e = fresh();
+    expect(e.tableNames('wordpress')).toContain('wp_posts');
+    expect(e.structure('wordpress', 'wp_posts').columns[0].type).toBe('bigint unsigned');
+    const s = new Session(e, 'wordpress');
+    const r = s.run({ sql: "SELECT p.post_title, COUNT(c.comment_ID) AS n FROM wp_posts p LEFT JOIN wp_comments c ON c.comment_post_ID = p.ID AND c.comment_approved = '1' WHERE p.post_type = 'post' AND p.post_status = 'publish' GROUP BY p.ID ORDER BY n DESC LIMIT 1", line: 1 });
+    expect(r.error).toBeUndefined();
+    expect(r.rows?.[0]).toEqual(['How we roast: a light roast in twelve minutes', '2']);
+    expect(page(e, 'wordpress', 'wp_options', { filters: [{ column: 'option_name', op: 'eq', value: 'blogname' }] }).rows[0][2]).toBe('Raven Roasters');
   });
 });

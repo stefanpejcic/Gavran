@@ -11,7 +11,7 @@ const SERVER_NAME = 'Demo';
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const none = () => new Response(null, { status: 204 });
 
-const COLLATIONS = ['utf8mb4_0900_ai_ci', 'utf8mb4_unicode_ci', 'utf8mb4_general_ci', 'utf8mb4_bin', 'latin1_swedish_ci', 'ascii_general_ci'];
+const COLLATIONS = ['utf8mb4_0900_ai_ci', 'utf8mb4_unicode_ci', 'utf8mb4_unicode_520_ci', 'utf8mb4_general_ci', 'utf8mb4_bin', 'latin1_swedish_ci', 'ascii_general_ci'];
 
 export interface Answer {
   response: Response;

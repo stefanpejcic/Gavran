@@ -3,7 +3,7 @@
 
 import type { DBState } from './engine';
 
-export const STATE_VERSION = 1;
+export const STATE_VERSION = 2;
 
 interface Saved {
   version: number;
