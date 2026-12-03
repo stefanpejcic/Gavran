@@ -148,3 +148,48 @@ Same as Golub: `gofmt`, `go vet`, `golangci-lint`, `go test -race`, `govulncheck
 ## Commits
 
 Conventional style, English, short subject: `feat(auth): add SSO temporary users`, `fix(dump): escape backslashes in CSV`.
+
+## Working state (update this section when you stop)
+
+Last updated 2026-12-03. Everything below is pushed to main; CI was green up to the users commit.
+
+**Done:** all of v0 (0.1) and, beyond it:
+- 0.2: views, procedures and functions, triggers and events, table maintenance, copy and rename databases, search in all tables and in all columns of a table, find and replace in a column, foreign key value picker with a display column, query history and saved queries, export as JSON, Markdown and XLSX.
+- 0.3: server pages at `/server/<tab>` (overview, processes with kill, variables, status, charsets, collations, engines, plugins, replication with binlog viewer).
+- 0.4: user accounts, privileges per server, database, table or column, roles, own password.
+- Also: resizable sidebar, server info panel on the start page, demo with a WordPress database, gavrandb.com site in `site/`.
+
+**Next on the roadmap:** published benchmarks against phpMyAdmin and Adminer (0.2, the only open 0.2 item), then the "Later" list in the README (designer, charts, partitions, spatial map, query builder, XLSX/JSON import, PostgreSQL). The user asked for more of the useful phpMyAdmin features, so prefer those.
+
+**Waiting on the user, do not do on your own:** the `v0.1.0` tag (publishes the GHCR image), registering gavrandb.com, the demo repository with `DEMO_REPO` and `DEMO_DEPLOY_KEY`, enabling Pages. Gavran is not close to launch.
+
+### Test server
+
+- `bash ~/na stefan` opens a root shell on the test server (185.7.32.112), reading commands from stdin. It needs `~/na` on this machine. Podman only, no docker.
+- The e2e stack runs from `/root/gavran-build/e2e`: MySQL 8.0, 8.4, MariaDB 10.11, 11.4 on 13306-13309, the app on 18080 (list mode), SSO on 18181, HTTPS on 18443.
+- Test accounts (password `user-e2e-only`): alice (own databases), bob (read shop), carol (server admin, for users and privileges), gavran_sso.
+- Persistent systemd units on the server: `gavran-fwd-18090` and `gavran-fwd-18091` (the app and SSO opened to the user's IP), `gavran-site` (18092), `gavran-demo` (18094, HTTPS with the server's certificate). Ports are closed by csf except for the user's IP; never open them to everyone.
+- Links the user tests with: app http://185.7.32.112:18090, site http://185.7.32.112:18092, demo https://server.tests.openpanel.org:18094.
+
+### Loop
+
+1. `scripts/tunnels.sh` (in this skill's folder) in the background: local 18080, 18181, 28443 and 13306-13309 reach the server. Reopen it if the server restarts.
+2. Write the failing test first: Go unit tests, integration tests with
+   `GAVRAN_IT_SERVERS=127.0.0.1:13306,127.0.0.1:13307,127.0.0.1:13308,127.0.0.1:13309 go test ./internal/httpapi/ -run TestIntegrationX -count=1`,
+   Playwright with `GAVRAN_URL=http://localhost:18080 npx playwright test <file> --project=chromium` (add `GAVRAN_SSO_URL=http://localhost:18181 GAVRAN_TLS_URL=https://localhost:28443` for the sso and https projects).
+3. `scripts/redeploy.sh` rebuilds the app containers from the working tree before Playwright runs; `scripts/redeploy.sh seed` reloads test data and accounts.
+4. `scripts/check.sh` before every commit: gofmt, vet, SPDX, golangci-lint, Go tests, eslint, svelte-check, locales, vitest. It must print ALL-OK.
+5. Every UI feature also gets a stand-in in the demo (`web/src/demo/server.ts`), or a clear "needs the real server" error; `npm run build:demo` then `npx playwright test --project demo` against a static server on 4794.
+6. Deploy the demo to the server by untarring `web/dist-demo` into `/root/gavran-demo`.
+
+### Lessons
+
+- MariaDB keeps routine, trigger and event statements as typed, so `db`.`name` in their head must be stripped in dumps; MySQL normalizes them.
+- MariaDB roles have no host (`DROP ROLE`, `GRANT ... TO 'role'`); account flags live in JSON in `mysql.global_priv`, where JSON_VALUE reads true as 1. MariaDB wants `SET PASSWORD = PASSWORD(...)` for one's own password.
+- SQLite index names are per database, so the demo prefixes them with the table name.
+- The locale check refuses words in markup, eslint refuses `{'literal'}`: put SQL keywords in an `{#each [...]}` or a script constant.
+- Statements with string literals from the user (passwords, names) run with NO_BACKSLASH_ESCAPES off.
+
+### Host panel integration (outside this repository)
+
+The panel side of single sign-on and the switch between phpMyAdmin and Gavran is deployed on the test server only. The admin part (the `~/openadmin` repo) is committed; the changes in `~/OpenPanel` (autologin, 2.0.33 UPDATE.sh and changelog), `~/openpanel-configuration` (compose service) and `~/opencli` (sentinel) are uncommitted working-tree edits on the user's first computer. Never commit or push there without asking. Other sessions work in `~/openadmin` at the same time: commit there by pathspec, never `git add -A`.
