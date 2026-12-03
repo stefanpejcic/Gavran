@@ -26,14 +26,20 @@ var (
 	ErrTLS                = errors.New("dbx: tls failed")
 )
 
-// Target is the server one session talks to.
+// Target is the server one session talks to: a host and port, or a unix socket.
 type Target struct {
-	Host string
-	Port int
+	Host   string
+	Port   int
+	Socket string
 }
 
-// Addr returns host:port.
-func (t Target) Addr() string { return net.JoinHostPort(t.Host, strconv.Itoa(t.Port)) }
+// Addr returns host:port, or the socket path.
+func (t Target) Addr() string {
+	if t.Socket != "" {
+		return t.Socket
+	}
+	return net.JoinHostPort(t.Host, strconv.Itoa(t.Port))
+}
 
 // Connector builds connections with the configured TLS mode and, for user-typed hosts, the address guard.
 type Connector struct {
@@ -58,6 +64,11 @@ func (c *Connector) driverConfig(t Target, user, password string) *mysql.Config 
 	cfg.Timeout = pingTimeout
 	// works on every MySQL and MariaDB version we support
 	cfg.Collation = "utf8mb4_general_ci"
+	if t.Socket != "" {
+		// a socket stays on this host: no TLS, and no address guard since nothing is resolved
+		cfg.Net = "unix"
+		return cfg
+	}
 	if c.TLS != config.TLSNone {
 		cfg.TLS = &tls.Config{MinVersion: tls.VersionTLS12, ServerName: t.Host, RootCAs: c.RootCAs}
 		cfg.AllowFallbackToPlaintext = c.TLS == config.TLSPreferred

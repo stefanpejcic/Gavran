@@ -105,26 +105,9 @@ func (v *SSOVerifier) Verify(token string) (SSOClaims, error) {
 		return SSOClaims{}, err
 	}
 
-	now := v.now()
-	expAt := time.Unix(exp, 0)
-	if !now.Before(expAt) {
-		return SSOClaims{}, ErrSSOExpired
+	if err := v.consume(c.Nonce, exp); err != nil {
+		return SSOClaims{}, err
 	}
-	if expAt.Sub(now) > SSOMaxTTL+ssoSkew {
-		return SSOClaims{}, fmt.Errorf("%w: ttl longer than %s", ErrSSOInvalid, SSOMaxTTL)
-	}
-
-	v.mu.Lock()
-	defer v.mu.Unlock()
-	for n, e := range v.seen {
-		if now.Unix() >= e {
-			delete(v.seen, n)
-		}
-	}
-	if _, used := v.seen[c.Nonce]; used {
-		return SSOClaims{}, ErrSSOReplay
-	}
-	v.seen[c.Nonce] = exp
 	return c, nil
 }
 

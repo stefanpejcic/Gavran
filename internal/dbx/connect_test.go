@@ -68,4 +68,10 @@ func TestDriverConfig(t *testing.T) {
 	if cfg = c.driverConfig(Target{Host: "10.0.0.1", Port: 3306}, "a", "b"); cfg.TLS != nil {
 		t.Error("none must not use TLS")
 	}
+
+	c = &Connector{TLS: config.TLSRequired, Guard: true}
+	cfg = c.driverConfig(Target{Socket: "/home/a/mysqld.sock"}, "root", "pw")
+	if cfg.Net != "unix" || cfg.Addr != "/home/a/mysqld.sock" || cfg.TLS != nil || cfg.DialFunc != nil {
+		t.Errorf("socket cfg = %+v", cfg)
+	}
 }

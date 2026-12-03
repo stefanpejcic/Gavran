@@ -33,6 +33,10 @@ type Options struct {
 	SSOEnabled bool
 	SSO        *auth.SSOVerifier
 	TempUsers  TempUserStore
+	// SSOMode picks temporary users or credentials sent by the host app
+	SSOMode config.SSOMode
+	// Sockets is the socket path pattern of socket mode
+	Sockets    string
 	SessionTTL time.Duration
 	// QueryTimeout caps every statement run for a user; MaxRows caps a page
 	QueryTimeout time.Duration
@@ -59,7 +63,7 @@ func New(o Options) http.Handler {
 		mux.HandleFunc("GET /api/session", a.withSession(a.session))
 		mux.HandleFunc("POST /api/logout", a.withSession(a.logout))
 		(&dataAPI{authAPI: a}).routes(mux)
-		if o.SSO != nil && o.TempUsers != nil {
+		if o.SSO != nil && (o.TempUsers != nil || o.SSOMode == config.SSOCredentials) {
 			mux.HandleFunc("GET /sso", a.sso)
 		}
 	}

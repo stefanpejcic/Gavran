@@ -209,7 +209,17 @@ func TestInvalid(t *testing.T) {
 		{"tls none in any mode", with("GAVRAN_DB_MODE", "any", "GAVRAN_DB_HOST", "", "GAVRAN_DB_TLS", "none"), privateLookup, "GAVRAN_DB_TLS"},
 		{"tls ca with none", with("GAVRAN_DB_TLS", "none", "GAVRAN_TLS_CA", "/ca.pem"), privateLookup, "GAVRAN_TLS_CA"},
 		{"short sso secret", with("GAVRAN_SSO_SECRET", "short", "GAVRAN_SSO_ADMIN_USER", "a", "GAVRAN_SSO_ADMIN_PASSWORD", "p"), nil, "GAVRAN_SSO_SECRET"},
-		{"sso without admin", with("GAVRAN_SSO_SECRET", strings.Repeat("s", 32)), nil, "GAVRAN_SSO_ADMIN_USER"},
+		{"sso password without admin", with("GAVRAN_SSO_SECRET", strings.Repeat("s", 32), "GAVRAN_SSO_ADMIN_PASSWORD", "p"), nil, "GAVRAN_SSO_ADMIN_USER"},
+		{"credentials sso with grants", with("GAVRAN_SSO_SECRET", strings.Repeat("s", 32), "GAVRAN_SSO_GRANTS", "SELECT"), nil, "GAVRAN_SSO_GRANTS"},
+		{"credentials sso in any mode", with("GAVRAN_SSO_SECRET", strings.Repeat("s", 32), "GAVRAN_DB_MODE", "any", "GAVRAN_DB_HOST", ""), nil, "GAVRAN_DB_MODE"},
+		{"temp sso in socket mode", with(append(sso, "GAVRAN_DB_MODE", "socket", "GAVRAN_DB_HOST", "", "GAVRAN_DB_SOCKETS", "/home/*/sockets/mysqld/mysqld.sock")...), nil, "GAVRAN_DB_MODE"},
+		{"socket without pattern", with("GAVRAN_DB_MODE", "socket", "GAVRAN_DB_HOST", ""), nil, "GAVRAN_DB_SOCKETS"},
+		{"socket with host", with("GAVRAN_DB_MODE", "socket", "GAVRAN_DB_SOCKETS", "/home/*/m.sock"), nil, "GAVRAN_DB_HOST"},
+		{"socket relative", with("GAVRAN_DB_MODE", "socket", "GAVRAN_DB_HOST", "", "GAVRAN_DB_SOCKETS", "home/*/m.sock"), nil, "GAVRAN_DB_SOCKETS"},
+		{"socket two stars", with("GAVRAN_DB_MODE", "socket", "GAVRAN_DB_HOST", "", "GAVRAN_DB_SOCKETS", "/home/*/*.sock"), nil, "GAVRAN_DB_SOCKETS"},
+		{"socket dotdot", with("GAVRAN_DB_MODE", "socket", "GAVRAN_DB_HOST", "", "GAVRAN_DB_SOCKETS", "/home/../*/m.sock"), nil, "GAVRAN_DB_SOCKETS"},
+		{"sockets outside socket mode", with("GAVRAN_DB_SOCKETS", "/home/*/m.sock"), nil, "GAVRAN_DB_SOCKETS"},
+		{"socket with tls", with("GAVRAN_DB_MODE", "socket", "GAVRAN_DB_HOST", "", "GAVRAN_DB_SOCKETS", "/home/*/sockets/mysqld/mysqld.sock", "GAVRAN_DB_TLS", "required"), nil, "GAVRAN_DB_TLS"},
 		{"sso without password", with("GAVRAN_SSO_SECRET", strings.Repeat("s", 32), "GAVRAN_SSO_ADMIN_USER", "a"), nil, "GAVRAN_SSO_ADMIN_PASSWORD"},
 		{"sso admin without secret", with("GAVRAN_SSO_ADMIN_USER", "a"), nil, "GAVRAN_SSO_SECRET"},
 		{"sso grants without secret", with("GAVRAN_SSO_GRANTS", "SELECT"), nil, "GAVRAN_SSO_SECRET"},
@@ -249,5 +259,27 @@ func TestReportsAllErrors(t *testing.T) {
 		if !strings.Contains(err.Error(), name) {
 			t.Errorf("missing %s in %v", name, err)
 		}
+	}
+}
+
+func TestSocketMode(t *testing.T) {
+	c, err := Load(env(with("GAVRAN_DB_MODE", "socket", "GAVRAN_DB_HOST", "", "GAVRAN_DB_SOCKETS", "/home/*/sockets/mysqld/mysqld.sock", "GAVRAN_SSO_SECRET", strings.Repeat("s", 32))), publicLookup)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.DBMode != ModeSocket || c.DBTLS != TLSNone || c.SSOMode != SSOCredentials {
+		t.Errorf("%+v", c)
+	}
+	if p, ok := c.SocketPath("alice"); !ok || p != "/home/alice/sockets/mysqld/mysqld.sock" {
+		t.Errorf("%q %v", p, ok)
+	}
+	for _, name := range []string{"", "..", "a/b", "../etc", ".hidden", "a..b", "x y", strings.Repeat("a", 65), "a*"} {
+		if _, ok := c.SocketPath(name); ok {
+			t.Errorf("%q accepted", name)
+		}
+	}
+	c, err = Load(env(with("GAVRAN_SSO_SECRET", strings.Repeat("s", 32))), publicLookup)
+	if err != nil || c.SSOMode != SSOCredentials {
+		t.Errorf("credentials sso in fixed mode: %v %v", c, err)
 	}
 }

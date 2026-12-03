@@ -12,6 +12,7 @@ import (
 	"mime"
 	"net/http"
 	"net/netip"
+	"net/url"
 	"strings"
 	"time"
 
@@ -147,6 +148,13 @@ func (a *authAPI) resolveServer(req loginRequest) (string, dbx.Target, string) {
 		}
 		t := dbx.Target{Host: host, Port: port}
 		return t.Addr(), t, ""
+	case config.ModeSocket:
+		name := strings.TrimSpace(req.Server)
+		path, ok := config.SocketPath(a.o.Sockets, name)
+		if !ok {
+			return "", dbx.Target{}, "auth.unknown_server"
+		}
+		return name, dbx.Target{Socket: path}, ""
 	case config.ModeList:
 		for _, s := range a.o.Servers {
 			if s.Name == req.Server {
@@ -245,6 +253,10 @@ func (a *authAPI) logout(w http.ResponseWriter, r *http.Request, s auth.Session)
 
 func (a *authAPI) sso(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
+	if a.o.SSOMode == config.SSOCredentials {
+		a.ssoCredentials(w, r)
+		return
+	}
 	fail := func(code string) {
 		http.Redirect(w, r, "/?error="+code, http.StatusSeeOther)
 	}
@@ -276,8 +288,55 @@ func (a *authAPI) sso(w http.ResponseWriter, r *http.Request) {
 	if !a.issue(w, r, &s) {
 		return
 	}
+	a.setPrefs(w, r, claims.Lang, claims.Theme)
+	slog.Info("sso login", "ip", ip, "sso_user", claims.User, "databases", len(claims.Databases))
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+// ssoCredentials logs in with a MySQL account the host app sent encrypted; the server it names must be one this mode allows.
+func (a *authAPI) ssoCredentials(w http.ResponseWriter, r *http.Request) {
+	fail := func(code string) {
+		http.Redirect(w, r, "/?error="+code, http.StatusSeeOther)
+	}
+	ip := clientIP(r, a.o.TrustProxy)
+	c, err := a.o.SSO.VerifyCredentials(r.URL.Query().Get("token"))
+	if err != nil {
+		slog.Info("sso token rejected", "err", err, "ip", ip)
+		fail("auth.sso_invalid")
+		return
+	}
+	name, target, bad := a.resolveServer(loginRequest{Server: c.Server})
+	if bad != "" {
+		slog.Info("sso token names an unknown server", "ip", ip)
+		fail("auth.sso_invalid")
+		return
+	}
+	key := dbx.Key(name, c.User, c.Password)
+	a.o.Pool.Drop(key)
+	if _, err := a.o.Pool.Get(r.Context(), key, func(ctx context.Context) (*sql.DB, error) {
+		return a.o.Opener.Open(ctx, target, c.User, c.Password)
+	}); err != nil {
+		slog.Warn("sso login failed", "err", err, "ip", ip, "server", name)
+		fail("auth.sso_failed")
+		return
+	}
+	s := auth.Session{Server: name, User: c.User, Password: c.Password, CSRF: auth.RandomToken()}
+	if !a.issue(w, r, &s) {
+		return
+	}
+	a.setPrefs(w, r, c.Lang, c.Theme)
+	slog.Info("sso login", "ip", ip, "server", name)
+	to := "/"
+	if c.Database != "" {
+		to = "/db/" + url.PathEscape(c.Database)
+	}
+	http.Redirect(w, r, to, http.StatusSeeOther)
+}
+
+// setPrefs hands the host app's language and theme to the page, which reads them before first paint.
+func (a *authAPI) setPrefs(w http.ResponseWriter, r *http.Request, lang, theme string) {
 	secure := isSecure(r, a.o.HTTPS, a.o.TrustProxy)
-	for name, val := range map[string]string{langCookie: claims.Lang, themeCookie: claims.Theme} {
+	for name, val := range map[string]string{langCookie: lang, themeCookie: theme} {
 		if val == "" {
 			continue
 		}
@@ -285,8 +344,6 @@ func (a *authAPI) sso(w http.ResponseWriter, r *http.Request) {
 			Name: name, Value: val, Path: "/", MaxAge: prefCookieMaxAge, SameSite: http.SameSiteLaxMode, Secure: secure,
 		})
 	}
-	slog.Info("sso login", "ip", ip, "sso_user", claims.User, "databases", len(claims.Databases))
-	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
 // issue sets the session cookie; it writes an error response on failure.

@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"net"
 	"net/netip"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -24,6 +25,17 @@ const (
 	ModeFixed Mode = "fixed"
 	ModeList  Mode = "list"
 	ModeAny   Mode = "any"
+	// ModeSocket reaches per-account servers through unix sockets matching one pattern
+	ModeSocket Mode = "socket"
+)
+
+// SSOMode says how a single sign-on token becomes a MySQL login.
+type SSOMode string
+
+// SSO modes: temporary users made by an admin account, or credentials the host app sends encrypted.
+const (
+	SSOTempUsers   SSOMode = "temp"
+	SSOCredentials SSOMode = "credentials"
 )
 
 // TLSMode is the transport security used towards the database server.
@@ -53,17 +65,20 @@ func (s Server) Addr() string {
 
 // Config holds the validated runtime settings.
 type Config struct {
-	Listen           string
-	TLSCert          string
-	TLSKey           string
-	TrustProxy       []netip.Prefix
-	DBMode           Mode
-	DBHosts          []Server
-	DBAllowPrivate   bool
-	DBTLS            TLSMode
-	TLSCA            string
-	SecretKey        []byte
-	SSOSecret        string
+	Listen         string
+	TLSCert        string
+	TLSKey         string
+	TrustProxy     []netip.Prefix
+	DBMode         Mode
+	DBHosts        []Server
+	DBAllowPrivate bool
+	DBTLS          TLSMode
+	TLSCA          string
+	SecretKey      []byte
+	SSOSecret      string
+	SSOMode        SSOMode
+	// DBSockets is the socket path pattern of socket mode, with one * for the server name
+	DBSockets        string
 	SSOAdminUser     string
 	SSOAdminPassword string
 	SSOGrants        string
@@ -174,6 +189,10 @@ func Load(getenv func(string) string, lookup LookupFunc) (*Config, error) {
 	}
 
 	host, port, hosts := get("GAVRAN_DB_HOST", ""), get("GAVRAN_DB_PORT", ""), get("GAVRAN_DB_HOSTS", "")
+	sockets := get("GAVRAN_DB_SOCKETS", "")
+	if sockets != "" && c.DBMode != ModeSocket {
+		bad("GAVRAN_DB_SOCKETS", "only used when GAVRAN_DB_MODE=socket")
+	}
 	allowPrivate := get("GAVRAN_DB_ALLOW_PRIVATE", "")
 	switch c.DBMode {
 	case ModeFixed:
@@ -211,8 +230,16 @@ func Load(getenv func(string) string, lookup LookupFunc) (*Config, error) {
 		if host != "" || port != "" || hosts != "" {
 			bad("GAVRAN_DB_HOST", "GAVRAN_DB_HOST, GAVRAN_DB_PORT and GAVRAN_DB_HOSTS are not used when GAVRAN_DB_MODE=any")
 		}
+	case ModeSocket:
+		if host != "" || port != "" || hosts != "" {
+			bad("GAVRAN_DB_HOST", "GAVRAN_DB_HOST, GAVRAN_DB_PORT and GAVRAN_DB_HOSTS are not used when GAVRAN_DB_MODE=socket")
+		}
+		if err := checkSocketPattern(sockets); err != nil {
+			bad("GAVRAN_DB_SOCKETS", "%v", err)
+		}
+		c.DBSockets = sockets
 	default:
-		bad("GAVRAN_DB_MODE", "must be fixed, list or any")
+		bad("GAVRAN_DB_MODE", "must be fixed, list, any or socket")
 	}
 
 	if allowPrivate != "" {
@@ -227,6 +254,13 @@ func Load(getenv func(string) string, lookup LookupFunc) (*Config, error) {
 		}
 	}
 
+	// a unix socket never leaves the host, and MySQL offers no TLS on it
+	if c.DBMode == ModeSocket {
+		if c.DBTLS == TLSRequired || c.TLSCA != "" {
+			bad("GAVRAN_DB_TLS", "TLS does not apply when GAVRAN_DB_MODE=socket")
+		}
+		c.DBTLS = TLSNone
+	}
 	switch c.DBTLS {
 	case TLSPreferred, TLSRequired:
 	case TLSNone:
@@ -260,21 +294,34 @@ func Load(getenv func(string) string, lookup LookupFunc) (*Config, error) {
 		if len(c.SSOSecret) < minSSOSecret {
 			bad("GAVRAN_SSO_SECRET", "must be at least %d characters", minSSOSecret)
 		}
-		if c.SSOAdminUser == "" {
-			bad("GAVRAN_SSO_ADMIN_USER", "required when GAVRAN_SSO_SECRET is set")
+		if c.SSOAdminUser == "" && c.SSOAdminPassword == "" {
+			// without an admin account the host app sends the MySQL login itself, encrypted
+			c.SSOMode = SSOCredentials
+			if grants != "" {
+				bad("GAVRAN_SSO_GRANTS", "only used with GAVRAN_SSO_ADMIN_USER")
+			}
+			// a token must not be able to point Gavran at any host
+			if c.DBMode == ModeAny {
+				bad("GAVRAN_DB_MODE", "SSO is not available when GAVRAN_DB_MODE=any")
+			}
+		} else {
+			c.SSOMode = SSOTempUsers
+			if c.SSOAdminUser == "" {
+				bad("GAVRAN_SSO_ADMIN_USER", "required when GAVRAN_SSO_ADMIN_PASSWORD is set")
+			}
+			if c.SSOAdminPassword == "" {
+				bad("GAVRAN_SSO_ADMIN_PASSWORD", "required when GAVRAN_SSO_ADMIN_USER is set")
+			}
+			// the token names no server, so the admin account needs exactly one
+			if c.DBMode != ModeFixed {
+				bad("GAVRAN_DB_MODE", "SSO with temporary users needs GAVRAN_DB_MODE=fixed")
+			}
+			g, err := parseGrants(grants)
+			if err != nil {
+				bad("GAVRAN_SSO_GRANTS", "%v", err)
+			}
+			c.SSOGrants = g
 		}
-		if c.SSOAdminPassword == "" {
-			bad("GAVRAN_SSO_ADMIN_PASSWORD", "required when GAVRAN_SSO_SECRET is set")
-		}
-		// the token names no server, so the admin account needs exactly one
-		if c.DBMode != ModeFixed {
-			bad("GAVRAN_DB_MODE", "SSO needs GAVRAN_DB_MODE=fixed")
-		}
-		g, err := parseGrants(grants)
-		if err != nil {
-			bad("GAVRAN_SSO_GRANTS", "%v", err)
-		}
-		c.SSOGrants = g
 	} else if c.SSOAdminUser != "" || c.SSOAdminPassword != "" || grants != "" {
 		bad("GAVRAN_SSO_SECRET", "required when other GAVRAN_SSO_* variables are set")
 	}
@@ -443,4 +490,35 @@ func requirePrivate(host string, lookup LookupFunc) error {
 		}
 	}
 	return nil
+}
+
+// checkSocketPattern accepts an absolute path with exactly one * standing for a whole path segment's name.
+func checkSocketPattern(p string) error {
+	switch {
+	case p == "":
+		return fmt.Errorf("required when GAVRAN_DB_MODE=socket, for example /home/*/mysqld.sock")
+	case !strings.HasPrefix(p, "/"):
+		return fmt.Errorf("must be an absolute path")
+	case strings.Count(p, "*") != 1:
+		return fmt.Errorf("must hold exactly one *, which stands for the server name")
+	case strings.Contains(p, "/../") || strings.HasSuffix(p, "/..") || strings.Contains(p, "/./"):
+		return fmt.Errorf("must not hold . or .. segments")
+	}
+	return nil
+}
+
+// socketNameRe limits socket server names, so a name can never step out of its path segment.
+var socketNameRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$`)
+
+// SocketPath returns the socket of the named server in socket mode, or false for a name that is not allowed.
+func (c *Config) SocketPath(name string) (string, bool) {
+	return SocketPath(c.DBSockets, name)
+}
+
+// SocketPath fills the pattern's * with name, refusing names with slashes, dots only or other surprises.
+func SocketPath(pattern, name string) (string, bool) {
+	if !socketNameRe.MatchString(name) || strings.Contains(name, "..") {
+		return "", false
+	}
+	return strings.Replace(pattern, "*", name, 1), true
 }

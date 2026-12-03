@@ -80,13 +80,17 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Mode:          cfg.DBMode,
 		Servers:       cfg.DBHosts,
 		SSOEnabled:    cfg.SSOEnabled(),
+		SSOMode:       cfg.SSOMode,
+		Sockets:       cfg.DBSockets,
 		SessionTTL:    cfg.SessionTTL,
 		QueryTimeout:  cfg.QueryTimeout,
 		MaxRows:       cfg.MaxRows,
 		ImportMaxSize: cfg.ImportMaxSize,
 		TrustProxy:    cfg.TrustProxy,
 	}
-	if cfg.SSOEnabled() {
+	if cfg.SSOEnabled() && cfg.SSOMode == config.SSOCredentials {
+		opts.SSO = auth.NewSSOVerifier(cfg.SSOSecret)
+	} else if cfg.SSOEnabled() {
 		srv := cfg.DBHosts[0]
 		target := dbx.Target{Host: srv.Host, Port: srv.Port}
 		adminKey := dbx.Key(srv.Name, cfg.SSOAdminUser, cfg.SSOAdminPassword)

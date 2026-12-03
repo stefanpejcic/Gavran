@@ -279,5 +279,7 @@
     "other": "Uvoz završen: {count} naredbi"
   },
   "rows.export_csv": "Izvezi izabrane kao CSV",
-  "rows.export_sql": "Izvezi izabrane kao SQL"
+  "rows.export_sql": "Izvezi izabrane kao SQL",
+  "login.account": "Nalog",
+  "login.account_placeholder": "nalog kome baza pripada"
 }

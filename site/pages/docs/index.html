@@ -29,6 +29,7 @@
             <ul>
               <li><code>fixed</code> (default): one server from <code>GAVRAN_DB_HOST</code> and <code>GAVRAN_DB_PORT</code>; the login asks only for a user name and password.</li>
               <li><code>list</code>: <code>GAVRAN_DB_HOSTS</code> as <code>name=host:port,…</code>; users pick a name, never type a host.</li>
+              <li><code>socket</code>: <code>GAVRAN_DB_SOCKETS</code> is a path with one <code>*</code>, such as <code>/home/*/sockets/mysqld/mysqld.sock</code>, for hosts that give every account its own server; the name in place of <code>*</code> is the server.</li>
               <li><code>any</code>: users type host and port. Loopback, private, link-local and metadata addresses are refused unless <code>GAVRAN_DB_ALLOW_PRIVATE=true</code>, checked on every connection.</li>
             </ul>
             <p>MySQL 8.0 and 8.4 and MariaDB 10.11 and 11.4 are tested on every change.</p>
@@ -80,6 +81,7 @@
             <h2 id="single-sign-on">Single sign-on</h2>
             <p>A host application can open Gavran for a user without a password. Set <code>GAVRAN_DB_MODE=fixed</code>, <code>GAVRAN_SSO_SECRET</code> (at least 32 characters), and an admin account in <code>GAVRAN_SSO_ADMIN_USER</code> and <code>GAVRAN_SSO_ADMIN_PASSWORD</code>. The host signs <code>user|db1,db2|expiry|nonce|lang|theme</code> with HMAC-SHA256 and redirects to <code>/sso?token=…</code>; a token lives at most 60 seconds and works once.</p>
             <p>Gavran then creates a temporary user <code>gv_&lt;expiry&gt;_&lt;random&gt;</code>, grants it <code>GAVRAN_SSO_GRANTS</code> (default <code>ALL PRIVILEGES</code>, never GRANT OPTION) on exactly those databases, and drops it at logout or once it expires. The admin account needs <code>CREATE USER</code> and the granted privileges <code>WITH GRANT OPTION</code> on those databases.</p>
+            <p>Without an admin account, the host app sends the MySQL login itself instead: a JSON object with <code>server</code>, <code>user</code>, <code>password</code>, an optional <code>database</code>, <code>exp</code> and <code>nonce</code>, encrypted with AES-256-GCM under <code>SHA-256("gavran-sso-v2|" + secret)</code> and sent as <code>/sso?token=v2.…</code>. The password never appears in the clear. See the <a href="https://github.com/stefanpejcic/Gavran#credentials-from-the-host-app">README</a> for the exact format.</p>
 
             <h2 id="keyboard-shortcuts">Keyboard shortcuts</h2>
             <div class="table-wrap">

@@ -37,6 +37,10 @@ type dataAPI struct {
 
 // target maps a stored session back to where it connects.
 func (a *authAPI) target(s auth.Session) (dbx.Target, bool) {
+	if a.o.Mode == config.ModeSocket {
+		path, ok := config.SocketPath(a.o.Sockets, s.Server)
+		return dbx.Target{Socket: path}, ok
+	}
 	if a.o.Mode == config.ModeAny {
 		host, port, err := net.SplitHostPort(s.Server)
 		if err != nil {

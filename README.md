@@ -173,7 +173,11 @@ Everything is set with environment variables, checked at startup: a wrong or con
 
 ## Single sign-on
 
-A host app (a control panel, for example) can open Gavran for a user without asking for a MySQL password. It needs `GAVRAN_DB_MODE=fixed`, `GAVRAN_SSO_SECRET` (at least 32 characters), and an admin account in `GAVRAN_SSO_ADMIN_USER` and `GAVRAN_SSO_ADMIN_PASSWORD`.
+A host app (a control panel, for example) can open Gavran for a user without asking for a MySQL password. There are two ways, chosen by whether an admin account is configured.
+
+### Temporary users
+
+For one shared server. It needs `GAVRAN_DB_MODE=fixed`, `GAVRAN_SSO_SECRET` (at least 32 characters), and an admin account in `GAVRAN_SSO_ADMIN_USER` and `GAVRAN_SSO_ADMIN_PASSWORD`.
 
 The host app builds the payload
 
@@ -200,6 +204,20 @@ GRANT SELECT ON mysql.user TO 'gavran_sso'@'%';
 -- for every database (or name pattern) users may be given, the privileges Gavran hands out:
 GRANT ALL PRIVILEGES ON `customer\_%`.* TO 'gavran_sso'@'%' WITH GRANT OPTION;
 ```
+
+### Credentials from the host app
+
+For hosts where each account has its own server, or that already hold the MySQL login. Set `GAVRAN_SSO_SECRET` and no admin account; it works in `fixed`, `list` and `socket` modes, never in `any`. The host app encrypts a JSON object
+
+```json
+{"server": "alice", "user": "root", "password": "…", "database": "shop", "exp": 1800000030, "nonce": "16+ random characters", "lang": "en", "theme": "dark"}
+```
+
+where `server` is a server name from the current mode (in `socket` mode, the name that fills the `*`), `database`, `lang` and `theme` are optional, and `exp` is at most 60 seconds ahead. It encrypts it with AES-256-GCM, key `SHA-256("gavran-sso-v2|" + secret)`, a random 12-byte nonce and additional data `gavran-sso-credentials-v2`, and redirects to `/sso?token=v2.<base64url(nonce + ciphertext)>`, without padding. Each token works once; the password never appears in the clear, not even in the browser's history.
+
+### Socket mode
+
+`GAVRAN_DB_MODE=socket` with `GAVRAN_DB_SOCKETS=/home/*/sockets/mysqld/mysqld.sock` reaches one server per account through unix sockets, for hosts that give every account its own MySQL or MariaDB. The name in place of `*` is the server name: letters, digits, `.`, `_` and `-`, never a path. Mount the socket directories into the container read-only.
 
 ## License
 

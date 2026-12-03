@@ -30,6 +30,13 @@
     history.replaceState(null, '', location.pathname);
   }
 
+  // a host app can link to the login with the server filled in, as /?server=name
+  const fromLink = new URLSearchParams(location.search).get('server');
+  if (fromLink) {
+    server = fromLink;
+    history.replaceState(null, '', location.pathname);
+  }
+
   $effect(() => {
     if (mode === 'list' && servers.length && !servers.includes(server)) server = servers[0];
   });
@@ -41,7 +48,7 @@
     const p = port ? Number(port) : undefined;
     try {
       await session.login({
-        server: mode === 'list' ? server : undefined,
+        server: mode === 'list' || mode === 'socket' ? server.trim() : undefined,
         host: mode === 'any' ? host.trim() : undefined,
         port: mode === 'any' ? p : undefined,
         user,
@@ -76,6 +83,19 @@
             <option value={s}>{s}</option>
           {/each}
         </select>
+      </label>
+    {:else if mode === 'socket'}
+      <label>
+        <span>{t('login.account')}</span>
+        <input
+          bind:value={server}
+          name="server"
+          required
+          autocapitalize="off"
+          spellcheck="false"
+          placeholder={t('login.account_placeholder')}
+          data-testid="login-server"
+        />
       </label>
     {:else if mode === 'any'}
       <div class="row">

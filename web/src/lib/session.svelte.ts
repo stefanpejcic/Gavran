@@ -3,7 +3,7 @@
 import { api, ApiError, setCSRF, setUnauthorizedHandler } from './api';
 
 export interface ServerConfig {
-  mode: 'fixed' | 'list' | 'any';
+  mode: 'fixed' | 'list' | 'any' | 'socket';
   servers: string[];
   sso: boolean;
 }
