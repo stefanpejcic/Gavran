@@ -151,15 +151,17 @@ Conventional style, English, short subject: `feat(auth): add SSO temporary users
 
 ## Working state (update this section when you stop)
 
-Last updated 2026-12-03. Everything below is pushed to main; CI was green up to the users commit.
+Last updated 2026-12-03 (afternoon). CI was green up to the demo test fix (7079276); the commits after it may still be local, check `git log origin/main..`.
 
 **Done:** all of v0 (0.1) and, beyond it:
 - 0.2: views, procedures and functions, triggers and events, table maintenance, copy and rename databases, search in all tables and in all columns of a table, find and replace in a column, foreign key value picker with a display column, query history and saved queries, export as JSON, Markdown and XLSX.
 - 0.3: server pages at `/server/<tab>` (overview, processes with kill, variables, status, charsets, collations, engines, plugins, replication with binlog viewer).
 - 0.4: user accounts, privileges per server, database, table or column, roles, own password.
-- Also: resizable sidebar, server info panel on the start page, demo with a WordPress database, gavrandb.com site in `site/`.
+- Later list: designer (`/db/<name>/designer`, SVG export, positions in localStorage) and charts from SQL results (bar and line, series colors are `--color-series-1..8` tokens, checked for color vision deficiency).
+- Layout follows phpMyAdmin by function (the user asked for this; look stays Gavran's own): home page with general and appearance settings plus server and Gavran panels, breadcrumb, and one tab bar in `TopTabs.svelte` driven by `lib/tabs.ts` for server, database (`/db/<name>/<tab>`) and table (`/db/<name>/table/<name>/<tab>`) levels. The users list has phpMyAdmin's columns, an "Edit privileges" link and removal of selected accounts. New features go under the tab phpMyAdmin uses for them.
+- Also: resizable sidebar, demo with a WordPress database, gavrandb.com site in `site/`.
 
-**Next on the roadmap:** published benchmarks against phpMyAdmin and Adminer (0.2, the only open 0.2 item), then the "Later" list in the README (designer, charts, partitions, spatial map, query builder, XLSX/JSON import, PostgreSQL). The user asked for more of the useful phpMyAdmin features, so prefer those.
+**Next on the roadmap:** the phpMyAdmin tabs that have no feature yet (database Query builder and Privileges, table Privileges, per-table Action links on the database structure page), published benchmarks against phpMyAdmin and Adminer (the only open 0.2 item), then the rest of the "Later" list (partitions, spatial map, XLSX/JSON import, PostgreSQL).
 
 **Waiting on the user, do not do on your own:** the `v0.1.0` tag (publishes the GHCR image), registering gavrandb.com, the demo repository with `DEMO_REPO` and `DEMO_DEPLOY_KEY`, enabling Pages. Gavran is not close to launch.
 
@@ -189,6 +191,9 @@ Last updated 2026-12-03. Everything below is pushed to main; CI was green up to 
 - SQLite index names are per database, so the demo prefixes them with the table name.
 - The locale check refuses words in markup, eslint refuses `{'literal'}`: put SQL keywords in an `{#each [...]}` or a script constant.
 - Statements with string literals from the user (passwords, names) run with NO_BACKSLASH_ESCAPES off.
+- CI serves the demo with `python3 -m http.server`, which has no SPA fallback: a demo test opens `/` first so the service worker answers deep links.
+- The SSH key in `~/.ssh/config` for github.com was refused on 2026-12-03; pushing worked over HTTPS with `git -c credential.helper= -c credential.helper='!gh auth git-credential' push https://github.com/stefanpejcic/Gavran.git main`, then `git update-ref refs/remotes/origin/main HEAD`.
+- The user wants commits without the Co-Authored-By line.
 
 ### Host panel integration (outside this repository)
 
