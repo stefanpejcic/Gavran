@@ -6,7 +6,7 @@ import svelte from 'eslint-plugin-svelte';
 import globals from 'globals';
 
 export default ts.config(
-  { ignores: ['../internal/ui/dist/', 'node_modules/', 'public/'] },
+  { ignores: ['../internal/ui/dist/', 'node_modules/', 'public/', 'dist-demo/'] },
   js.configs.recommended,
   ...ts.configs.recommended,
   ...svelte.configs.recommended,

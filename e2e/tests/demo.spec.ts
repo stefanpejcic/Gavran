@@ -1,0 +1,69 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import { expect, test, type Page } from '@playwright/test';
+
+async function editor(page: Page, sql: string) {
+  await page.getByTestId('sql-editor').click();
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.keyboard.press('Delete');
+  await page.keyboard.insertText(sql);
+}
+
+test('the demo runs the real interface on a database in the browser', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await expect(page.getByTestId('demo-banner')).toBeVisible();
+  await expect(page.getByTestId('db-table')).toContainText('shop');
+  await expect(page.getByTestId('db-table')).toContainText('library');
+
+  await page.goto('/db/shop/table/orders');
+  const grid = page.getByTestId('rows-grid');
+  await expect(grid.locator('tbody tr')).toHaveCount(6);
+  await grid.locator('td[data-col="customer_id"] a').first().click();
+  await expect(page).toHaveURL(/\/db\/shop\/table\/customers\?f=/);
+  await expect(grid.locator('tbody tr')).toHaveCount(1);
+
+  await page.goto('/db/shop/table/customers');
+  await grid.locator('tbody tr').first().locator('td[data-col="city"]').dblclick();
+  await page.getByTestId('cell-editor').fill('Kragujevac');
+  await page.getByTestId('cell-editor').press('Enter');
+  await expect(page.getByTestId('notice')).toContainText('UPDATE `shop`.`customers`');
+  await expect(grid.locator('tbody tr').first()).toContainText('Kragujevac');
+
+  await page.getByTestId('tab-structure').click();
+  await expect(page.getByTestId('structure-fk')).toHaveCount(0);
+  await page.getByTestId('column-add').click();
+  await page.getByTestId('column-name').fill('phone');
+  await page.getByTestId('column-type').fill('varchar(30)');
+  await page.getByTestId('column-position').selectOption('email');
+  await page.getByTestId('column-form-submit').click();
+  await expect(page.getByTestId('dialog-sql')).toContainText('ADD COLUMN `phone` varchar(30) NULL AFTER `email`');
+  await page.getByTestId('dialog-confirm').click();
+  await expect(page.getByTestId('structure-column').nth(2)).toContainText('phone');
+
+  await page.goto('/sql?db=library');
+  await editor(page, 'SELECT a.name, COUNT(*) AS books FROM authors a JOIN books b ON b.author_id = a.id GROUP BY a.id ORDER BY books DESC;\nSHOW TABLES');
+  await page.getByTestId('sql-run').click();
+  await expect(page.getByTestId('sql-result')).toHaveCount(2);
+  await expect(page.getByTestId('sql-result').first()).toContainText('Ivo Andrić');
+
+  // changes survive a reload, the reset brings the made-up data back
+  await page.goto('/db/shop/table/customers');
+  await expect(grid.locator('tbody tr').first()).toContainText('Kragujevac');
+  await page.getByTestId('demo-reset').click();
+  await page.waitForURL('**/');
+  await page.goto('/db/shop/table/customers');
+  await expect(grid.locator('tbody tr').first()).toContainText('Beograd');
+  expect(errors).toEqual([]);
+});
+
+test('the demo exports a database', async ({ page }) => {
+  // a plain static host has no page at /db/shop until the service worker is in place
+  await page.goto('/');
+  await expect(page.getByTestId('demo-banner')).toBeVisible();
+  await page.goto('/db/shop');
+  await page.getByTestId('db-export').click();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-form-submit').click()]);
+  expect(download.suggestedFilename()).toMatch(/^shop-.*\.sql$/);
+});

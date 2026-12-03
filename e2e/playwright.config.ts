@@ -14,7 +14,8 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /https\.spec\.ts/ },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /(https|demo)\.spec\.ts/ },
+    { name: 'demo', testMatch: /demo\.spec\.ts/, use: { ...devices['Desktop Chrome'], baseURL: process.env.GAVRAN_DEMO_URL ?? 'http://localhost:4794' } },
     {
       name: 'https',
       testMatch: /https\.spec\.ts/,

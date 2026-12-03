@@ -8,7 +8,26 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 
 const outDir = '../internal/ui/dist';
 
-export default defineConfig({
+// `--mode demo` builds the static demo app and `--mode demo-sw` the service worker that answers its API
+export default defineConfig(({ mode }) => (mode === 'demo' ? demo : mode === 'demo-sw' ? demoWorker : app));
+
+const demo = defineConfig({
+  plugins: [svelte()],
+  build: { outDir: 'dist-demo', emptyOutDir: true, assetsInlineLimit: 0 },
+});
+
+// one classic script with everything inlined, since a service worker cannot share the app's chunks
+const demoWorker = defineConfig({
+  plugins: [svelte()],
+  build: {
+    outDir: 'dist-demo',
+    emptyOutDir: false,
+    copyPublicDir: false,
+    lib: { entry: 'src/demo/sw.ts', formats: ['iife'], name: 'demo', fileName: () => 'demo-sw.js' },
+  },
+});
+
+const app = defineConfig({
   plugins: [
     svelte(),
     {

@@ -272,5 +272,9 @@
   "rows.export_csv": "Export selected as CSV",
   "rows.export_sql": "Export selected as SQL",
   "login.account": "Account",
-  "login.account_placeholder": "the account the database belongs to"
+  "login.account_placeholder": "the account the database belongs to",
+  "demo.badge": "Demo",
+  "demo.note": "Made-up data in your browser. Nothing is sent anywhere.",
+  "demo.reset": "Reset demo",
+  "demo.unsupported": "The demo needs a browser with service workers over HTTPS. Open it in a normal (not private) window of a current Chrome, Firefox, Safari or Edge."
 }

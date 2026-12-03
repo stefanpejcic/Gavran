@@ -281,5 +281,9 @@
   "rows.export_csv": "Izvezi izabrane kao CSV",
   "rows.export_sql": "Izvezi izabrane kao SQL",
   "login.account": "Nalog",
-  "login.account_placeholder": "nalog kome baza pripada"
+  "login.account_placeholder": "nalog kome baza pripada",
+  "demo.badge": "Demo",
+  "demo.note": "Izmišljeni podaci u vašem pregledaču. Ništa se nigde ne šalje.",
+  "demo.reset": "Resetuj demo",
+  "demo.unsupported": "Demo traži pregledač sa service worker podrškom preko HTTPS-a. Otvorite ga u običnom (ne privatnom) prozoru aktuelnog Chrome-a, Firefox-a, Safari-ja ili Edge-a."
 }

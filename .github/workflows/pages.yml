@@ -7,6 +7,8 @@ on:
     branches: [main]
     paths:
       - site/**
+      # the demo is the app itself, built for the browser
+      - web/**
       - VERSION
       - web/src/theme/**
       - .github/workflows/pages.yml
@@ -57,3 +59,29 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@v5
+
+  # demo.gavrandb.com needs its own origin, so it is pushed to the repo named in the DEMO_REPO variable
+  demo:
+    if: vars.DEMO_REPO != ''
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run build:demo
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          deploy_key: ${{ secrets.DEMO_DEPLOY_KEY }}
+          external_repository: ${{ vars.DEMO_REPO }}
+          publish_branch: main
+          publish_dir: web/dist-demo
+          cname: demo.gavrandb.com
+          force_orphan: true
+          commit_message: Deploy demo from ${{ github.sha }}

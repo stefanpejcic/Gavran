@@ -158,3 +158,28 @@ jobs:
         env:
           GAVRAN_PERF_SERVER: 127.0.0.1:13307
         run: go test -run Perf -v -timeout 30m ./internal/httpapi
+
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            e2e/package-lock.json
+      - name: build the demo
+        working-directory: web
+        run: |
+          npm ci
+          npm run build:demo
+      - name: serve it
+        run: (cd web/dist-demo && python3 -m http.server 4794 --bind 127.0.0.1 >/dev/null 2>&1 &)
+      - name: playwright
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test --project demo

@@ -1,0 +1,231 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A stand-in for the Go API: the same routes and JSON shapes, answered from the in-browser database.
+
+import { insert, page, remove, update, value } from './browse';
+import { alterTable, copyTable, createTable, dropTable, renameTable, truncateTable } from './ddl';
+import { exportCSV, exportSQL, importCSV, importSQL } from './dump';
+import { DemoError, type Engine, q, quoteValue, sq } from './engine';
+import { destructive, Session, splitStatements } from './query';
+
+const SERVER_NAME = 'Demo';
+const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+const none = () => new Response(null, { status: 204 });
+
+const COLLATIONS = ['utf8mb4_0900_ai_ci', 'utf8mb4_unicode_ci', 'utf8mb4_general_ci', 'utf8mb4_bin', 'latin1_swedish_ci', 'ascii_general_ci'];
+
+export interface Answer {
+  response: Response;
+  changed: boolean;
+}
+
+export class DemoServer {
+  private loggedOut = false;
+
+  constructor(public engine: Engine) {}
+
+  async handle(req: Request): Promise<Answer> {
+    const url = new URL(req.url);
+    try {
+      const response = await this.route(req, url);
+      return { response, changed: this.engine.dirty.size > 0 };
+    } catch (err) {
+      if (err instanceof DemoError) {
+        const body: Record<string, unknown> = { error: err.code };
+        if (err.number) body.number = err.number;
+        if (err.message && err.message !== err.code) body.message = err.message;
+        return { response: json(err.status, body), changed: false };
+      }
+      console.error(err);
+      return { response: json(500, { error: 'server.error' }), changed: false };
+    }
+  }
+
+  private session() {
+    return { user: 'demo', server: SERVER_NAME, csrf: 'demo' };
+  }
+
+  private async body<T>(req: Request): Promise<T> {
+    try {
+      return (await req.json()) as T;
+    } catch {
+      throw new DemoError(400, 'request.invalid');
+    }
+  }
+
+  private async route(req: Request, url: URL): Promise<Response> {
+    const path = url.pathname;
+    const m = req.method;
+    const e = this.engine;
+    if (path === '/healthz') return json(200, { status: 'ok', version: 'demo' });
+    if (path === '/api/config') return json(200, { mode: 'fixed', servers: [], sso: false });
+    if (path === '/api/login' && m === 'POST') {
+      this.loggedOut = false;
+      return json(200, this.session());
+    }
+    if (path === '/api/demo/reset' && m === 'POST') return json(200, { ok: true });
+    if (this.loggedOut) return json(401, { error: 'auth.required' });
+    if (path === '/api/session') return json(200, this.session());
+    if (path === '/api/logout' && m === 'POST') {
+      this.loggedOut = true;
+      return none();
+    }
+    if (path === '/api/server') return json(200, { server: { flavor: 'mysql', version: '8.4.0', major: 8, minor: 4, patch: 0 }, name: 'MySQL 8.4.0', account: 'demo@%' });
+    if (path === '/api/collations') return json(200, { default: COLLATIONS[0], collations: COLLATIONS.map((name) => ({ name, charset: name.split('_')[0], default: name === COLLATIONS[0] })) });
+    if (path === '/api/engines') return json(200, ['InnoDB', 'MyISAM', 'MEMORY']);
+    if (path === '/api/query/cancel') return none();
+    if (path === '/api/query' && m === 'POST') return this.query(await this.body(req));
+    if (path === '/api/databases') {
+      if (m === 'GET') return json(200, e.databases());
+      const b = await this.body<{ name: string; collation?: string }>(req);
+      e.createDatabase(b.name);
+      return json(201, { sql: `CREATE DATABASE ${q(b.name)}${b.collation ? ` CHARACTER SET ${b.collation.split('_')[0]} COLLATE ${b.collation}` : ''}` });
+    }
+    const parts = path.split('/').slice(1).map(decodeURIComponent);
+    // api databases {db} [...]
+    if (parts[0] !== 'api' || parts[1] !== 'databases' || !parts[2]) throw new DemoError(404, 'not_found');
+    const db = parts[2];
+    if (parts.length === 3 && m === 'DELETE') {
+      e.dropDatabase(db);
+      return json(200, { sql: `DROP DATABASE ${q(db)}` });
+    }
+    if (parts[3] === 'columns') {
+      const out: Record<string, string[]> = {};
+      for (const t of e.tableNames(db)) out[t] = e.columns(db, t).map((c) => c.name);
+      return json(200, out);
+    }
+    if (parts[3] === 'export') return this.exportDB(db, url);
+    if (parts[3] === 'import') return this.importDB(req, db, url);
+    if (parts[3] !== 'tables') throw new DemoError(404, 'not_found');
+    if (parts.length === 4) {
+      if (m === 'GET') return json(200, e.tables(db));
+      const b = await this.body<Parameters<typeof createTable>[2] & { preview?: boolean }>(req);
+      const sql = createTable(e, db, b, !!b.preview);
+      return json(b.preview ? 200 : 201, { sql });
+    }
+    const table = parts[4];
+    if (!e.tableNames(db).includes(table)) throw new DemoError(404, 'schema.table_not_found');
+    const action = parts.slice(5).join('/');
+    if (action === 'structure') return json(200, e.structure(db, table));
+    if (m === 'GET' && action === 'rows/value') {
+      let key: unknown[];
+      try {
+        key = JSON.parse(url.searchParams.get('key') ?? '');
+      } catch {
+        throw new DemoError(400, 'request.invalid');
+      }
+      const column = url.searchParams.get('column') ?? '';
+      const v = value(e, db, table, key, column);
+      return new Response(v.data as BodyInit, {
+        headers: { 'Content-Type': v.binary ? 'application/octet-stream' : 'text/plain; charset=utf-8', 'Content-Disposition': `attachment; filename="${table}-${column}${v.binary ? '.bin' : '.txt'}"` },
+      });
+    }
+    const b = await this.body<Record<string, unknown>>(req);
+    const preview = !!b.preview;
+    switch (action) {
+      case 'rows/query':
+        return json(200, page(e, db, table, b));
+      case 'rows':
+        return json(201, insert(e, db, table, (b.values ?? {}) as Record<string, unknown>));
+      case 'rows/update':
+        return json(200, update(e, db, table, b.key as unknown[], (b.values ?? {}) as Record<string, unknown>));
+      case 'rows/delete':
+        return json(200, remove(e, db, table, b.keys as unknown[][]));
+      case 'rows/export':
+        return this.exportRows(db, table, b);
+      case 'alter':
+        return json(200, { sql: alterTable(e, db, table, b.ops as never, preview) });
+      case 'rename':
+        return json(200, { sql: renameTable(e, db, table, String(b.database ?? ''), String(b.name ?? ''), preview) });
+      case 'copy':
+        return json(preview ? 200 : 201, { sql: copyTable(e, db, table, String(b.database ?? ''), String(b.name ?? ''), !!b.data, preview) });
+      case 'truncate':
+        return json(200, { sql: truncateTable(e, db, table, preview) });
+      case 'drop':
+        return json(200, { sql: dropTable(e, db, table, preview) });
+    }
+    throw new DemoError(404, 'not_found');
+  }
+
+  private query(b: { sql?: string; database?: string; confirmed?: boolean }): Response {
+    const sts = splitStatements(b.sql ?? '');
+    if (!sts.length) throw new DemoError(400, 'query.empty');
+    if (sts.length > 500) throw new DemoError(400, 'query.too_many_statements');
+    if (!b.confirmed) {
+      const risky = sts.filter((s) => destructive(s.sql)).map((s) => s.sql);
+      if (risky.length) return json(409, { error: 'query.confirm', statements: risky });
+    }
+    const s = new Session(this.engine, b.database ?? '');
+    const results = [];
+    let stopped = false;
+    for (const st of sts) {
+      const r = s.run(st);
+      results.push(r);
+      if (r.error) {
+        stopped = results.length < sts.length;
+        break;
+      }
+    }
+    return json(200, { results, stopped });
+  }
+
+  private async exportDB(db: string, url: URL): Promise<Response> {
+    const p = url.searchParams;
+    let tables: string[];
+    try {
+      tables = p.get('tables') ? JSON.parse(p.get('tables')!) : [];
+    } catch {
+      throw new DemoError(400, 'request.invalid');
+    }
+    const format = p.get('format');
+    if ((format !== 'sql' && format !== 'csv') || (format === 'csv' && tables.length !== 1)) throw new DemoError(400, 'request.invalid');
+    const text =
+      format === 'csv'
+        ? exportCSV(this.engine, db, tables[0])
+        : exportSQL(this.engine, db, tables, { structure: p.get('structure') !== '0', data: p.get('data') !== '0', drop: p.get('drop') !== '0' });
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
+    let name = `${db}${tables.length === 1 ? '-' + tables[0] : ''}-${stamp}.${format}`;
+    let body: BodyInit = text;
+    if (p.get('gzip') === '1') {
+      name += '.gz';
+      body = new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));
+    }
+    return new Response(body, { headers: { 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="${name}"` } });
+  }
+
+  private exportRows(db: string, table: string, b: Record<string, unknown>): Response {
+    const keys = b.keys as unknown[][];
+    const key = this.engine.key(db, table);
+    if (!key || !Array.isArray(keys) || !keys.length) throw new DemoError(400, 'request.invalid');
+    const cols = this.engine.columns(db, table);
+    const conds: string[] = [];
+    const args: unknown[] = [];
+    for (const k of keys) {
+      conds.push('(' + key.map((n) => `${sq(n)} = ?`).join(' AND ') + ')');
+      key.forEach((n, i) => args.push(this.engine.writeValue(cols.find((c) => c.name === n)!, k[i])));
+    }
+    const where = ' WHERE ' + conds.join(' OR ');
+    let text: string;
+    if (b.format === 'csv') text = exportCSV(this.engine, db, table, where, args);
+    else {
+      const r = this.engine.exec(db, `SELECT * FROM ${sq(table)}${where}`, args as never[]);
+      text = r.values.map((row) => `INSERT INTO ${q(table)} (${r.columns.map(q).join(', ')}) VALUES (${row.map(quoteValue).join(', ')});`).join('\n') + '\n';
+    }
+    return new Response(text, { headers: { 'Content-Disposition': `attachment; filename="${db}-${table}-selection.${b.format === 'csv' ? 'csv' : 'sql'}"` } });
+  }
+
+  private async importDB(req: Request, db: string, url: URL): Promise<Response> {
+    const format = url.searchParams.get('format');
+    if (format !== 'sql' && format !== 'csv') throw new DemoError(400, 'request.invalid');
+    let raw = new Uint8Array(await req.arrayBuffer());
+    if (raw[0] === 0x1f && raw[1] === 0x8b) raw = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    const text = new TextDecoder().decode(raw);
+    const out = format === 'csv' ? importCSV(this.engine, db, url.searchParams.get('table') ?? '', text) : importSQL(this.engine, db, text);
+    const progress = { statements: out.statements, bytes: raw.length };
+    const lines = [JSON.stringify({ progress })];
+    lines.push(JSON.stringify(out.error ? { error: out.error, progress } : { done: progress }));
+    return new Response(lines.join('\n') + '\n', { headers: { 'Content-Type': 'application/x-ndjson' } });
+  }
+}
+
+// statements is re-exported for tests that split like the server
+export { splitStatements };
