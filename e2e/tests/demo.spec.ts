@@ -75,3 +75,22 @@ test('the demo draws the designer', async ({ page }) => {
   await expect(canvas.locator('[data-table="orders"]')).toBeVisible();
   await expect(canvas.getByTestId('designer-link').first()).toBeAttached();
 });
+
+test('the demo manages user accounts', async ({ page }) => {
+  await page.goto('/server/users');
+  await expect(page.getByTestId('users-row').filter({ hasText: 'shop_app' })).toHaveCount(1);
+  await page.getByTestId('users-create').click();
+  await page.getByTestId('account-user').fill('visitor');
+  await page.getByTestId('account-password').fill('secret');
+  await page.getByTestId('account-form-submit').click();
+  await expect(page.getByTestId('dialog-sql')).toContainText("CREATE USER 'visitor'@'%' IDENTIFIED BY '********'");
+  await page.getByTestId('dialog-confirm').click();
+  const row = page.getByTestId('users-row').filter({ hasText: 'visitor' });
+  await expect(row).toHaveCount(1);
+  await row.getByTestId('users-privileges').click();
+  await page.getByTestId('grant-database').selectOption('shop');
+  await page.getByTestId('grant-priv-SELECT').check();
+  await page.getByTestId('privileges-submit').click();
+  await page.getByTestId('dialog-confirm').click();
+  await expect(page.getByTestId('grant-line').filter({ hasText: 'GRANT SELECT ON `shop`.*' })).toHaveCount(1);
+});

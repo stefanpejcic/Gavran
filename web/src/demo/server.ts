@@ -7,6 +7,7 @@ import { exportCSV, exportRows, exportSQL, importCSV, importSQL } from './dump';
 import { DemoError, type Engine, q, quoteValue, sq } from './engine';
 import { destructive, Session, splitStatements } from './query';
 import { readView, saveView, type ViewBody } from './views';
+import { DemoUsers, type UserBody } from './users';
 
 const SERVER_NAME = 'Demo';
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -21,6 +22,7 @@ export interface Answer {
 
 export class DemoServer {
   private loggedOut = false;
+  private users = new DemoUsers();
 
   constructor(public engine: Engine) {}
 
@@ -82,6 +84,14 @@ export class DemoServer {
     if (path.startsWith('/api/server/show/')) return json(200, this.listing(path.slice('/api/server/show/'.length)));
     if (path.startsWith('/api/server/processes/')) throw new DemoError(422, 'db.error', 'Unknown thread id', 1094);
     if (path === '/api/server/binlog') throw new DemoError(404, 'server.no_binlog');
+    if (path === '/api/users' && m === 'GET') return json(200, this.users.list());
+    if (path === '/api/users/grants' && m === 'GET') return json(200, this.users.grantsOf({ user: url.searchParams.get('user') ?? '', host: url.searchParams.get('host') ?? '' }));
+    if (path.startsWith('/api/users/') && m === 'POST') return json(200, { sql: this.users.change(path.slice('/api/users/'.length), await this.body<UserBody>(req)) });
+    if (path === '/api/account/password' && m === 'POST') {
+      const b = await this.body<{ password?: string }>(req);
+      if (!b.password) throw new DemoError(400, 'ddl.invalid', 'the password is empty');
+      return json(200, { sql: "ALTER USER CURRENT_USER() IDENTIFIED BY '********'" });
+    }
     if (path === '/api/collations') return json(200, { default: COLLATIONS[0], collations: COLLATIONS.map((name) => ({ name, charset: name.split('_')[0], default: name === COLLATIONS[0] })) });
     if (path === '/api/engines') return json(200, ['InnoDB', 'MyISAM', 'MEMORY']);
     if (path === '/api/query/cancel') return none();
