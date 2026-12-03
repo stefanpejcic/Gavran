@@ -299,5 +299,7 @@
   "view.check_none": "Bez provere",
   "view.saved": "Pogled je izmenjen",
   "view.created": "Pogled {name} je napravljen",
-  "errors.ddl.not_view": "Ovo je tabela, a ne pogled."
+  "errors.ddl.not_view": "Ovo je tabela, a ne pogled.",
+  "nav.resize": "Promeni širinu bočne trake",
+  "layout.resize_hint": "Prevucite za promenu širine, dvoklik vraća podrazumevanu"
 }

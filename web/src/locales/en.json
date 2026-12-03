@@ -290,5 +290,7 @@
   "view.check_none": "None",
   "view.saved": "View changed",
   "view.created": "View {name} created",
-  "errors.ddl.not_view": "This is a table, not a view."
+  "errors.ddl.not_view": "This is a table, not a view.",
+  "nav.resize": "Resize the sidebar",
+  "layout.resize_hint": "Drag to resize, double-click to reset"
 }

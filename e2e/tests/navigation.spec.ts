@@ -79,3 +79,19 @@ test('a refused action shows the MySQL error', async ({ page }) => {
   await page.getByTestId('db-create-submit').click();
   await expect(page.getByTestId('notice')).toContainText('MySQL error 1044');
 });
+
+test('the sidebar border drags to a new width that is remembered', async ({ page }) => {
+  await login(page);
+  const sidebar = page.locator('nav.sidebar');
+  const before = (await sidebar.boundingBox())!.width;
+  const handle = (await page.getByTestId('resize-sidebar').boundingBox())!;
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + 200);
+  await page.mouse.down();
+  await page.mouse.move(handle.x + handle.width / 2 + 120, handle.y + 200, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(async () => Math.round((await sidebar.boundingBox())!.width)).toBe(Math.round(before + 120));
+  await page.reload();
+  await expect.poll(async () => Math.round((await sidebar.boundingBox())!.width)).toBe(Math.round(before + 120));
+  await page.getByTestId('resize-sidebar').dblclick();
+  await expect.poll(async () => Math.round((await sidebar.boundingBox())!.width)).toBe(Math.round(before));
+});

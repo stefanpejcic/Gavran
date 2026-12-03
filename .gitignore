@@ -11,3 +11,4 @@
 /e2e/tls/
 /_site/
 /web/dist-demo/
+web/.vitest/

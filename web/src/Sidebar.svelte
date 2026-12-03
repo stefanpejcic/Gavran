@@ -4,6 +4,8 @@
   import { nav } from './lib/nav.svelte';
   import { router } from './lib/router.svelte';
   import { routePath, type Route } from './lib/route';
+  import { applySidebar, clampSidebar, loadSidebar, saveSidebar, SIDEBAR_LIMITS } from './lib/resize';
+  import Resizer from './Resizer.svelte';
 
   const t = $derived(i18n.t);
   const route = $derived(router.route);
@@ -24,6 +26,21 @@
     }
   });
 
+  let el = $state<HTMLElement>();
+  let width = $state<number | null>(loadSidebar());
+  $effect(() => applySidebar(width));
+
+  function resize(px: number, done: boolean) {
+    width = clampSidebar(px);
+    if (done) saveSidebar(width);
+  }
+
+  // a double click on the border goes back to the default width
+  function resetWidth() {
+    width = null;
+    saveSidebar(null);
+  }
+
   function open(e: MouseEvent, r: Route) {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
@@ -31,7 +48,16 @@
   }
 </script>
 
-<nav class="sidebar" aria-label={t('nav.label')}>
+<nav class="sidebar" aria-label={t('nav.label')} bind:this={el}>
+  <Resizer
+    label={t('nav.resize')}
+    testid="resize-sidebar"
+    min={SIDEBAR_LIMITS[0]}
+    max={SIDEBAR_LIMITS[1]}
+    start={() => width ?? el?.getBoundingClientRect().width ?? 256}
+    onresize={resize}
+    onreset={resetWidth}
+  />
   <div class="top">
     {#if route.db}
       <a class="back" href="/" onclick={(e) => open(e, {})} data-testid="nav-back">
@@ -116,6 +142,7 @@
     background: color-mix(in srgb, var(--color-accent) 10%, transparent);
   }
   .sidebar {
+    position: relative;
     display: flex;
     flex-direction: column;
     min-block-size: 0;
