@@ -14,6 +14,8 @@
   import RoutineList from './RoutineList.svelte';
   import TriggerList from './TriggerList.svelte';
   import EventList from './EventList.svelte';
+  import { SvelteSet } from 'svelte/reactivity';
+  import { api } from './lib/api';
   import ExportForm from './ExportForm.svelte';
   import ImportForm from './ImportForm.svelte';
 
@@ -24,6 +26,27 @@
   let creating = $state(false);
   let creatingView = $state(false);
   let transfer = $state<'export' | 'import' | null>(null);
+  const selected = new SvelteSet<string>();
+  const baseTables = $derived((tables ?? []).filter((x) => !x.view).map((x) => x.name));
+  let maintenance = $state<{ sql: string; results: { table: string; op: string; type: string; message: string }[] } | null>(null);
+  let maintaining = $state(false);
+
+  function toggleAll(on: boolean) {
+    selected.clear();
+    if (on) for (const n of baseTables) selected.add(n);
+  }
+
+  async function maintain(op: string) {
+    maintaining = true;
+    try {
+      maintenance = await api('POST', `/api/databases/${encodeURIComponent(db)}/maintenance`, { op, tables: [...selected] });
+    } catch (err) {
+      notice.show({ kind: 'error', text: errorMessage(t, err) });
+    } finally {
+      maintaining = false;
+    }
+  }
+
   const totalSize = $derived((tables ?? []).reduce((n, x) => n + x.dataSize + x.indexSize, 0));
 
   async function drop() {
@@ -67,10 +90,45 @@
     {#if tables.length === 0}
       <p class="muted" data-testid="db-empty">{t('db.no_tables')}</p>
     {:else}
+      <div class="maintain" data-testid="maintain-bar">
+        <span class="muted">{t('maintain.selected', { count: selected.size })}</span>
+        {#each ['CHECK', 'ANALYZE', 'OPTIMIZE', 'REPAIR'] as op (op)}
+          <button class="btn" type="button" disabled={!selected.size || maintaining} onclick={() => maintain(op)} data-testid="maintain-{op.toLowerCase()}"
+            >{t(`maintain.${op.toLowerCase()}`)}</button
+          >
+        {/each}
+      </div>
+      {#if maintenance}
+        <div class="report" data-testid="maintain-report">
+          <code>{maintenance.sql}</code>
+          <button class="btn" type="button" onclick={() => (maintenance = null)}>{t('maintain.close')}</button>
+          <table class="list">
+            <tbody>
+              {#each maintenance.results as m, i (i)}
+                <tr class:bad={/^error$/i.test(m.type)}>
+                  <td>{m.table}</td>
+                  <td>{m.op}</td>
+                  <td>{m.type}</td>
+                  <td>{m.message}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+      {/if}
       <div class="scroll">
         <table class="list" data-testid="tables-table">
           <thead>
             <tr>
+              <th class="pick">
+                <input
+                  type="checkbox"
+                  aria-label={t('maintain.select_all')}
+                  checked={baseTables.length > 0 && selected.size === baseTables.length}
+                  onchange={(e) => toggleAll(e.currentTarget.checked)}
+                  data-testid="maintain-all"
+                />
+              </th>
               <th>{t('table.name')}</th>
               <th>{t('table.type')}</th>
               <th class="num">{t('table.rows')}</th>
@@ -82,6 +140,17 @@
           <tbody>
             {#each tables as tb (tb.name)}
               <tr>
+                <td class="pick">
+                  {#if !tb.view}
+                    <input
+                      type="checkbox"
+                      aria-label={t('maintain.select', { name: tb.name })}
+                      checked={selected.has(tb.name)}
+                      onchange={(e) => (e.currentTarget.checked ? selected.add(tb.name) : selected.delete(tb.name))}
+                      data-testid="maintain-pick"
+                    />
+                  {/if}
+                </td>
                 <td>
                   <a
                     href={routePath({ db, table: tb.name })}
@@ -142,6 +211,35 @@
 {/if}
 
 <style>
+  .maintain {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .report {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-surface-raised);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+  }
+  .report code {
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+  .report table {
+    flex-basis: 100%;
+  }
+  .report .bad td {
+    color: var(--color-danger);
+  }
+  .pick {
+    inline-size: 2rem;
+  }
   .head-actions {
     display: flex;
     gap: var(--space-2);

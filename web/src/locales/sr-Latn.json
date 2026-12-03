@@ -402,5 +402,17 @@
   "event.unit_week": "nedelja",
   "event.unit_month": "mesec",
   "event.unit_quarter": "kvartal",
-  "event.unit_year": "godina"
+  "event.unit_year": "godina",
+  "maintain.selected": {
+    "one": "{count} tabela izabrana",
+    "few": "{count} tabele izabrane",
+    "other": "{count} tabela izabrano"
+  },
+  "maintain.check": "Proveri",
+  "maintain.analyze": "Analiziraj",
+  "maintain.optimize": "Optimizuj",
+  "maintain.repair": "Popravi",
+  "maintain.close": "Zatvori",
+  "maintain.select_all": "Izaberi sve tabele",
+  "maintain.select": "Izaberi {name}"
 }

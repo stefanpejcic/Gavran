@@ -138,6 +138,7 @@ func (d *dataAPI) triggerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST "+t, d.withDB(d.createTrigger))
 	mux.HandleFunc("POST "+t+"/{name}", d.withDB(d.replaceTrigger))
 	mux.HandleFunc("POST "+t+"/{name}/drop", d.withDB(d.dropTrigger))
+	mux.HandleFunc("POST /api/databases/{db}/maintenance", d.withDB(d.maintain))
 	e := "/api/databases/{db}/events"
 	mux.HandleFunc("GET "+e, d.withDB(d.events))
 	mux.HandleFunc("POST "+e, d.withDB(d.saveEvent))

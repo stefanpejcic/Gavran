@@ -68,3 +68,17 @@ func TestEventSQL(t *testing.T) {
 		}
 	}
 }
+
+func TestMaintenanceSQL(t *testing.T) {
+	if s, err := MaintenanceSQL("d", "optimize", []string{"a", "b`c"}); err != nil || s != "OPTIMIZE TABLE `d`.`a`, `d`.`b``c`" {
+		t.Errorf("got %q, %v", s, err)
+	}
+	for _, c := range []struct {
+		op     string
+		tables []string
+	}{{"DROP", []string{"a"}}, {"CHECK", nil}, {"CHECK", []string{""}}} {
+		if _, err := MaintenanceSQL("d", c.op, c.tables); !errors.Is(err, ErrInvalid) {
+			t.Errorf("MaintenanceSQL(%q, %v) error = %v", c.op, c.tables, err)
+		}
+	}
+}

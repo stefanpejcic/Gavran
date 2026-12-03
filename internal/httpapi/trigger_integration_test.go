@@ -55,6 +55,19 @@ func TestIntegrationTriggersEvents(t *testing.T) {
 				t.Fatalf("drop trigger %d %+v", code, res)
 			}
 
+			var m struct {
+				SQL     string
+				Results []struct{ Table, Op, Type, Message string }
+			}
+			for _, op := range []string{"check", "analyze", "optimize", "repair"} {
+				if code := c.do("POST", api+"/maintenance", `{"op":"`+op+`","tables":["t"]}`, &m); code != 200 || len(m.Results) == 0 || m.Results[0].Table != db+".t" {
+					t.Fatalf("%s %d %+v", op, code, m)
+				}
+			}
+			if code := c.do("POST", api+"/maintenance", `{"op":"check","tables":["missing"]}`, &m); code != 200 || !strings.EqualFold(m.Results[0].Type, "error") {
+				t.Fatalf("missing table %d %+v", code, m)
+			}
+
 			ev := `{"name":"cleanup","every":"1","unit":"DAY","starts":"2030-01-01 03:00:00","preserve":true,"comment":"nightly","body":"DELETE FROM t WHERE n > 100;"}`
 			if code := c.do("POST", api+"/events", ev, &res); code != 201 {
 				t.Fatalf("create event %d %+v", code, res)

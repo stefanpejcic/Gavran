@@ -12,7 +12,7 @@ test('browse from databases to a table and back', async ({ page }) => {
   await expect(page).toHaveURL(/\/db\/shop$/);
   const tables = page.getByTestId('tables-table');
   await expect(tables.getByRole('row', { name: /order_totals/ })).toContainText('View');
-  await expect(tables.getByRole('row', { name: /^orders/ })).toContainText('InnoDB');
+  await expect(tables.getByRole('row', { name: /\borders\b/ })).toContainText('InnoDB');
   await page.getByTestId('nav-tables').getByRole('link', { name: 'customers' }).click();
   await expect(page).toHaveURL(/\/db\/shop\/table\/customers$/);
   await expect(page.getByTestId('table-view')).toContainText('customers');
@@ -103,4 +103,21 @@ test('the start page shows the server, the connection and the limits', async ({ 
   await expect(info.getByTestId('info-user')).toContainText('alice@');
   await expect(info.getByTestId('info-uptime')).not.toBeEmpty();
   await expect(info.getByTestId('info-app-version')).toHaveText('e2e');
+});
+
+test('check and optimize selected tables and read the server report', async ({ page }) => {
+  await login(page);
+  await page.goto('/db/shop');
+  await expect(page.getByTestId('maintain-check')).toBeDisabled();
+  await page.getByTestId('maintain-all').check();
+  await expect(page.getByTestId('maintain-bar')).toContainText('tables selected');
+  await page.getByTestId('maintain-check').click();
+  const report = page.getByTestId('maintain-report');
+  await expect(report).toContainText('CHECK TABLE `shop`.');
+  await expect(report).toContainText('shop.customers');
+  await expect(report).toContainText('OK');
+  await page.getByTestId('maintain-all').uncheck();
+  await page.getByTestId('maintain-pick').first().check();
+  await page.getByTestId('maintain-analyze').click();
+  await expect(report.locator('tbody tr')).toHaveCount(1);
 });

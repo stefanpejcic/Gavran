@@ -104,6 +104,18 @@ export class DemoServer {
     }
     if (parts[3] === 'export') return this.exportDB(db, url);
     if (parts[3] === 'import') return this.importDB(req, db, url);
+    if (parts[3] === 'maintenance' && m === 'POST') {
+      const b = await this.body<{ op?: string; tables?: string[] }>(req);
+      const op = String(b.op ?? '').toUpperCase();
+      const tables = b.tables ?? [];
+      if (!['CHECK', 'ANALYZE', 'OPTIMIZE', 'REPAIR'].includes(op) || !tables.length) throw new DemoError(400, 'ddl.invalid');
+      const results = tables.map((t) => {
+        if (!e.tableNames(db, false).includes(t)) return { table: `${db}.${t}`, op: op.toLowerCase(), type: 'Error', message: `Table '${db}.${t}' doesn't exist` };
+        if (op === 'ANALYZE') e.run(db, `ANALYZE ${sq(t)}`);
+        return { table: `${db}.${t}`, op: op.toLowerCase(), type: 'status', message: 'OK' };
+      });
+      return json(200, { sql: `${op} TABLE ${tables.map((t) => `${q(db)}.${q(t)}`).join(', ')}`, results });
+    }
     if (parts[3] === 'triggers' && m === 'GET') {
       const r = e.exec(db, "SELECT name, tbl_name, sql FROM sqlite_master WHERE type = 'trigger' ORDER BY tbl_name, name");
       return json(200, r.values.map(([name, table, sql]) => {

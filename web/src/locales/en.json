@@ -392,5 +392,16 @@
   "event.unit_week": "week",
   "event.unit_month": "month",
   "event.unit_quarter": "quarter",
-  "event.unit_year": "year"
+  "event.unit_year": "year",
+  "maintain.selected": {
+    "one": "{count} table selected",
+    "other": "{count} tables selected"
+  },
+  "maintain.check": "Check",
+  "maintain.analyze": "Analyze",
+  "maintain.optimize": "Optimize",
+  "maintain.repair": "Repair",
+  "maintain.close": "Close",
+  "maintain.select_all": "Select all tables",
+  "maintain.select": "Select {name}"
 }
