@@ -404,9 +404,9 @@
   "event.unit_quarter": "kvartal",
   "event.unit_year": "godina",
   "maintain.selected": {
-    "one": "{count} tabela izabrana",
-    "few": "{count} tabele izabrane",
-    "other": "{count} tabela izabrano"
+    "one": "Sa {count} izabranom:",
+    "few": "Sa {count} izabrane:",
+    "other": "Sa {count} izabranih:"
   },
   "maintain.check": "Proveri",
   "maintain.analyze": "Analiziraj",
@@ -416,7 +416,6 @@
   "maintain.select_all": "Izaberi sve tabele",
   "maintain.select": "Izaberi {name}",
   "rows.search": "Pretraži sve kolone",
-  "search.title": "Pretraga",
   "search.placeholder": "Tekst koji tražite u svim tabelama",
   "search.run": "Traži",
   "search.running": "Pretražujem…",
@@ -560,7 +559,6 @@
   "users.repeat_password": "Ponovite je",
   "errors.account.mismatch": "Lozinke se razlikuju.",
   "errors.account.temporary": "Privremeni nalog nema lozinku za promenu.",
-  "designer.open_button": "Dizajner",
   "designer.title": "Dizajner: {name}",
   "designer.hint": "Prevucite tabelu za naziv da je pomerite. Položaji se čuvaju u ovom pregledaču.",
   "designer.back": "Nazad na tabele",
@@ -626,5 +624,15 @@
     "one": "Ukloniti {count} korisnički nalog?",
     "few": "Ukloniti {count} korisnička naloga?",
     "other": "Ukloniti {count} korisničkih naloga?"
-  }
+  },
+  "tabs.structure": "Struktura",
+  "tabs.search": "Pretraga",
+  "tabs.operations": "Operacije",
+  "tabs.routines": "Rutine",
+  "tabs.events": "Događaji",
+  "tabs.triggers": "Okidači",
+  "tabs.designer": "Dizajner",
+  "ops.rename": "Preimenuj bazu u",
+  "ops.copy": "Kopiraj bazu u",
+  "ops.remove": "Ukloni bazu"
 }

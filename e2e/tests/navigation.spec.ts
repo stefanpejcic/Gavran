@@ -64,6 +64,7 @@ test('create and drop a database, with the SQL shown', async ({ page }) => {
   await expect(page.getByTestId('notice-sql')).toHaveText(`CREATE DATABASE \`${name}\` COLLATE utf8mb4_general_ci`);
   await expect(page.getByTestId('db-empty')).toBeVisible();
 
+  await page.getByTestId('db-tab-operations').click();
   await page.getByTestId('db-drop').click();
   await expect(page.getByTestId('dialog-sql')).toHaveText(`DROP DATABASE \`${name}\``);
   await page.getByTestId('dialog-cancel').click();
@@ -114,7 +115,7 @@ test('check and optimize selected tables and read the server report', async ({ p
   await page.goto('/db/shop');
   await expect(page.getByTestId('maintain-check')).toBeDisabled();
   await page.getByTestId('maintain-all').check();
-  await expect(page.getByTestId('maintain-bar')).toContainText('tables selected');
+  await expect(page.getByTestId('maintain-bar')).toContainText(/With [1-9][0-9]* selected/);
   await page.getByTestId('maintain-check').click();
   const report = page.getByTestId('maintain-report');
   await expect(report).toContainText('CHECK TABLE `shop`.');
@@ -129,7 +130,7 @@ test('check and optimize selected tables and read the server report', async ({ p
 test('search a whole database, then the rows of one table', async ({ page }) => {
   await login(page);
   await page.goto('/db/shop');
-  await page.getByTestId('db-search-toggle').click();
+  await page.getByTestId('db-tab-search').click();
   await page.getByTestId('db-search-term').fill('Novi Sad');
   await page.getByTestId('db-search-run').click();
   const hit = page.getByTestId('db-search-hit').filter({ hasText: 'customers' });

@@ -34,3 +34,28 @@ export function activeServerTab(r: Route): string | null {
   if (r.server) return UNDER[r.server] ?? r.server;
   return null;
 }
+
+// dbTabs are the database tabs, in phpMyAdmin's order; Structure is the database page itself.
+export function dbTabs(db: string): Tab[] {
+  const at = (dbtab: string): Route => ({ db, dbtab });
+  return [
+    { id: 'structure', route: { db } },
+    { id: 'sql', route: { sql: true, db } },
+    { id: 'search', route: at('search') },
+    { id: 'export', route: at('export') },
+    { id: 'import', route: at('import') },
+    { id: 'operations', route: at('operations') },
+    { id: 'routines', route: at('routines') },
+    { id: 'events', route: at('events') },
+    { id: 'triggers', route: at('triggers') },
+    { id: 'designer', route: { db, designer: true } },
+  ];
+}
+
+// activeDbTab names the database tab a route sits under; null outside a database or inside a table.
+export function activeDbTab(r: Route): string | null {
+  if (r.db === undefined || r.table !== undefined) return null;
+  if (r.sql) return 'sql';
+  if (r.designer) return 'designer';
+  return r.dbtab ?? 'structure';
+}

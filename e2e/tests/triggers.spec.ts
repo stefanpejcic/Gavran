@@ -44,7 +44,9 @@ test('triggers are made and changed from the structure tab, events from the data
     await expect(page.getByTestId('trigger-row')).toContainText('SET NEW.n = 7');
 
     await page.goto(`/db/${db}`);
+    await page.getByTestId('db-tab-triggers').click();
     await expect(page.getByTestId('triggers').getByTestId('trigger-row')).toContainText('t_bi');
+    await page.getByTestId('db-tab-events').click();
     await page.getByTestId('event-create').click();
     await page.getByTestId('event-name').fill('cleanup');
     await page.getByTestId('event-every').fill('2');

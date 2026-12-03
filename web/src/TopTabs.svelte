@@ -3,12 +3,16 @@
   import { i18n } from './lib/locale.svelte';
   import { router } from './lib/router.svelte';
   import { routePath, type Route } from './lib/route';
-  import { SERVER_TABS, activeServerTab } from './lib/tabs';
+  import { SERVER_TABS, activeDbTab, activeServerTab, dbTabs } from './lib/tabs';
 
   let { route }: { route: Route } = $props();
 
   const t = $derived(i18n.t);
-  const active = $derived(activeServerTab(route));
+  // inside a database the tabs are the database's, elsewhere the server's
+  const inDb = $derived(route.db !== undefined);
+  const tabs = $derived(inDb ? dbTabs(route.db!) : SERVER_TABS);
+  const active = $derived(inDb ? activeDbTab(route) : activeServerTab(route));
+  const prefix = $derived(inDb ? 'db' : 'top');
 
   function go(e: MouseEvent, to: Route) {
     if (e.button !== 0 || e.metaKey || e.ctrlKey) return;
@@ -17,9 +21,9 @@
   }
 </script>
 
-<nav class="tabs" aria-label={t('server.title')} data-testid="top-tabs">
-  {#each SERVER_TABS as x (x.id)}
-    <a href={routePath(x.route)} aria-current={x.id === active ? 'page' : undefined} onclick={(e) => go(e, x.route)} data-testid="top-tab-{x.id}">{t(`tabs.${x.id}`)}</a>
+<nav class="tabs" aria-label={inDb ? t('crumbs.database') : t('server.title')} data-testid="top-tabs">
+  {#each tabs as x (x.id)}
+    <a href={routePath(x.route)} aria-current={x.id === active ? 'page' : undefined} onclick={(e) => go(e, x.route)} data-testid="{prefix}-tab-{x.id}">{t(`tabs.${x.id}`)}</a>
   {/each}
 </nav>
 

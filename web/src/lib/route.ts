@@ -15,6 +15,8 @@ export interface Route {
   server?: string;
   // the designer lives at /db/<name>/designer
   designer?: boolean;
+  // the other database tabs live at /db/<name>/<tab>
+  dbtab?: string;
 }
 
 // Paths are /db/<name> and /db/<name>/table/<name>; names are percent-encoded so any character works.
@@ -50,6 +52,7 @@ export function parseRoute(path: string, search = ''): Route {
     }
   }
   if (parts[2] === 'designer') return { db, designer: true };
+  if (parts.length === 3 && /^[a-z]+$/.test(parts[2]) && parts[2] !== 'table') return { db, dbtab: parts[2] };
   return { db };
 }
 
@@ -73,6 +76,7 @@ export function routePath(r: Route): string {
   if (!r.db) return '/';
   const db = `/db/${encodeURIComponent(r.db)}`;
   if (r.designer) return `${db}/designer`;
+  if (r.dbtab) return `${db}/${r.dbtab}`;
   if (r.table === undefined) return db;
   const path = `${db}/table/${encodeURIComponent(r.table)}`;
   const params = new URLSearchParams();

@@ -21,15 +21,13 @@
   import ExportForm from './ExportForm.svelte';
   import ImportForm from './ImportForm.svelte';
 
-  let { db }: { db: string } = $props();
+  let { db, tab = 'structure' }: { db: string; tab?: string } = $props();
 
   const t = $derived(i18n.t);
   const tables = $derived(nav.tablesOf(db));
   let creating = $state(false);
   let creatingView = $state(false);
-  let searching = $state(false);
   let copying = $state<'copy' | 'rename' | null>(null);
-  let transfer = $state<'export' | 'import' | null>(null);
   const selected = new SvelteSet<string>();
   const baseTables = $derived((tables ?? []).filter((x) => !x.view).map((x) => x.name));
   let maintenance = $state<{ sql: string; results: { table: string; op: string; type: string; message: string }[] } | null>(null);
@@ -81,53 +79,41 @@
         <p class="muted">{t('db.summary', { count: tables.length, size: formatBytes(totalSize, i18n.locale) })}</p>
       {/if}
     </div>
-    <div class="head-actions">
-      <button class="btn btn-primary" type="button" onclick={() => (creating = true)} data-testid="table-create">{t('structure.create_table')}</button>
-      <button class="btn" type="button" onclick={() => (creatingView = true)} data-testid="view-create">{t('view.create')}</button>
-      <button class="btn" type="button" aria-pressed={searching} onclick={() => (searching = !searching)} data-testid="db-search-toggle">{t('search.title')}</button>
-      <button class="btn" type="button" onclick={() => router.go({ db, designer: true })} data-testid="db-designer">{t('designer.open_button')}</button>
-      <button class="btn" type="button" onclick={() => (transfer = 'export')} data-testid="db-export">{t('dump.export')}</button>
-      <button class="btn" type="button" onclick={() => (transfer = 'import')} data-testid="db-import">{t('dump.import')}</button>
-      <button class="btn" type="button" onclick={() => (copying = 'copy')} data-testid="db-copy">{t('structure.copy')}</button>
-      <button class="btn" type="button" onclick={() => (copying = 'rename')} data-testid="db-rename">{t('structure.rename')}</button>
-      <button class="btn" type="button" onclick={drop} data-testid="db-drop">{t('db.drop')}</button>
-    </div>
+    {#if tab === 'structure'}
+      <div class="head-actions">
+        <button class="btn btn-primary" type="button" onclick={() => (creating = true)} data-testid="table-create">{t('structure.create_table')}</button>
+        <button class="btn" type="button" onclick={() => (creatingView = true)} data-testid="view-create">{t('view.create')}</button>
+      </div>
+    {/if}
   </div>
 
-  {#if searching}
-    <SearchForm {db} onclose={() => (searching = false)} />
-  {/if}
-
-  {#if tables}
+  {#if tab === 'search'}
+    <SearchForm {db} onclose={() => router.go({ db })} />
+  {:else if tab === 'operations'}
+    <div class="operations" data-testid="db-operations">
+      <section class="panel">
+        <h2>{t('ops.rename')}</h2>
+        <button class="btn" type="button" onclick={() => (copying = 'rename')} data-testid="db-rename">{t('structure.rename')}</button>
+      </section>
+      <section class="panel">
+        <h2>{t('ops.copy')}</h2>
+        <button class="btn" type="button" onclick={() => (copying = 'copy')} data-testid="db-copy">{t('structure.copy')}</button>
+      </section>
+      <section class="panel">
+        <h2>{t('ops.remove')}</h2>
+        <button class="btn btn-danger-outline" type="button" onclick={drop} data-testid="db-drop">{t('db.drop')}</button>
+      </section>
+    </div>
+  {:else if tab === 'routines'}
+    <RoutineList {db} />
+  {:else if tab === 'events'}
+    <EventList {db} />
+  {:else if tab === 'triggers'}
+    <TriggerList {db} />
+  {:else if tables}
     {#if tables.length === 0}
       <p class="muted" data-testid="db-empty">{t('db.no_tables')}</p>
     {:else}
-      <div class="maintain" data-testid="maintain-bar">
-        <span class="muted">{t('maintain.selected', { count: selected.size })}</span>
-        {#each ['CHECK', 'ANALYZE', 'OPTIMIZE', 'REPAIR'] as op (op)}
-          <button class="btn" type="button" disabled={!selected.size || maintaining} onclick={() => maintain(op)} data-testid="maintain-{op.toLowerCase()}"
-            >{t(`maintain.${op.toLowerCase()}`)}</button
-          >
-        {/each}
-      </div>
-      {#if maintenance}
-        <div class="report" data-testid="maintain-report">
-          <code>{maintenance.sql}</code>
-          <button class="btn" type="button" onclick={() => (maintenance = null)}>{t('maintain.close')}</button>
-          <table class="list">
-            <tbody>
-              {#each maintenance.results as m, i (i)}
-                <tr class:bad={/^error$/i.test(m.type)}>
-                  <td>{m.table}</td>
-                  <td>{m.op}</td>
-                  <td>{m.type}</td>
-                  <td>{m.message}</td>
-                </tr>
-              {/each}
-            </tbody>
-          </table>
-        </div>
-      {/if}
       <div class="scroll">
         <table class="list" data-testid="tables-table">
           <thead>
@@ -185,17 +171,41 @@
           </tbody>
         </table>
       </div>
+      <div class="maintain" data-testid="maintain-bar">
+        <span class="muted">{t('maintain.selected', { count: selected.size })}</span>
+        {#each ['CHECK', 'ANALYZE', 'OPTIMIZE', 'REPAIR'] as op (op)}
+          <button class="btn" type="button" disabled={!selected.size || maintaining} onclick={() => maintain(op)} data-testid="maintain-{op.toLowerCase()}"
+            >{t(`maintain.${op.toLowerCase()}`)}</button
+          >
+        {/each}
+      </div>
+      {#if maintenance}
+        <div class="report" data-testid="maintain-report">
+          <code>{maintenance.sql}</code>
+          <button class="btn" type="button" onclick={() => (maintenance = null)}>{t('maintain.close')}</button>
+          <table class="list">
+            <tbody>
+              {#each maintenance.results as m, i (i)}
+                <tr class:bad={/^error$/i.test(m.type)}>
+                  <td>{m.table}</td>
+                  <td>{m.op}</td>
+                  <td>{m.type}</td>
+                  <td>{m.message}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+      {/if}
     {/if}
   {/if}
-  <RoutineList {db} />
-  <TriggerList {db} />
-  <EventList {db} />
 </section>
 
-{#if transfer === 'export'}
-  <ExportForm {db} onclose={() => (transfer = null)} />
-{:else if transfer === 'import'}
-  <ImportForm {db} onclose={() => (transfer = null)} ondone={() => (transfer = null)} />
+<!-- export and import are forms over the page, as before; closing them goes back to the structure -->
+{#if tab === 'export'}
+  <ExportForm {db} onclose={() => router.go({ db })} />
+{:else if tab === 'import'}
+  <ImportForm {db} onclose={() => router.go({ db })} ondone={() => router.go({ db })} />
 {/if}
 
 {#if copying}
@@ -236,6 +246,25 @@
 {/if}
 
 <style>
+  .operations {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    gap: var(--space-3);
+  }
+  .panel {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    background: var(--color-surface-raised);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+  }
+  .panel h2 {
+    margin: 0;
+    font-size: 1rem;
+  }
   .maintain {
     display: flex;
     flex-wrap: wrap;

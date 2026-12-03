@@ -11,7 +11,7 @@ test('export a database and import it into another', async ({ page }) => {
   await runSQL(page, `CREATE DATABASE ${db}`);
   try {
     await page.goto('/db/shop');
-    await page.getByTestId('db-export').click();
+    await page.getByTestId('db-tab-export').click();
     await page.getByTestId('export-gzip').check();
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-form-submit').click()]);
     expect(download.suggestedFilename()).toMatch(/^shop-\d{8}-\d{6}\.sql\.gz$/);
@@ -21,7 +21,7 @@ test('export a database and import it into another', async ({ page }) => {
     expect(text).toContain('-- Dump completed');
 
     await page.goto(`/db/${db}`);
-    await page.getByTestId('db-import').click();
+    await page.getByTestId('db-tab-import').click();
     await page.getByTestId('import-file').setInputFiles({ name: 'shop.sql.gz', mimeType: 'application/gzip', buffer: gz });
     await page.getByTestId('import-form-submit').click();
     await expect(page.getByTestId('notice')).toContainText('Import finished');
@@ -39,7 +39,7 @@ test('a failing import says where it stopped', async ({ page }) => {
   await runSQL(page, `CREATE DATABASE ${db}`);
   try {
     await page.goto(`/db/${db}`);
-    await page.getByTestId('db-import').click();
+    await page.getByTestId('db-tab-import').click();
     await page.getByTestId('import-file').setInputFiles({
       name: 'bad.sql',
       mimeType: 'application/sql',
@@ -86,6 +86,7 @@ test('copy a database, then rename the copy', async ({ page }) => {
   await runSQL(page, `CREATE DATABASE ${src}; CREATE TABLE ${src}.t (id INT PRIMARY KEY); INSERT INTO ${src}.t VALUES (1), (2)`);
   try {
     await page.goto(`/db/${src}`);
+    await page.getByTestId('db-tab-operations').click();
     await page.getByTestId('db-copy').click();
     await page.getByTestId('db-copy-name').fill(`${src}_b`);
     await page.getByTestId('db-copy-form-submit').click();
@@ -94,6 +95,7 @@ test('copy a database, then rename the copy', async ({ page }) => {
     await expect(page).toHaveURL(new RegExp(`/db/${src}_b$`));
     await expect(page.getByTestId('tables-table')).toContainText('t');
 
+    await page.getByTestId('db-tab-operations').click();
     await page.getByTestId('db-rename').click();
     await page.getByTestId('db-copy-name').fill(`${src}_c`);
     await page.getByTestId('db-copy-form-submit').click();

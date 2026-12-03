@@ -8,7 +8,7 @@ test('the designer draws tables and keys, keeps moved boxes and exports SVG', as
   failOnDialog(page);
   await login(page);
   await page.goto('/db/shop');
-  await page.getByTestId('db-designer').click();
+  await page.getByTestId('db-tab-designer').click();
   await expect(page).toHaveURL(/\/db\/shop\/designer$/);
   const canvas = page.getByTestId('designer-canvas');
   await expect(canvas.getByTestId('designer-table')).toHaveCount(6);

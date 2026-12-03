@@ -21,6 +21,7 @@ test('create, run, edit and drop a procedure and a function', async ({ page }) =
   await runSQL(page, `CREATE DATABASE ${db}`);
   try {
     await page.goto(`/db/${db}`);
+    await page.getByTestId('db-tab-routines').click();
     await expect(page.getByTestId('routines-empty')).toBeVisible();
 
     await page.getByTestId('routine-create').click();
@@ -72,7 +73,7 @@ test('create, run, edit and drop a procedure and a function', async ({ page }) =
     await expect(page.getByTestId('sql-result').nth(1)).toContainText('15!');
     await expect(page.getByTestId('sql-result').nth(1)).toContainText('42');
 
-    await page.goto(`/db/${db}`);
+    await page.goto(`/db/${db}/routines`);
     await page.getByTestId('routine-row').filter({ hasText: 'twice' }).getByTestId('routine-drop').click();
     await confirm(page, 'DROP FUNCTION `' + db + '`.`twice`');
     await expect(page.getByTestId('routine-row')).toHaveCount(1);

@@ -20,6 +20,8 @@ describe('routes', () => {
     expect(routePath({ sql: true, db: 'a b' })).toBe('/sql?db=a%20b');
     expect(routePath({ db: 'a b', designer: true })).toBe('/db/a%20b/designer');
     expect(parseRoute('/db/a%20b/designer')).toEqual({ db: 'a b', designer: true });
+    expect(parseRoute(routePath({ db: 'a b', dbtab: 'operations' }))).toEqual({ db: 'a b', dbtab: 'operations' });
+    expect(parseRoute('/db/shop/Bad')).toEqual({ db: 'shop' });
     expect(parseRoute('/db/shop/table/t', '?f=nope')).toEqual({ db: 'shop', table: 't' });
     const s = { db: 'shop', table: 'orders', search: '50% & more', filters: [{ column: 'id', op: 'ge', value: '2' }] };
     const [p2, q2] = routePath(s).split('?');
