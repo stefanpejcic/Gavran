@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Database clients for the README benchmark, all reading the same MySQL 8.4 of the e2e stack on its private network.
+# Start the e2e stack first, then: BENCH_GAVRAN_SECRET=$(openssl rand -base64 32) podman-compose -f bench/compose.yml up -d
+# Versions are pinned so the README numbers can be reproduced; each client runs its official image with its defaults.
+
+networks:
+  e2e:
+    external: true
+    name: gavran-e2e_default
+
+services:
+  gavran:
+    image: ghcr.io/stefanpejcic/gavran:0.1.0
+    container_name: bench-gavran
+    environment:
+      GAVRAN_DB_HOST: mysql84
+      GAVRAN_DB_PORT: "3306"
+      GAVRAN_DB_TLS: none
+      GAVRAN_SECRET_KEY: ${BENCH_GAVRAN_SECRET:?set BENCH_GAVRAN_SECRET}
+    ports:
+      - "127.0.0.1:18110:8080"
+    networks: [e2e]
+
+  phpmyadmin:
+    # the default image: Apache with mod_php, as most installs run it
+    image: docker.io/library/phpmyadmin:5.2.3
+    container_name: bench-phpmyadmin
+    environment:
+      PMA_HOST: mysql84
+    ports:
+      - "127.0.0.1:18111:80"
+    networks: [e2e]
+
+  adminer:
+    # the default image: PHP's own web server
+    image: docker.io/library/adminer:6.3.1
+    container_name: bench-adminer
+    environment:
+      ADMINER_DEFAULT_SERVER: mysql84
+    ports:
+      - "127.0.0.1:18112:8080"
+    networks: [e2e]
