@@ -476,8 +476,8 @@ if (search) {
   }
 }
 
-// the raven peeks out from behind the screenshot; a click brings it out to run a query, each click another one,
-// and after three it goes back to peeking. Ravens like shiny things, and so do its queries.
+// the raven peeks out from behind the screenshot; a click brings it out to run a query, each click another one.
+// It goes back behind the picture by itself, after three queries or when left alone for a few seconds. Ravens like shiny things, and so do its queries.
 const raven = document.querySelector('[data-raven]');
 const say = document.querySelector('[data-raven-say]');
 if (raven && say) {
@@ -536,23 +536,31 @@ if (raven && say) {
     result.textContent = answer;
   }
 
+  // back behind the screenshot: the bubble goes, the raven hops home
+  let timer = 0;
+  async function home() {
+    clearTimeout(timer);
+    busy = true;
+    say.hidden = true;
+    shown = 0;
+    await go(PEEK, 650, -1);
+    raven.style.transform = '';
+    out = false;
+    busy = false;
+  }
+
   raven.addEventListener('click', async () => {
     if (busy) return;
     busy = true;
+    clearTimeout(timer);
     if (!out) {
       await go(OUT, 900, 1);
       out = true;
-      await run();
-    } else if (shown < 3) {
-      await run();
-    } else {
-      say.hidden = true;
-      shown = 0;
-      await go(PEEK, 650, -1);
-      raven.style.transform = '';
-      out = false;
     }
+    await run();
     busy = false;
+    // it goes back on its own: soon after its third query, or when nobody clicks for a while
+    timer = setTimeout(home, shown >= 3 ? 3000 : 8000);
   });
 }
 
