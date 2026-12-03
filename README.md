@@ -88,7 +88,7 @@ The name is Serbian for *raven*. Gavran is a sister project of [Golub](https://g
 - [x] Choose a display column for foreign keys and pick values from a dropdown
 - [x] Query history and saved queries, kept in the browser
 - [x] Export as JSON, Markdown and XLSX
-- [ ] Published benchmarks against phpMyAdmin and Adminer: memory, image size, page and export times, with the method
+- [x] Published benchmarks against phpMyAdmin and Adminer: memory, image size, page and export times, with the method ([Benchmarks](#benchmarks))
 
 ### 0.3: server
 
@@ -129,6 +129,36 @@ Some phpMyAdmin features do not fit a stateless tool or are better done elsewher
 - **Normalization wizard.**
 - **Setup script.** Configuration is environment variables only.
 - **Browser transformations plugins.** Common cases (images, hex, JSON) are shown built in.
+
+## Benchmarks
+
+### Gavran, phpMyAdmin and Adminer
+
+**Smallest image, least memory, six times the requests per second, and the only one that exports a 10-million-row table in seconds.** Adminer, a single PHP page, sends the least to the browser.
+
+All three clients read the same MySQL 8.4 on the same server: a table of 10,000,000 rows (about 1 GB) and a small table of 5 rows. The best value in each row is in bold.
+
+| | Gavran 0.1.0 | phpMyAdmin 5.2.3 | Adminer 6.3.1 |
+|---|---|---|---|
+| Image download (amd64) | **5.8 MB** | 197 MB | 54.3 MB |
+| Image unpacked | **14.3 MB** | 589 MB | 175 MB |
+| RAM at idle | **3.6 MB** | 26 MB | 22 MB |
+| Peak RAM, 10 users | **10 MB** | 104 MB | 26 MB |
+| First 50 rows of the 10M-row table, 10 users | **313 req/s**, 31 ms | 45 req/s, 218 ms | 50 req/s, 197 ms |
+| Small table, 10 users | **266 req/s**, 37 ms | 53 req/s, 186 ms | 78 req/s, 128 ms |
+| SQL export of the 10M-row table | **27 s**, 16 MB RAM | stopped after 600 s at row 6,998,443¹ | 106 s, 33 MB RAM |
+| Login page download | 227 KB, 8 requests | 505 KB, 43 requests | **23 KB, 6 requests** |
+| Sign in to the start page | 143 ms | 243 ms | **130 ms** |
+| Open the 10M-row table | 105 ms | 394 ms | **71 ms** |
+| Whole session download | 301 KB, 120 requests² | 669 KB, 215 requests | **79 KB, 19 requests** |
+
+¹ phpMyAdmin's default time limit ends the export with "Maximum execution time of 600 seconds exceeded", written into the file. Its peak RAM was 55 MB.
+
+² 0.1.0 asks for the database's table list again and again while a table is open. That is fixed after the release: the same session is 244 KB in 25 requests.
+
+Gavran **streams exports and page results** instead of building them in memory, so a dump of any size takes the same few megabytes, and it **keeps no PHP process per request**, so memory stays flat as users are added.
+
+How it was measured, on 3 December 2026: a 4-core VPS with 9 GB of RAM that also runs other services, MySQL 8.4.13, and each client's official image with its defaults: phpMyAdmin on Apache with mod_php, Adminer on PHP's own web server. Gavran connects without TLS, as the other two do. The load rows come from ten sessions per client, each sending 200 requests one after another with ApacheBench; every client asks for the same page of 50 rows, and peak RAM is the cgroup peak of the client's container (MySQL is the same for all and not counted). The export row is one session using each client's own SQL export, structure and data. The page rows are medians of five runs in Chromium from a workstation to the server, so they include the network. The setup and scripts are in [`e2e/bench`](e2e/bench).
 
 ## Quick start
 
