@@ -25,7 +25,9 @@ type Options struct {
 	Structure bool
 	Data      bool
 	Drop      bool // DROP TABLE IF EXISTS before each CREATE
-	Version   string
+	// Routines adds stored procedures, functions and events; only a whole-database export takes them
+	Routines bool
+	Version  string
 }
 
 // maxInsert keeps one INSERT well below the default max_allowed_packet.
@@ -105,11 +107,83 @@ func ExportSQL(ctx context.Context, db *sql.DB, srv dialect.Server, o Options, o
 			return err
 		}
 	}
+	if o.Structure && o.Routines && len(o.Tables) == 0 {
+		if err := writeRoutines(ctx, conn, w, o); err != nil {
+			return err
+		}
+	}
 	_, _ = w.WriteString("/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;\n" +
 		"/*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;\n" +
 		"/*!40014 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS */;\n" +
 		"/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;\n\n-- Dump completed\n")
 	return w.Flush()
+}
+
+// writeRoutines writes procedures, functions and events. One the account may run but not read
+// comes back without its statement and is left out, as mysqldump leaves it out.
+func writeRoutines(ctx context.Context, conn *sql.Conn, w *bufio.Writer, o Options) error {
+	type item struct{ kind, name string }
+	var items []item
+	collect := func(q string) error {
+		rows, err := conn.QueryContext(ctx, q, o.Database)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var it item
+			if err := rows.Scan(&it.kind, &it.name); err != nil {
+				return err
+			}
+			items = append(items, it)
+		}
+		return rows.Err()
+	}
+	if err := collect("SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = ? ORDER BY ROUTINE_TYPE, ROUTINE_NAME"); err != nil {
+		return err
+	}
+	if err := collect("SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = ? ORDER BY EVENT_NAME"); err != nil {
+		return err
+	}
+	if len(items) == 0 {
+		return nil
+	}
+	_, _ = w.WriteString("DELIMITER ;;\n")
+	for _, it := range items {
+		//nolint:gosec // the kind comes from information_schema and the names are quoted by the one quoting helper
+		rows, err := conn.QueryContext(ctx, "SHOW CREATE "+it.kind+" "+qualified(o.Database, it.name))
+		if err != nil {
+			return err
+		}
+		cols, _ := rows.Columns()
+		vals := make([]sql.NullString, len(cols))
+		ptrs := make([]any, len(cols))
+		for i := range vals {
+			ptrs[i] = &vals[i]
+		}
+		var create sql.NullString
+		if rows.Next() {
+			if err := rows.Scan(ptrs...); err != nil {
+				_ = rows.Close()
+				return err
+			}
+			// the statement is the third column for routines and the fourth for events
+			create = vals[2]
+			if it.kind == "EVENT" {
+				create = vals[3]
+			}
+		}
+		_ = rows.Close()
+		if !create.Valid || create.String == "" {
+			continue
+		}
+		if o.Drop {
+			_, _ = w.WriteString("DROP " + it.kind + " IF EXISTS " + dialect.QuoteIdent(it.name) + ";;\n")
+		}
+		_, _ = w.WriteString(unqualify(stripDefiner(create.String), o.Database) + ";;\n")
+	}
+	_, _ = w.WriteString("DELIMITER ;\n\n")
+	return nil
 }
 
 func oneLine(s string) string { return strings.NewReplacer("\n", " ", "\r", " ").Replace(s) }
@@ -190,7 +264,7 @@ func writeTriggers(ctx context.Context, conn *sql.Conn, w *bufio.Writer, databas
 			create = vals[2].String
 		}
 		_ = rows.Close()
-		_, _ = w.WriteString(stripDefiner(create) + ";;\n")
+		_, _ = w.WriteString(unqualify(stripDefiner(create), database) + ";;\n")
 	}
 	_, _ = w.WriteString("DELIMITER ;\n\n")
 	return nil
@@ -396,4 +470,17 @@ func ExportInserts(ctx context.Context, db *sql.DB, database, table, where strin
 		return err
 	}
 	return w.Flush()
+}
+
+// unqualify drops the source database from the head of a trigger, routine or event statement.
+// MariaDB keeps the statement as it was typed, so `db`.`name` there would restore into the source.
+func unqualify(stmt, database string) string {
+	prefix := dialect.QuoteIdent(database) + "."
+	end := len(stmt)
+	for _, stop := range []string{" FOR EACH ROW", " ON SCHEDULE", "("} {
+		if i := strings.Index(stmt, stop); i >= 0 && i < end {
+			end = i
+		}
+	}
+	return strings.ReplaceAll(stmt[:end], prefix, "") + stmt[end:]
 }

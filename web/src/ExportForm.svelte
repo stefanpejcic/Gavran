@@ -15,6 +15,7 @@
   let structure = $state(true);
   let data = $state(true);
   let drop = $state(true);
+  let routines = $state(true);
   let gzip = $state(false);
   let error = $state<unknown>(null);
 
@@ -26,7 +27,7 @@
   }
 
   function start() {
-    const o: ExportOptions = { format: csvOK ? format : 'sql', tables: selected, structure, data, drop, gzip };
+    const o: ExportOptions = { format: csvOK ? format : 'sql', tables: selected, structure, data, drop, gzip, routines };
     // a plain link lets the browser stream the file to disk and show its own progress
     const a = document.createElement('a');
     a.href = exportURL(db, o);
@@ -68,6 +69,9 @@
       <label class="form-check"><input type="checkbox" bind:checked={structure} data-testid="export-structure" /> {t('dump.structure')}</label>
       <label class="form-check"><input type="checkbox" bind:checked={data} data-testid="export-data" /> {t('dump.data')}</label>
       <label class="form-check"><input type="checkbox" bind:checked={drop} disabled={!structure} /> {t('dump.drop')}</label>
+      {#if selected.length === 0}
+        <label class="form-check"><input type="checkbox" bind:checked={routines} disabled={!structure} data-testid="export-routines" /> {t('dump.routines')}</label>
+      {/if}
     </div>
   {/if}
   <label class="form-check"><input type="checkbox" bind:checked={gzip} data-testid="export-gzip" /> {t('dump.gzip')}</label>

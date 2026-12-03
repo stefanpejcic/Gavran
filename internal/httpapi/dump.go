@@ -68,6 +68,7 @@ func (d *dataAPI) export(w http.ResponseWriter, r *http.Request, c conn) {
 		err = dump.ExportSQL(r.Context(), c.db, c.srv, dump.Options{
 			Database: database, Tables: tables, Version: d.o.Version,
 			Structure: q.Get("structure") != "0", Data: q.Get("data") != "0", Drop: q.Get("drop") != "0",
+			Routines: q.Get("routines") != "0",
 		}, out)
 	}
 	if err == nil && gz != nil {
@@ -167,6 +168,7 @@ func (d *dataAPI) importData(w http.ResponseWriter, r *http.Request, c conn) {
 func (d *dataAPI) dumpRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/databases/{db}/export", d.withDB(d.export))
 	mux.HandleFunc("POST /api/databases/{db}/import", d.withDB(d.importData))
+	mux.HandleFunc("POST /api/databases/{db}/copy", d.withDB(d.copyDatabase))
 	mux.HandleFunc("POST /api/databases/{db}/tables/{table}/rows/export", d.withTable(d.exportRows))
 }
 

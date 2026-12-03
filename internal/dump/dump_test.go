@@ -77,3 +77,16 @@ func TestDecompress(t *testing.T) {
 		}
 	}
 }
+
+func TestUnqualify(t *testing.T) {
+	for in, want := range map[string]string{
+		"CREATE TRIGGER `d`.`t` BEFORE INSERT ON `d`.`x` FOR EACH ROW SET NEW.a = (SELECT 1 FROM `d`.`y`)": "CREATE TRIGGER `t` BEFORE INSERT ON `x` FOR EACH ROW SET NEW.a = (SELECT 1 FROM `d`.`y`)",
+		"CREATE PROCEDURE `d`.`p`(IN `d` int) SELECT 1":                                                    "CREATE PROCEDURE `p`(IN `d` int) SELECT 1",
+		"CREATE EVENT `d`.`e` ON SCHEDULE EVERY 1 DAY DO DELETE FROM `d`.`x`":                              "CREATE EVENT `e` ON SCHEDULE EVERY 1 DAY DO DELETE FROM `d`.`x`",
+		"CREATE TRIGGER `t` BEFORE INSERT ON `x` FOR EACH ROW SET @a = 1":                                  "CREATE TRIGGER `t` BEFORE INSERT ON `x` FOR EACH ROW SET @a = 1",
+	} {
+		if got := unqualify(in, "d"); got != want {
+			t.Errorf("unqualify(%q)\n got %q\nwant %q", in, got, want)
+		}
+	}
+}

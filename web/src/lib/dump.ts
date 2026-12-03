@@ -9,6 +9,8 @@ export interface ExportOptions {
   data: boolean;
   drop: boolean;
   gzip: boolean;
+  // procedures, functions and events; only a whole-database export takes them
+  routines?: boolean;
 }
 
 export function exportURL(db: string, o: ExportOptions): string {
@@ -18,6 +20,7 @@ export function exportURL(db: string, o: ExportOptions): string {
     q.set('structure', o.structure ? '1' : '0');
     q.set('data', o.data ? '1' : '0');
     q.set('drop', o.drop ? '1' : '0');
+    if (!o.tables.length) q.set('routines', o.routines === false ? '0' : '1');
   }
   return `/api/databases/${encodeURIComponent(db)}/export?${q}`;
 }

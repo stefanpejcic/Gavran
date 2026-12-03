@@ -79,3 +79,33 @@ test('export one table as CSV and import it back', async ({ page }) => {
     await runSQL(page, `DROP DATABASE ${db}`);
   }
 });
+
+test('copy a database, then rename the copy', async ({ page }) => {
+  const src = `alice_copy_${Date.now()}`;
+  await login(page);
+  await runSQL(page, `CREATE DATABASE ${src}; CREATE TABLE ${src}.t (id INT PRIMARY KEY); INSERT INTO ${src}.t VALUES (1), (2)`);
+  try {
+    await page.goto(`/db/${src}`);
+    await page.getByTestId('db-copy').click();
+    await page.getByTestId('db-copy-name').fill(`${src}_b`);
+    await page.getByTestId('db-copy-form-submit').click();
+    await expect(page.getByTestId('dialog-sql')).toContainText('CREATE DATABASE `' + src + '_b`');
+    await page.getByTestId('dialog-confirm').click();
+    await expect(page).toHaveURL(new RegExp(`/db/${src}_b$`));
+    await expect(page.getByTestId('tables-table')).toContainText('t');
+
+    await page.getByTestId('db-rename').click();
+    await page.getByTestId('db-copy-name').fill(`${src}_c`);
+    await page.getByTestId('db-copy-form-submit').click();
+    await expect(page.getByTestId('dialog-sql')).toContainText('DROP DATABASE `' + src + '_b`');
+    await page.getByTestId('dialog-confirm').click();
+    await expect(page).toHaveURL(new RegExp(`/db/${src}_c$`));
+    await page.goto(`/db/${src}_c/table/t`);
+    await expect(page.getByTestId('rows-grid').locator('tbody tr')).toHaveCount(2);
+    await page.goto('/');
+    await expect(page.getByTestId('nav-databases')).toContainText(`${src}_c`);
+    await expect(page.getByTestId('nav-databases')).not.toContainText(`${src}_b`);
+  } finally {
+    await runSQL(page, `DROP DATABASE IF EXISTS ${src}; DROP DATABASE IF EXISTS ${src}_b; DROP DATABASE IF EXISTS ${src}_c`);
+  }
+});
