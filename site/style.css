@@ -1884,6 +1884,10 @@ main:has(.notfound){
   letter-spacing: -0.035em;
   max-inline-size: 22ch;
 }
+/* a heading that runs the full width of the page, on one line where it fits */
+.b-section h2.b-full {
+  max-inline-size: none;
+}
 .b-sub {
   color: var(--color-text-muted);
   font-size: 1.1rem;

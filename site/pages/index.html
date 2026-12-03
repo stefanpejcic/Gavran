@@ -54,7 +54,7 @@
 
       <section class="b-section">
         <div class="wrap">
-          <h2>Everything you open a database client for.</h2>
+          <h2 class="b-full">Everything you open a database client for.</h2>
           <p class="b-sub">Rows, queries, structure and dumps, in the browser. MySQL itself decides what each user may see and change, so <span class="b-mark" style="--c: #8f82ff">Gavran never widens anyone's access</span>.</p>
           <div class="b-cards">
             <a class="b-card" href="/docs/#browse-and-edit">
@@ -111,7 +111,7 @@
                 <div class="b-attach"><span class="b-chip">shop.sql.gz <span class="b-muted">streamed</span></span><span class="b-chip">customers.csv</span></div>
               </div>
               <h3>Export and import</h3>
-              <p>SQL and CSV, gzip or plain, streamed both ways. An import shows its progress and the exact statement where it stopped.</p>
+              <p>SQL, CSV, JSON and Excel, gzip or plain, streamed both ways. An import shows its progress and the exact statement or row where it stopped.</p>
             </a>
             <a class="b-card" href="/docs/#safety">
               <div class="b-ui" aria-hidden="true">
@@ -227,7 +227,7 @@
             </details>
             <details>
               <summary>Is Gavran a phpMyAdmin alternative?</summary>
-              <p>Yes, for everyday work: browsing, editing, SQL, structure, export and import. It is written in Go and ships as one small container instead of a PHP application. phpMyAdmin still covers more, such as user management and server status pages, which are on Gavran's roadmap. Gavran is not affiliated with phpMyAdmin.</p>
+              <p>Yes. Gavran covers the everyday work and the administration pages: browsing, editing, SQL, structure, export and import, user accounts and privileges, server status, a designer and charts. It is written in Go and ships as one small container instead of a PHP application. A few phpMyAdmin features are left out on purpose, such as change tracking, which would need storage on the server. Gavran is not affiliated with phpMyAdmin.</p>
             </details>
             <details>
               <summary>Which servers does it work with?</summary>
