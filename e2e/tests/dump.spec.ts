@@ -129,3 +129,23 @@ test('export a table as JSON, Markdown and Excel, and selected rows as JSON', as
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('rows-export-as').selectOption('json')]);
   expect(JSON.parse((await readFile(await download.path())).toString())).toHaveLength(1);
 });
+
+test('the all tables box in the export form ticks and unticks every table', async ({ page }) => {
+  await login(page);
+  await page.goto('/db/shop/export');
+  const form = page.getByTestId('export-form');
+  const boxes = form.getByTestId(/^export-table-/);
+  await expect(boxes).toHaveCount(6);
+  for (const b of await boxes.all()) await expect(b).toBeChecked();
+  await expect(form.getByTestId('export-all')).toBeChecked();
+
+  await form.getByTestId('export-all').uncheck();
+  for (const b of await boxes.all()) await expect(b).not.toBeChecked();
+  await expect(form.getByTestId('export-form-submit')).toBeDisabled();
+
+  await form.getByTestId('export-table-orders').check();
+  await expect(form.getByTestId('export-all')).not.toBeChecked();
+  await expect(form.getByTestId('export-csv')).toBeEnabled();
+  await form.getByTestId('export-all').check();
+  for (const b of await boxes.all()) await expect(b).toBeChecked();
+});

@@ -11,6 +11,7 @@
     onclose,
     error = null,
     wide = false,
+    disabled = false,
     testid,
     children,
   }: {
@@ -20,6 +21,8 @@
     onclose: () => void;
     error?: unknown;
     wide?: boolean;
+    // the submit button waits until the form has what it needs
+    disabled?: boolean;
     testid: string;
     children: Snippet;
   } = $props();
@@ -54,7 +57,7 @@
     {/if}
     <div class="modal-buttons">
       <button class="btn" type="button" onclick={onclose}>{t('dialog.cancel')}</button>
-      <button class="btn btn-primary" type="submit" disabled={busy} data-testid="{testid}-submit">{submit}</button>
+      <button class="btn btn-primary" type="submit" disabled={busy || disabled} data-testid="{testid}-submit">{submit}</button>
     </div>
   </form>
 </dialog>

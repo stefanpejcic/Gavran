@@ -9,8 +9,10 @@
 
   const t = $derived(i18n.t);
   const all = $derived(nav.tablesOf(db) ?? []);
-  // svelte-ignore state_referenced_locally
-  let selected = $state<string[]>(table ? [table] : []);
+  // every table starts ticked; keeping the unticked ones lets tables that load late arrive ticked too
+  let unticked = $state<string[]>([]);
+  const selected = $derived(table ? [table] : all.map((x) => x.name).filter((n) => !unticked.includes(n)));
+  const everything = $derived(!table && unticked.length === 0);
   let format = $state<ExportFormat>('sql');
   let structure = $state(true);
   let data = $state(true);
@@ -23,11 +25,12 @@
   const csvOK = $derived(selected.length === 1);
 
   function toggle(name: string, on: boolean) {
-    selected = on ? [...selected, name] : selected.filter((n) => n !== name);
+    unticked = on ? unticked.filter((n) => n !== name) : [...unticked, name];
   }
 
   function start() {
-    const o: ExportOptions = { format: csvOK ? format : 'sql', tables: selected, structure, data, drop, gzip, routines };
+    // no table list means the whole database, routines and events included
+    const o: ExportOptions = { format: csvOK ? format : 'sql', tables: everything ? [] : selected, structure, data, drop, gzip, routines };
     // a plain link lets the browser stream the file to disk and show its own progress
     const a = document.createElement('a');
     a.href = exportURL(db, o);
@@ -39,15 +42,18 @@
   }
 </script>
 
-<Modal title={t('dump.export_title', { name: table || db })} submit={t('dump.export')} onsubmit={start} {onclose} {error} testid="export-form">
+<Modal title={t('dump.export_title', { name: table || db })} submit={t('dump.export')} onsubmit={start} {onclose} {error} disabled={!everything && selected.length === 0} testid="export-form">
   {#if !table}
     <div class="form-field">
       <span>{t('dump.tables')}</span>
       <div class="tables">
-        <label class="form-check"><input type="checkbox" checked={selected.length === 0} onchange={() => (selected = [])} data-testid="export-all" /> {t('dump.all_tables')}</label>
+        <label class="form-check">
+          <input type="checkbox" checked={everything} onchange={(e) => (unticked = e.currentTarget.checked ? [] : all.map((x) => x.name))} data-testid="export-all" />
+          {t('dump.all_tables')}
+        </label>
         {#each all as tb (tb.name)}
           <label class="form-check">
-            <input type="checkbox" checked={selected.includes(tb.name)} onchange={(e) => toggle(tb.name, e.currentTarget.checked)} />
+            <input type="checkbox" checked={selected.includes(tb.name)} onchange={(e) => toggle(tb.name, e.currentTarget.checked)} data-testid="export-table-{tb.name}" />
             {tb.name}
           </label>
         {/each}
@@ -71,7 +77,7 @@
       <label class="form-check"><input type="checkbox" bind:checked={structure} data-testid="export-structure" /> {t('dump.structure')}</label>
       <label class="form-check"><input type="checkbox" bind:checked={data} data-testid="export-data" /> {t('dump.data')}</label>
       <label class="form-check"><input type="checkbox" bind:checked={drop} disabled={!structure} /> {t('dump.drop')}</label>
-      {#if selected.length === 0}
+      {#if everything}
         <label class="form-check"><input type="checkbox" bind:checked={routines} disabled={!structure} data-testid="export-routines" /> {t('dump.routines')}</label>
       {/if}
     </div>
