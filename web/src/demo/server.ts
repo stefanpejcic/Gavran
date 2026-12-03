@@ -71,6 +71,14 @@ export class DemoServer {
       return none();
     }
     if (path === '/api/server') return json(200, { server: { flavor: 'mysql', version: '8.4.0', major: 8, minor: 4, patch: 0 }, name: 'MySQL 8.4.0', account: 'demo@%' });
+    if (path === '/api/server/info') {
+      const server = {
+        version: '8.4.0-gavran-demo', comment: 'In-browser demo database', hostname: 'your-browser', port: 3306, protocol: 10, user: 'demo@localhost', account: 'demo@%',
+        charset: 'utf8mb4', collation: COLLATIONS[0], connectionCharset: 'utf8mb4', timeZone: 'SYSTEM', systemTimeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        sslCipher: '', uptime: Math.round(performance.now() / 1000), threads: 1, questions: 0,
+      };
+      return json(200, { name: 'MySQL', server, app: { version: 'demo', go: 'none, this demo runs in the browser', mode: 'fixed', queryTimeout: 30, maxRows: 1000, importMaxSize: 64 << 20 } });
+    }
     if (path === '/api/collations') return json(200, { default: COLLATIONS[0], collations: COLLATIONS.map((name) => ({ name, charset: name.split('_')[0], default: name === COLLATIONS[0] })) });
     if (path === '/api/engines') return json(200, ['InnoDB', 'MyISAM', 'MEMORY']);
     if (path === '/api/query/cancel') return none();

@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"runtime"
 	"strconv"
 	"sync"
 
@@ -115,6 +116,29 @@ func (d *dataAPI) server(w http.ResponseWriter, r *http.Request, c conn) {
 	writeJSON(w, http.StatusOK, map[string]any{"server": c.srv, "name": c.srv.Name(), "account": user})
 }
 
+type appInfo struct {
+	Version       string `json:"version"`
+	Go            string `json:"go"`
+	Mode          string `json:"mode"`
+	QueryTimeout  int    `json:"queryTimeout"`
+	MaxRows       int    `json:"maxRows"`
+	ImportMaxSize int64  `json:"importMaxSize"`
+}
+
+// serverInfo answers the start page: the server, this connection, and the limits Gavran applies.
+func (d *dataAPI) serverInfo(w http.ResponseWriter, r *http.Request, c conn) {
+	info, err := schema.Info(r.Context(), c.db)
+	if err != nil {
+		writeQueryError(w, err)
+		return
+	}
+	app := appInfo{
+		Version: d.o.Version, Go: runtime.Version(), Mode: string(d.o.Mode),
+		QueryTimeout: int(d.o.QueryTimeout.Seconds()), MaxRows: d.o.MaxRows, ImportMaxSize: d.o.ImportMaxSize,
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"server": info, "flavor": c.srv, "name": c.srv.Name(), "app": app})
+}
+
 func (d *dataAPI) databases(w http.ResponseWriter, r *http.Request, c conn) {
 	list, err := schema.Databases(r.Context(), c.db, c.srv)
 	if err != nil {
@@ -196,6 +220,7 @@ func (d *dataAPI) collations(w http.ResponseWriter, r *http.Request, c conn) {
 
 func (d *dataAPI) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/server", d.withDB(d.server))
+	mux.HandleFunc("GET /api/server/info", d.withDB(d.serverInfo))
 	mux.HandleFunc("GET /api/databases", d.withDB(d.databases))
 	mux.HandleFunc("POST /api/databases", d.withDB(d.createDatabase))
 	mux.HandleFunc("DELETE /api/databases/{db}", d.withDB(d.dropDatabase))

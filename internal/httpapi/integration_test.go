@@ -115,6 +115,19 @@ func TestIntegrationNavigation(t *testing.T) {
 				t.Errorf("server %d %+v", code, info)
 			}
 
+			var full struct {
+				Server struct {
+					Version, Account, User, Charset, Collation string
+					Port, Protocol                             int
+					Uptime                                     int64
+				}
+				App struct{ Go string }
+			}
+			if code := c.do("GET", "/api/server/info", "", &full); code != 200 || full.Server.Account != "alice@%" || !strings.HasPrefix(full.Server.User, "alice@") ||
+				full.Server.Version == "" || full.Server.Charset == "" || full.Server.Port != 3306 || full.Server.Protocol != 10 || full.Server.Uptime <= 0 || full.App.Go == "" {
+				t.Errorf("server info %d %+v", code, full)
+			}
+
 			var dbs []struct {
 				Name   string
 				Tables int

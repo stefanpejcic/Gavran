@@ -95,3 +95,12 @@ test('the sidebar border drags to a new width that is remembered', async ({ page
   await page.getByTestId('resize-sidebar').dblclick();
   await expect.poll(async () => Math.round((await sidebar.boundingBox())!.width)).toBe(Math.round(before));
 });
+
+test('the start page shows the server, the connection and the limits', async ({ page }) => {
+  await login(page);
+  const info = page.getByTestId('server-info');
+  await expect(info.getByTestId('info-version')).toContainText('MySQL 8.4');
+  await expect(info.getByTestId('info-user')).toContainText('alice@');
+  await expect(info.getByTestId('info-uptime')).not.toBeEmpty();
+  await expect(info.getByTestId('info-app-version')).toHaveText('e2e');
+});

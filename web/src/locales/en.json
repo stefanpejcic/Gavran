@@ -292,5 +292,32 @@
   "view.created": "View {name} created",
   "errors.ddl.not_view": "This is a table, not a view.",
   "nav.resize": "Resize the sidebar",
-  "layout.resize_hint": "Drag to resize, double-click to reset"
+  "layout.resize_hint": "Drag to resize, double-click to reset",
+  "info.server": "Database server",
+  "info.server_name": "Server",
+  "info.host": "Host",
+  "info.connection": "Connection",
+  "info.tls": "Encrypted ({cipher})",
+  "info.no_tls": "Not encrypted",
+  "info.protocol": "Protocol version",
+  "info.user": "User",
+  "info.charset": "Server charset",
+  "info.connection_charset": "Connection charset",
+  "info.time_zone": "Time zone",
+  "info.uptime": "Uptime",
+  "info.threads": "Connections now",
+  "info.questions": "Statements since start",
+  "info.app_version": "Version",
+  "info.go": "Go",
+  "info.mode": "Connection mode",
+  "info.query_timeout": "Query time limit",
+  "info.seconds": {
+    "one": "{count} second",
+    "other": "{count} seconds"
+  },
+  "info.unlimited": "No limit",
+  "info.max_rows": "Rows per page, at most",
+  "info.import_max": "Largest import",
+  "info.source": "Source code",
+  "info.issues": "Report a problem"
 }
