@@ -63,7 +63,7 @@ func TestIntegrationTriggersEvents(t *testing.T) {
 				Scheduler string
 				Events    []struct {
 					Name, Every, Unit, Starts, Comment, Body string
-					Preserve, Enabled                       bool
+					Preserve, Enabled                        bool
 				}
 			}
 			c.do("GET", api+"/events", "", &evs)
