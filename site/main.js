@@ -405,107 +405,116 @@ if (search) {
   }
 }
 
-// the raven peeks out from behind the screenshot, and ducks back now and then, being shy; a click brings it out
-// to run a query, each click another one. It goes back by itself, after three queries or when left alone a while. Ravens like shiny things, and so do its queries.
+// the raven peeks out from behind the screenshot and attacks: a click, or the pointer lingering over the screenshot,
+// sends it flying after the pointer. When it catches it, it pecks, feathers fly, and it flies back to its spot.
 const raven = document.querySelector('[data-raven]');
-const say = document.querySelector('[data-raven-say]');
-if (raven && say) {
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const PEEK = '-3.1rem';
-  const HIDDEN = '-4.75rem';
-  const OUT = 'calc(50% - 2.25rem)';
-  const code = say.querySelector('code');
-  const result = say.querySelector('.b-say-result');
-  const queries = [
-    ['SELECT name FROM shiny_things ORDER BY sparkle DESC LIMIT 1;', 'tin foil · 1 row in set (0.00 sec)'],
-    ['EXPLAIN SELECT * FROM worms WHERE fresh = 1;', 'type: ref · key: idx_fresh · rows: 3'],
-    ['UPDATE nest SET twigs = twigs + 1 WHERE id = 1;', 'Query OK, 1 row affected (0.01 sec)'],
-    ['SELECT COUNT(*) FROM crumbs WHERE park = \'Kalemegdan\';', '42 · 1 row in set (0.00 sec)'],
-    ['CREATE INDEX idx_sparkle ON shiny_things (sparkle);', 'Query OK, 0 rows affected (0.02 sec)'],
-    ['SELECT * FROM cats WHERE awake = 1;', 'Empty set (0.00 sec) · safe to land'],
-  ];
-  let next = 0;
-  let shown = 0;
-  let out = false;
-  let busy = false;
-  const wait = (ms) => new Promise((r) => setTimeout(r, still ? 0 : ms));
+const stage = document.querySelector('.b-stage');
+if (raven && stage && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  let px = -1;
+  let py = -1;
+  let attacking = false;
+  let last = 0;
+  let linger = 0;
+  addEventListener('pointermove', (e) => {
+    px = e.clientX;
+    py = e.clientY;
+    // the pointer resting on the screenshot for a moment is a dare
+    clearTimeout(linger);
+    if (!attacking && Date.now() - last > 12000 && stage.contains(e.target)) linger = setTimeout(attack, 1500);
+  }, { passive: true });
 
-  // walk along the lane, hopping, facing the way it goes
-  async function go(to, time, face) {
-    const from = getComputedStyle(raven).insetInlineStart;
-    for (const a of raven.getAnimations()) a.cancel();
-    const t = still ? 0 : time;
-    const move = raven.animate([{ insetInlineStart: from }, { insetInlineStart: to }], { duration: t, easing: 'cubic-bezier(0.3, 0.6, 0.4, 1)', fill: 'forwards' });
-    const hop = t
-      ? raven.animate([{ transform: `scaleX(${face}) translateY(0) rotate(-4deg)` }, { transform: `scaleX(${face}) translateY(-6px) rotate(4deg)` }], {
-          duration: 160,
-          iterations: Math.max(1, Math.round(t / 160)),
-          direction: 'alternate',
-        })
-      : null;
-    // a newer move cancels this one, which is fine
-    await move.finished.catch(() => {});
-    hop?.cancel();
-  }
+  const frame = () => new Promise((r) => requestAnimationFrame(r));
 
-  // types the query a few characters at a time, then shows what the server said
-  async function run() {
-    const [sql, answer] = queries[next];
-    next = (next + 1) % queries.length;
-    shown++;
-    say.hidden = false;
-    result.textContent = '';
-    code.textContent = '';
-    code.classList.add('typing');
-    for (let i = 1; i <= sql.length; i += 2) {
-      code.textContent = sql.slice(0, i);
-      await wait(22);
+  // feathers burst from where it pecked
+  function feathers(x, y) {
+    for (let i = 0; i < 7; i++) {
+      const f = document.createElement('span');
+      f.className = 'b-feather';
+      f.style.left = `${x}px`;
+      f.style.top = `${y}px`;
+      document.body.append(f);
+      const a = Math.random() * Math.PI * 2;
+      const d = 30 + Math.random() * 40;
+      f.animate(
+        [
+          { transform: 'translate(-50%, -50%) rotate(0deg)', opacity: 1 },
+          { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d + 30}px)) rotate(${Math.random() * 360}deg)`, opacity: 0 },
+        ],
+        { duration: 900 + Math.random() * 400, easing: 'cubic-bezier(0.2, 0.6, 0.4, 1)' },
+      ).finished.then(() => f.remove());
     }
-    code.textContent = sql;
-    code.classList.remove('typing');
-    await wait(350);
-    result.textContent = answer;
   }
 
-  // back behind the screenshot: the bubble goes, the raven hops home
-  let timer = 0;
-  async function home() {
-    clearTimeout(timer);
-    busy = true;
-    say.hidden = true;
-    shown = 0;
-    await go(PEEK, 650, -1);
-    raven.style.transform = '';
-    out = false;
-    busy = false;
-  }
-
-  // while nobody clicks, it ducks behind the picture every few seconds and peeks out again
-  // a click always wins: it stops a duck halfway and brings the raven out
-  async function duck() {
-    if (!out && !busy && !still && !document.hidden) {
-      await go(HIDDEN, 350, -1);
-      if (!out) await wait(1800 + Math.random() * 1500);
-      if (!out) await go(PEEK, 700, 1);
-      if (!out) raven.style.transform = '';
+  async function attack() {
+    if (attacking) return;
+    attacking = true;
+    last = Date.now();
+    clearTimeout(linger);
+    const home = raven.getBoundingClientRect();
+    const bird = raven.cloneNode(true);
+    bird.removeAttribute('data-raven');
+    bird.classList.add('b-flying');
+    document.body.append(bird);
+    raven.style.visibility = 'hidden';
+    const size = home.width;
+    let x = home.left;
+    let y = home.top;
+    let face = -1;
+    const place = (tilt = 0) => {
+      bird.style.transform = `translate(${x}px, ${y}px) scaleX(${face}) rotate(${tilt}deg)`;
+    };
+    // chase the pointer for a few seconds, a little faster than a hand moves a mouse at ease
+    const start = performance.now();
+    let caught = false;
+    while (performance.now() - start < 3500) {
+      await frame();
+      const tx = (px < 0 ? innerWidth / 2 : px) - size * 0.85;
+      const ty = (py < 0 ? innerHeight / 2 : py) - size * 0.35;
+      const dx = tx - x;
+      const dy = ty - y;
+      const dist = Math.hypot(dx, dy);
+      if (Math.abs(dx) > 4) face = dx < 0 ? -1 : 1;
+      if (dist < 14) {
+        caught = true;
+        break;
+      }
+      const step = Math.min(dist, 11);
+      x += (dx / dist) * step;
+      y += (dy / dist) * step + Math.sin(performance.now() / 70) * 1.5;
+      place(Math.sin(performance.now() / 60) * 8);
     }
-    setTimeout(duck, 4000 + Math.random() * 3000);
-  }
-  setTimeout(duck, 4000);
-
-  raven.addEventListener('click', async () => {
-    if (busy) return;
-    busy = true;
-    clearTimeout(timer);
-    if (!out) {
-      out = true;
-      await go(OUT, 900, 1);
+    if (caught) {
+      // three quick pecks, the screenshot flinches, feathers fly
+      const tip = face > 0 ? x + size * 0.95 : x + size * 0.05;
+      stage.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(3px)' }, { transform: 'translateX(0)' }], { duration: 260, iterations: 2 });
+      for (let i = 0; i < 3; i++) {
+        place(face * 28);
+        await new Promise((r) => setTimeout(r, 90));
+        place(0);
+        await new Promise((r) => setTimeout(r, 90));
+      }
+      feathers(tip, y + size * 0.35);
     }
-    await run();
-    busy = false;
-    // it goes back on its own: soon after its third query, or when nobody clicks for a while
-    timer = setTimeout(home, shown >= 3 ? 3000 : 8000);
-  });
+    // fly back to its spot behind the screenshot
+    while (true) {
+      await frame();
+      const now = raven.getBoundingClientRect();
+      const dx = now.left - x;
+      const dy = now.top - y;
+      const dist = Math.hypot(dx, dy);
+      face = dx < 0 ? -1 : 1;
+      if (dist < 12) break;
+      const step = Math.min(dist, 14);
+      x += (dx / dist) * step;
+      y += (dy / dist) * step;
+      place(Math.sin(performance.now() / 60) * 6);
+    }
+    bird.remove();
+    raven.style.visibility = '';
+    attacking = false;
+  }
+
+  raven.addEventListener('click', attack);
 }
 
 // the 404 raven's query asks for the address that was opened

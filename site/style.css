@@ -1608,70 +1608,36 @@ main:has(.notfound){
     stroke-width: 2;
   }
 }
-/* what the raven types, above it, reaching over the edge of the screenshot if it has to */
-.b-say {
-  position: absolute;
-  z-index: 3;
-  inset-block-end: 4.5rem;
-  inset-inline-end: calc((100% - 100vw) / 2 + 0.75rem);
-  inline-size: max-content;
-  max-inline-size: 21rem;
-  padding: 0.6rem 0.8rem;
-  font: 0.8rem/1.45 var(--font-mono);
-  text-align: start;
-  background: var(--color-surface-raised);
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  box-shadow: 0 10px 30px rgb(0 0 0 / 0.15);
+/* the raven flying after the pointer, above everything, and the feathers it knocks loose */
+.b-flying {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  z-index: 50;
+  inline-size: 4.5rem;
+  block-size: 4.5rem;
+  filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.25));
+  pointer-events: none;
+  animation: none;
 }
-.b-say[hidden] {
-  display: none;
-}
-.b-say::after {
-  content: '';
-  position: absolute;
-  inset-block-end: -7px;
-  inset-inline-end: 2.5rem;
-  inline-size: 12px;
-  block-size: 12px;
-  background: inherit;
-  border-inline-end: 1px solid var(--color-border);
-  border-block-end: 1px solid var(--color-border);
-  transform: rotate(45deg);
-}
-.b-say code {
-  display: block;
-  white-space: pre-wrap;
-  color: var(--color-text);
-}
-.b-say code.typing::after {
-  content: '▍';
-  animation: b-caret 1s steps(1) infinite;
-}
-@keyframes b-caret {
-  50% {
-    opacity: 0;
-  }
-}
-.b-say-result {
-  display: block;
-  margin-block-start: 0.25rem;
-  color: var(--color-accent);
-}
-.b-say-result:empty {
-  display: none;
+.b-feather {
+  position: fixed;
+  z-index: 49;
+  inline-size: 10px;
+  block-size: 4px;
+  background: #2d2850;
+  border-radius: 50%;
+  pointer-events: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .b-mascot,
-  .b-eye,
-  .b-say code.typing::after {
+  .b-eye {
     animation: none;
   }
 }
 /* below this width the margin beside the screenshot is too narrow for it */
 @media (max-width: 1399px) {
-  .b-lane,
-  .b-say {
+  .b-lane {
     display: none;
   }
 }
@@ -1690,7 +1656,6 @@ main:has(.notfound){
   border-radius: var(--radius);
 }
 /* the site's code style is for inline code; here the query is the whole text */
-.b-say code,
 .lost-query code {
   padding: 0;
   font-size: inherit;
