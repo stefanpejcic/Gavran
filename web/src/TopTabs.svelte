@@ -32,7 +32,8 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-1);
-    margin-block-end: var(--space-3);
+    /* the tabs sit close under the header, inside the page's top padding */
+    margin-block: calc(var(--space-2) - var(--space-4)) var(--space-3);
     border-block-end: 1px solid var(--color-border);
   }
   a {
