@@ -7,6 +7,7 @@
   import { i18n } from './lib/locale.svelte';
   import { nav } from './lib/nav.svelte';
   import { tablePath } from './lib/table';
+  import { loadSchemas } from './lib/schemas';
   import Modal from './Modal.svelte';
 
   // with view set the form edits that view, otherwise it makes a new one, from definition if given
@@ -14,9 +15,10 @@
     db,
     view = '',
     definition = '',
+    schema,
     onclose,
     onsaved,
-  }: { db: string; view?: string; definition?: string; onclose: () => void; onsaved: (name: string) => void } = $props();
+  }: { db: string; view?: string; definition?: string; schema?: string; onclose: () => void; onsaved: (name: string, schema?: string) => void } = $props();
 
   const t = $derived(i18n.t);
   // svelte-ignore state_referenced_locally
@@ -24,6 +26,11 @@
   let algorithm = $state('');
   let security = $state('');
   let checkOption = $state('');
+  // a new PostgreSQL view goes into one of the database's schemas; PostgreSQL views have no algorithm
+  const pg = nav.postgres;
+  // svelte-ignore state_referenced_locally
+  let toSchema = $state(schema ?? 'public');
+  let schemas = $state<string[]>(['public']);
   let error = $state<unknown>(null);
   let host = $state<HTMLDivElement>();
   let editor: Editor | undefined;
@@ -39,6 +46,7 @@
       onChange: () => {},
     });
     void load();
+    if (pg && !view) void loadSchemas(db).then((l) => (schemas = l));
   });
 
   onDestroy(() => editor?.destroy());
@@ -52,7 +60,7 @@
     }
     if (!view) return;
     try {
-      const v = await api<{ definition: string; algorithm: string; security: string; checkOption: string }>('GET', `${tablePath(db, view)}/view`);
+      const v = await api<{ definition: string; algorithm: string; security: string; checkOption: string }>('GET', `${tablePath(db, view, schema)}/view`);
       editor?.setDoc(v.definition);
       algorithm = v.algorithm === 'UNDEFINED' ? '' : v.algorithm;
       security = v.security === 'DEFINER' ? '' : v.security;
@@ -64,12 +72,12 @@
 
   async function save() {
     error = null;
-    const body = { name: name.trim(), definition: editor?.view.state.doc.toString() ?? '', algorithm, security, checkOption };
+    const body = { name: name.trim(), definition: editor?.view.state.doc.toString() ?? '', algorithm, security, checkOption, schema: pg && !view ? toSchema : undefined };
     try {
-      const path = view ? `${tablePath(db, view)}/view` : `/api/databases/${encodeURIComponent(db)}/views`;
+      const path = view ? `${tablePath(db, view, schema)}/view` : `/api/databases/${encodeURIComponent(db)}/views`;
       const title = view ? t('view.edit_title', { name: view }) : t('view.create_title');
       const ran = await applyDDL(path, body, { title, confirm: t('structure.apply') }, view ? t('view.saved') : t('view.created', { name: body.name }));
-      if (ran !== null) onsaved(view || body.name);
+      if (ran !== null) onsaved(view || body.name, pg ? (view ? schema : toSchema) : undefined);
     } catch (e) {
       error = e;
     }
@@ -83,19 +91,29 @@
       <!-- svelte-ignore a11y_autofocus -->
       <input class="input" bind:value={name} required maxlength="64" autofocus data-testid="view-name" />
     </label>
+    {#if pg}
+      <label class="form-field">
+        <span>{t('structure.schema')}</span>
+        <select class="input" bind:value={toSchema} data-testid="view-schema">
+          {#each schemas as s (s)}<option value={s}>{s}</option>{/each}
+        </select>
+      </label>
+    {/if}
   {/if}
   <div class="form-field">
     <span>{t('view.definition')}</span>
     <div class="editor" bind:this={host} data-testid="view-definition"></div>
   </div>
   <div class="row">
-    <label class="form-field">
-      <span>{t('view.algorithm')}</span>
-      <select class="input" bind:value={algorithm} data-testid="view-algorithm">
-        <option value="">{t('structure.server_default')}</option>
-        {#each ['MERGE', 'TEMPTABLE'] as a (a)}<option value={a}>{a}</option>{/each}
-      </select>
-    </label>
+    {#if !pg}
+      <label class="form-field">
+        <span>{t('view.algorithm')}</span>
+        <select class="input" bind:value={algorithm} data-testid="view-algorithm">
+          <option value="">{t('structure.server_default')}</option>
+          {#each ['MERGE', 'TEMPTABLE'] as a (a)}<option value={a}>{a}</option>{/each}
+        </select>
+      </label>
+    {/if}
     <label class="form-field">
       <span>{t('view.security')}</span>
       <select class="input" bind:value={security} data-testid="view-security">

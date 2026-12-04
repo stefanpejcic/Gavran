@@ -43,7 +43,7 @@ export function dbTabs(db: string, postgres = false): Tab[] {
   const all: Tab[] = [
     { id: 'structure', route: { db }, pg: true },
     { id: 'sql', route: { sql: true, db }, pg: true },
-    { id: 'search', route: at('search') },
+    { id: 'search', route: at('search'), pg: true },
     { id: 'query', route: at('query') },
     { id: 'export', route: at('export'), pg: true },
     { id: 'import', route: at('import'), pg: true },

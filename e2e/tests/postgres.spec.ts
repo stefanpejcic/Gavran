@@ -23,8 +23,7 @@ test('PostgreSQL: databases, schemas, browsing and the tabs that work so far', a
 
   await page.goto('/db/shop');
   await expect(page.getByTestId('nav-tables')).toContainText('reports.daily_sales');
-  await expect(page.getByTestId('top-tabs').locator('a')).toHaveText(['Structure', 'SQL', 'Export', 'Import', 'Operations']);
-  await expect(page.getByTestId('view-create')).toHaveCount(0);
+  await expect(page.getByTestId('top-tabs').locator('a')).toHaveText(['Structure', 'SQL', 'Search', 'Export', 'Import', 'Operations']);
 
   await page.getByTestId('nav-tables').getByText('customers', { exact: true }).click();
   const grid = page.getByTestId('rows-grid');
@@ -229,6 +228,45 @@ test('PostgreSQL: export a database as SQL and import it into another', async ({
     await expect(page.getByTestId('tables-table')).toContainText('daily_sales');
     await page.goto(`/db/${db}/table/order_totals`);
     await expect(page.getByTestId('rows-grid').locator('tbody tr')).not.toHaveCount(0);
+  } finally {
+    await runSQL(page, `DROP DATABASE IF EXISTS ${db} WITH (FORCE)`);
+  }
+});
+
+test('PostgreSQL: search a database and create and edit a view', async ({ page }) => {
+  const db = `alice_pg_view_${Date.now()}`;
+  await login(page, 'alice', 'PostgreSQL 17');
+  await runSQL(page, `CREATE DATABASE ${db}`);
+  try {
+    await runSQLIn(page, db, "CREATE SCHEMA crm; CREATE TABLE crm.people (id int PRIMARY KEY, name text); INSERT INTO crm.people VALUES (1, 'Ana Petrović'), (2, 'Marko')");
+    await page.goto(`/db/${db}/search`);
+    await page.getByTestId('db-search-term').fill('petrović');
+    await page.getByTestId('db-search-run').click();
+    await expect(page.getByTestId('db-search-hit')).toHaveCount(1);
+    await page.getByTestId('db-search-hit').getByRole('link', { name: 'crm.people' }).click();
+    await expect(page).toHaveURL(/\/table\/people\?schema=crm&q=/);
+    await expect(page.getByTestId('rows-grid').locator('tbody tr')).toHaveCount(1);
+
+    await page.goto(`/db/${db}`);
+    await page.getByTestId('view-create').click();
+    await expect(page.getByTestId('view-algorithm')).toHaveCount(0);
+    await page.getByTestId('view-name').fill('names');
+    await page.getByTestId('view-schema').selectOption('crm');
+    await page.getByTestId('view-definition').getByTestId('sql-editor').click();
+    await page.keyboard.insertText('SELECT id, name FROM crm.people');
+    await page.getByTestId('view-form-submit').click();
+    await expect(page.getByTestId('dialog-sql')).toContainText('CREATE VIEW "crm"."names" AS SELECT id, name FROM crm.people');
+    await page.getByTestId('dialog-confirm').click();
+    await expect(page).toHaveURL(new RegExp(`/db/${db}/table/names\\?schema=crm$`));
+    await expect(page.getByTestId('rows-grid').locator('tbody tr')).toHaveCount(2);
+
+    await page.getByTestId('table-tab-structure').click();
+    await page.getByTestId('view-edit').click();
+    await page.getByTestId('view-check').selectOption('LOCAL');
+    await page.getByTestId('view-form-submit').click();
+    await expect(page.getByTestId('dialog-sql')).toContainText('CREATE OR REPLACE VIEW "crm"."names"');
+    await page.getByTestId('dialog-confirm').click();
+    await expect(page.getByTestId('notice')).toContainText('View changed');
   } finally {
     await runSQL(page, `DROP DATABASE IF EXISTS ${db} WITH (FORCE)`);
   }

@@ -201,9 +201,7 @@
     </button>
     <button class="btn" type="button" onclick={() => run('explain')} disabled={!!running} data-testid="sql-explain">{t('sql.explain')}</button>
     {#if db}
-      {#if !nav.postgres}
-        <button class="btn" type="button" onclick={() => (viewFrom = pick('current'))} data-testid="sql-create-view">{t('view.create')}</button>
-      {/if}
+      <button class="btn" type="button" onclick={() => (viewFrom = pick('current'))} data-testid="sql-create-view">{t('view.create')}</button>
     {/if}
     {#if running}
       <button class="btn btn-danger" type="button" onclick={cancel} data-testid="sql-cancel">{t('sql.cancel')}</button>
@@ -303,10 +301,10 @@
     {db}
     definition={viewFrom}
     onclose={() => (viewFrom = null)}
-    onsaved={(name) => {
+    onsaved={(name, schema) => {
       viewFrom = null;
       void nav.loadTables(db);
-      router.go({ db, table: name });
+      router.go(schema ? { db, table: name, schema } : { db, table: name });
     }}
   />
 {/if}

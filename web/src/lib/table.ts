@@ -49,6 +49,8 @@ export interface Structure {
   triggers: Trigger[];
   key: string[] | null;
   view: boolean;
+  // PostgreSQL's relation kind: r a table, v a view, m a materialized view, f a foreign table
+  kind?: string;
   // only the structure endpoint sends these, for editing
   definitions?: ColumnDef[];
   options?: TableOptions;

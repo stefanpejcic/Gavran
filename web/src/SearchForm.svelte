@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <script lang="ts">
+  import { tableId } from './lib/schemas';
   import { api } from './lib/api';
   import { errorMessage } from './lib/errors';
   import { formatCount } from './lib/format';
@@ -11,6 +12,7 @@
 
   interface Hit {
     table: string;
+    schema?: string;
     count: number;
     error?: { number?: number; message: string };
   }
@@ -56,16 +58,16 @@
     {#if hits.length}
       <table class="list" data-testid="db-search-results">
         <tbody>
-          {#each hits as h (h.table)}
+          {#each hits as h (tableId({ name: h.table, schema: h.schema }))}
             <tr data-testid="db-search-hit">
               <td>
                 <a
-                  href={href({ db, table: h.table, search: searched })}
+                  href={href({ db, table: h.table, schema: h.schema, search: searched })}
                   onclick={(e) => {
                     if (e.button !== 0 || e.metaKey || e.ctrlKey) return;
                     e.preventDefault();
-                    router.go({ db, table: h.table, search: searched });
-                  }}>{h.table}</a
+                    router.go({ db, table: h.table, schema: h.schema, search: searched });
+                  }}>{tableId({ name: h.table, schema: h.schema })}</a
                 >
               </td>
               <td class="num">

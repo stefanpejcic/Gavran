@@ -179,7 +179,7 @@
     {/if}
   {:else}
   <div class="actions-bar">
-    {#if structure.view && !nav.postgres}
+    {#if structure.view && structure.kind !== 'm'}
       <button class="btn" type="button" onclick={() => (form = { kind: 'view' })} data-testid="view-edit">{t('view.edit')}</button>
     {/if}
     {#if structure.options}
@@ -328,7 +328,7 @@
   {@const mode = form.kind}
   <MoveTableForm {mode} {db} {table} {schema} onsave={(r) => saveMove(mode, r)} onclose={() => (form = null)} />
 {:else if form?.kind === 'view'}
-  <ViewForm {db} view={table} onclose={() => (form = null)} onsaved={() => ((form = null), onchanged())} />
+  <ViewForm {db} view={table} {schema} onclose={() => (form = null)} onsaved={() => ((form = null), onchanged())} />
 {/if}
 
 <style>

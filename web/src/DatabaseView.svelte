@@ -120,9 +120,7 @@
     {#if tab === 'structure'}
       <div class="head-actions">
         <button class="btn btn-primary" type="button" onclick={() => (creating = true)} data-testid="table-create">{t('structure.create_table')}</button>
-        {#if !nav.postgres}
-          <button class="btn" type="button" onclick={() => (creatingView = true)} data-testid="view-create">{t('view.create')}</button>
-        {/if}
+        <button class="btn" type="button" onclick={() => (creatingView = true)} data-testid="view-create">{t('view.create')}</button>
       </div>
     {/if}
   </div>
@@ -293,10 +291,10 @@
   <ViewForm
     {db}
     onclose={() => (creatingView = false)}
-    onsaved={(name) => {
+    onsaved={(name, schema) => {
       creatingView = false;
       void nav.loadTables(db);
-      router.go({ db, table: name });
+      router.go(schema ? { db, table: name, schema } : { db, table: name });
     }}
   />
 {/if}
