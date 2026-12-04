@@ -20,8 +20,9 @@ type queryResult struct {
 		Affected  *int64
 		Warnings  int
 		Error     *struct {
-			Number  int
-			Message string
+			Number   int
+			SQLState string
+			Message  string
 		}
 	}
 	Stopped bool

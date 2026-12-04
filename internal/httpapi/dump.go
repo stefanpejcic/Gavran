@@ -4,6 +4,7 @@ package httpapi
 
 import (
 	"compress/gzip"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"io"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/stefanpejcic/gavran/internal/browse"
 	"github.com/stefanpejcic/gavran/internal/dump"
+	"github.com/stefanpejcic/gavran/internal/pg"
 	"github.com/stefanpejcic/gavran/internal/schema"
 )
 
@@ -35,6 +37,11 @@ func (d *dataAPI) export(w http.ResponseWriter, r *http.Request, c conn) {
 	_, tableFormat := dump.TableFormats[format]
 	if format != "sql" && !tableFormat || tableFormat && len(tables) != 1 {
 		writeError(w, http.StatusBadRequest, "request.invalid")
+		return
+	}
+	// SQL dumps of PostgreSQL come with structure editing; tables export as CSV, JSON, Markdown and XLSX already
+	if c.srv.IsPostgres() && !tableFormat {
+		writeError(w, http.StatusBadRequest, "export.postgres_sql")
 		return
 	}
 	name := database
@@ -65,9 +72,24 @@ func (d *dataAPI) export(w http.ResponseWriter, r *http.Request, c conn) {
 		out = gz
 	}
 	var err error
-	if tableFormat {
+	switch {
+	case c.srv.IsPostgres() && tableFormat:
+		// a PostgreSQL table sits in a schema, public unless the request names another
+		nsp := q.Get("schema")
+		if nsp == "" {
+			nsp = "public"
+		}
+		var db *sql.DB
+		var ps pg.Structure
+		if db, err = d.dbFor(r.Context(), c, database); err == nil {
+			ps, err = pg.ReadStructure(r.Context(), db, nsp, tables[0])
+		}
+		if err == nil {
+			err = dump.ExportTablePG(r.Context(), db, nsp, tables[0], ps.Columns, "", nil, format, out)
+		}
+	case tableFormat:
 		err = dump.ExportTable(r.Context(), c.db, database, tables[0], "", nil, format, out)
-	} else {
+	default:
 		err = dump.ExportSQL(r.Context(), c.db, c.srv, dump.Options{
 			Database: database, Tables: tables, Version: d.o.Version,
 			Structure: q.Get("structure") != "0", Data: q.Get("data") != "0", Drop: q.Get("drop") != "0",
@@ -185,6 +207,10 @@ func (d *dataAPI) exportRows(w http.ResponseWriter, r *http.Request, c conn, t b
 		return
 	}
 	_, tableFormat := dump.TableFormats[req.Format]
+	if t.Postgres && !tableFormat {
+		writeError(w, http.StatusBadRequest, "export.postgres_sql")
+		return
+	}
 	if len(req.Keys) > d.maxRows() || !tableFormat && req.Format != "sql" {
 		writeError(w, http.StatusBadRequest, "request.invalid")
 		return
@@ -202,9 +228,12 @@ func (d *dataAPI) exportRows(w http.ResponseWriter, r *http.Request, c conn, t b
 	h := w.Header()
 	h.Set("Content-Type", ctype)
 	h.Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": name}))
-	if tableFormat {
+	switch {
+	case t.Postgres:
+		err = dump.ExportTablePG(r.Context(), c.db, t.Schema, t.Name, t.Columns, where, args, req.Format, w)
+	case tableFormat:
 		err = dump.ExportTable(r.Context(), c.db, t.Database, t.Name, where, args, req.Format, w)
-	} else {
+	default:
 		err = dump.ExportInserts(r.Context(), c.db, t.Database, t.Name, where, args, w)
 	}
 	if err != nil {

@@ -58,9 +58,16 @@ func (d *dataAPI) runQuery(w http.ResponseWriter, r *http.Request, c conn) {
 	if !decodeJSONLimit(w, r, &req, maxQueryText) {
 		return
 	}
-	sp := query.NewSplitter(strings.NewReader(req.SQL))
 	var sts []query.Statement
-	for {
+	if c.srv.IsPostgres() {
+		sts = query.SplitPG(req.SQL)
+		if len(sts) > maxStatements {
+			writeError(w, http.StatusBadRequest, "query.too_many_statements")
+			return
+		}
+	}
+	sp := query.NewSplitter(strings.NewReader(req.SQL))
+	for !c.srv.IsPostgres() {
 		st, err := sp.Next()
 		if errors.Is(err, io.EOF) {
 			break
@@ -94,7 +101,13 @@ func (d *dataAPI) runQuery(w http.ResponseWriter, r *http.Request, c conn) {
 
 	ctx, cancel := d.timeout(r.Context())
 	defer cancel()
-	sess, err := query.Open(ctx, c.db, query.Options{Database: req.Database, MaxRows: d.maxRows(), Timeout: d.o.QueryTimeout, Server: c.srv})
+	// on PostgreSQL the chosen database has a pool of its own
+	db, err := d.dbFor(ctx, c, req.Database)
+	if err != nil {
+		writeDBError(w, err)
+		return
+	}
+	sess, err := query.Open(ctx, db, query.Options{Database: req.Database, MaxRows: d.maxRows(), Timeout: d.o.QueryTimeout, Server: c.srv})
 	if err != nil {
 		writeQueryError(w, err)
 		return
@@ -131,7 +144,11 @@ func (d *dataAPI) cancelQuery(w http.ResponseWriter, r *http.Request, c conn) {
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
-	if err := query.Kill(c.db, id); err != nil {
+	kill := query.Kill
+	if c.srv.IsPostgres() {
+		kill = query.KillPG
+	}
+	if err := kill(c.db, id); err != nil {
 		writeQueryError(w, err)
 		return
 	}

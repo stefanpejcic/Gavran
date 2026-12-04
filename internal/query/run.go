@@ -13,6 +13,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/go-sql-driver/mysql"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/stefanpejcic/gavran/internal/dialect"
 )
@@ -29,10 +30,11 @@ type Column struct {
 	Type string `json:"type"`
 }
 
-// Error is a MySQL error as the server sent it.
+// Error is the server's error as it sent it: a number from MySQL, a SQLSTATE from PostgreSQL.
 type Error struct {
-	Number  uint16 `json:"number"`
-	Message string `json:"message"`
+	Number   uint16 `json:"number,omitempty"`
+	SQLState string `json:"sqlstate,omitempty"`
+	Message  string `json:"message"`
 }
 
 // Result is the outcome of one statement.
@@ -161,6 +163,20 @@ func Open(ctx context.Context, db *sql.DB, o Options) (*Session, error) {
 		return nil, err
 	}
 	s := &Session{conn: conn, db: db, o: o}
+	if o.Server.IsPostgres() {
+		// a PostgreSQL connection already belongs to its database, so there is nothing like USE to run
+		if err := conn.QueryRowContext(ctx, "SELECT pg_backend_pid()").Scan(&s.id); err != nil {
+			_ = conn.Close()
+			return nil, err
+		}
+		if o.Timeout > 0 {
+			if _, err := conn.ExecContext(ctx, "SET statement_timeout = "+strconv.FormatInt(o.Timeout.Milliseconds(), 10)); err != nil {
+				_ = conn.Close()
+				return nil, err
+			}
+		}
+		return s, nil
+	}
 	if err := conn.QueryRowContext(ctx, "SELECT CONNECTION_ID()").Scan(&s.id); err != nil {
 		_ = conn.Close()
 		return nil, err
@@ -201,6 +217,22 @@ func Kill(db *sql.DB, id int64) error {
 	return err
 }
 
+// KillPG stops a running PostgreSQL statement from another connection of the same user.
+func KillPG(db *sql.DB, pid int64) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_, err := db.ExecContext(ctx, "SELECT pg_cancel_backend($1)", pid)
+	return err
+}
+
+func (s *Session) kill() {
+	if s.o.Server.IsPostgres() {
+		_ = KillPG(s.db, s.id)
+		return
+	}
+	_ = Kill(s.db, s.id)
+}
+
 // Exec runs one statement, cancelling it on the server when ctx ends.
 func (s *Session) Exec(ctx context.Context, st Statement) Result {
 	res := Result{SQL: st.SQL, Line: st.Line}
@@ -209,21 +241,27 @@ func (s *Session) Exec(ctx context.Context, st Statement) Result {
 	go func() {
 		select {
 		case <-ctx.Done():
-			_ = Kill(s.db, s.id)
+			s.kill()
 		case <-done:
 		}
 	}()
 
 	start := time.Now()
 	var err error
-	if ReturnsRows(st.SQL) {
+	returns := ReturnsRows(st.SQL)
+	if s.o.Server.IsPostgres() {
+		returns = ReturnsRowsPG(st.SQL)
+	}
+	if returns {
 		err = s.query(ctx, st.SQL, &res)
 	} else {
 		var r sql.Result
 		if r, err = s.conn.ExecContext(ctx, st.SQL); err == nil {
 			n, _ := r.RowsAffected()
 			res.Affected = &n
-			res.InsertID, _ = r.LastInsertId()
+			if !s.o.Server.IsPostgres() {
+				res.InsertID, _ = r.LastInsertId()
+			}
 		}
 	}
 	res.Ms = time.Since(start).Milliseconds()
@@ -232,7 +270,7 @@ func (s *Session) Exec(ctx context.Context, st Statement) Result {
 		return res
 	}
 	var warnings int
-	if s.conn.QueryRowContext(ctx, "SELECT @@warning_count").Scan(&warnings) == nil {
+	if !s.o.Server.IsPostgres() && s.conn.QueryRowContext(ctx, "SELECT @@warning_count").Scan(&warnings) == nil {
 		res.Warnings = warnings
 	}
 	return res
@@ -292,8 +330,14 @@ func encode(typ string, b sql.RawBytes) any {
 	if b == nil {
 		return nil
 	}
+	if typ == "BYTEA" && len(b) >= 2 && b[0] == '\\' && b[1] == 'x' {
+		// PostgreSQL sends bytea as \x and hex digits through the simple protocol
+		if d, err := hex.DecodeString(string(b[2:])); err == nil {
+			b = d
+		}
+	}
 	switch typ {
-	case "BLOB", "TINYBLOB", "MEDIUMBLOB", "LONGBLOB", "BINARY", "VARBINARY", "GEOMETRY", "BIT":
+	case "BLOB", "TINYBLOB", "MEDIUMBLOB", "LONGBLOB", "BINARY", "VARBINARY", "GEOMETRY", "BIT", "BYTEA":
 		n := len(b)
 		if n > binaryPreview {
 			b = b[:binaryPreview]
@@ -313,6 +357,10 @@ func toError(ctx context.Context, err error) *Error {
 	var me *mysql.MySQLError
 	if errors.As(err, &me) {
 		return &Error{Number: me.Number, Message: me.Message}
+	}
+	var pe *pgconn.PgError
+	if errors.As(err, &pe) {
+		return &Error{SQLState: pe.Code, Message: pe.Message}
 	}
 	if ctx.Err() != nil {
 		return &Error{Number: 1317, Message: "Query execution was interrupted"}

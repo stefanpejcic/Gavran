@@ -246,3 +246,29 @@ func RowKey(cols []schema.Column, idx []schema.Index) []string {
 	}
 	return nil
 }
+
+// ColumnNames feeds the SQL editor's autocomplete: tables of public by their name, the rest as schema.table.
+func ColumnNames(ctx context.Context, db *sql.DB) (map[string][]string, error) {
+	rows, err := db.QueryContext(ctx, `SELECT n.nspname, c.relname, a.attname
+		FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+		WHERE c.relkind IN ('r', 'p', 'v', 'm', 'f') AND a.attnum > 0 AND NOT a.attisdropped
+			AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg\_toast%'
+			AND has_schema_privilege(n.oid, 'USAGE')
+		ORDER BY n.nspname, c.relname, a.attnum`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string][]string{}
+	for rows.Next() {
+		var nsp, table, col string
+		if err := rows.Scan(&nsp, &table, &col); err != nil {
+			return nil, err
+		}
+		if nsp != "public" {
+			table = nsp + "." + table
+		}
+		out[table] = append(out[table], col)
+	}
+	return out, rows.Err()
+}

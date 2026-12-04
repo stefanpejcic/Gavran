@@ -248,6 +248,20 @@ func (d *dataAPI) tables(w http.ResponseWriter, r *http.Request, c conn) {
 
 // completions feeds the SQL editor's autocomplete with one database's tables and columns.
 func (d *dataAPI) completions(w http.ResponseWriter, r *http.Request, c conn) {
+	if c.srv.IsPostgres() {
+		db, err := d.dbFor(r.Context(), c, r.PathValue("db"))
+		if err != nil {
+			writeDBError(w, err)
+			return
+		}
+		m, err := pg.ColumnNames(r.Context(), db)
+		if err != nil {
+			writeQueryError(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, m)
+		return
+	}
 	m, err := schema.ColumnNames(r.Context(), c.db, r.PathValue("db"))
 	if err != nil {
 		writeQueryError(w, err)
