@@ -418,10 +418,12 @@ if (raven && stage && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
   let over = 0;
   let seen = 0;
   const ready = () => !attacking && Date.now() - last > 6000 && raven.offsetParent !== null;
+  let moved = 0;
   addEventListener('pointermove', (e) => {
     const now = Date.now();
     px = e.clientX;
     py = e.clientY;
+    moved = now;
     if (!ready()) return;
     // coming close is a dare
     const r = raven.getBoundingClientRect();
@@ -495,7 +497,8 @@ if (raven && stage && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const t = performance.now() - start;
       // too early to strike: it darts at random spots around the pointer, each one a little closer, like a bird
       // sizing up its prey, then dives straight at it
-      const hunting = t < chase;
+      // a pointer that holds still gets no show: after a short swoop the raven goes straight for it
+      const hunting = t < chase && (t < 350 || Date.now() - moved < 300);
       if (hunting && (t > dartUntil || Math.hypot(x - (px + dart.x), y - (py + dart.y)) < 18)) {
         const reach = 35 + 110 * (1 - t / chase);
         const a = Math.random() * Math.PI * 2;
@@ -550,7 +553,7 @@ if (raven && stage && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     attacking = false;
   }
 
-  raven.addEventListener('click', () => attack(2200));
+  raven.addEventListener('click', () => attack(600));
 }
 
 // the 404 raven's query asks for the address that was opened
