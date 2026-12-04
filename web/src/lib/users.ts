@@ -33,7 +33,8 @@ export interface GrantLine {
 
 export interface GrantsInfo {
   grants: GrantLine[];
-  privileges: { global: string[]; database: string[]; table: string[] };
+  // PostgreSQL adds schemas, and its global level holds role attributes
+  privileges: { global: string[]; database: string[]; table: string[]; schema?: string[] };
 }
 
 // the privileges a column can carry on its own

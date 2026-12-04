@@ -18,19 +18,19 @@ test('PostgreSQL: databases, schemas, browsing and the tabs that work so far', a
   await expect(page.getByTestId('nav-databases')).toContainText('shop');
   await expect(page.getByTestId('nav-databases')).toContainText('edge_cases');
   await page.goto('/server/databases');
-  await expect(page.getByTestId('top-tabs').locator('a')).toHaveCount(8);
+  await expect(page.getByTestId('top-tabs').locator('a')).toHaveCount(9);
   await expect(page.getByTestId('db-create')).toBeVisible();
 
   await page.goto('/db/shop');
   await expect(page.getByTestId('nav-tables')).toContainText('reports.daily_sales');
-  await expect(page.getByTestId('top-tabs').locator('a')).toHaveText(['Structure', 'SQL', 'Search', 'Export', 'Import', 'Operations']);
+  await expect(page.getByTestId('top-tabs').locator('a')).toHaveText(['Structure', 'SQL', 'Search', 'Export', 'Import', 'Operations', 'Privileges']);
 
   await page.getByTestId('nav-tables').getByText('customers', { exact: true }).click();
   const grid = page.getByTestId('rows-grid');
   await expect(grid.locator('tbody tr')).toHaveCount(5);
   await page.getByTestId('sort-name').click();
   await expect(grid.locator('tbody tr').first().locator('td[data-col="name"]')).toHaveText('Ana Petrović');
-  await expect(page.getByTestId('top-tabs').locator('a')).toHaveText(['Browse', 'Structure', 'SQL', 'Search', 'Insert', 'Export', 'Import', 'Operations']);
+  await expect(page.getByTestId('top-tabs').locator('a')).toHaveText(['Browse', 'Structure', 'SQL', 'Search', 'Insert', 'Export', 'Import', 'Privileges', 'Operations']);
 
   // a foreign key value leads to the referenced row
   await page.goto('/db/shop/table/orders');
@@ -262,6 +262,7 @@ test('PostgreSQL: search a database and create and edit a view', async ({ page }
 
     await page.getByTestId('table-tab-structure').click();
     await page.getByTestId('view-edit').click();
+    await expect(page.getByTestId('view-definition')).toContainText('FROM crm.people');
     await page.getByTestId('view-check').selectOption('LOCAL');
     await page.getByTestId('view-form-submit').click();
     await expect(page.getByTestId('dialog-sql')).toContainText('CREATE OR REPLACE VIEW "crm"."names"');
@@ -275,7 +276,7 @@ test('PostgreSQL: search a database and create and edit a view', async ({ page }
 test('PostgreSQL: the server pages show sessions, settings, statistics and extensions', async ({ page }) => {
   await login(page, 'alice', 'PostgreSQL 17');
   await page.goto('/server/overview');
-  await expect(page.getByTestId('top-tabs').locator('a')).toHaveText(['Databases', 'SQL', 'Status', 'Settings', 'Replication', 'Settings (pg_settings)', 'Collations', 'Extensions']);
+  await expect(page.getByTestId('top-tabs').locator('a')).toHaveText(['Databases', 'SQL', 'Status', 'User accounts', 'Settings', 'Replication', 'Settings (pg_settings)', 'Collations', 'Extensions']);
   await expect(page.getByTestId('server-overview')).toContainText('PostgreSQL 17');
   await expect(page.getByTestId('overview-connections')).toContainText('/');
 
@@ -294,4 +295,54 @@ test('PostgreSQL: the server pages show sessions, settings, statistics and exten
   await expect(page.getByTestId('listing-collations')).toContainText('C.utf8');
   await page.goto('/server/replication');
   await expect(page.getByText('No standby servers are connected.')).toBeVisible();
+});
+
+test('PostgreSQL: create a role, give it attributes, membership and privileges, revoke them and drop it', async ({ browser }) => {
+  const role = `gvt_pg_${Date.now()}`;
+  const admin = await (await browser.newContext()).newPage();
+  const owner = await (await browser.newContext()).newPage();
+  await login(admin, 'carol', 'PostgreSQL 17');
+  await login(owner, 'alice', 'PostgreSQL 17');
+  await admin.goto('/server/users');
+  await admin.getByTestId('users-create').click();
+  await expect(admin.getByTestId('account-host')).toHaveCount(0);
+  await admin.getByTestId('account-user').fill(role);
+  await admin.getByTestId('account-password').fill('first-pass');
+  await admin.getByTestId('account-form-submit').click();
+  await confirm(admin, `CREATE ROLE "${role}" WITH LOGIN PASSWORD '********'`);
+  const row = admin.getByTestId('users-row').filter({ hasText: role });
+  await expect(row).toHaveCount(1);
+
+  await row.getByTestId('users-privileges').click();
+  await admin.getByTestId('grant-level').selectOption('global');
+  await admin.getByTestId('grant-priv-CREATEDB').check();
+  await admin.getByTestId('privileges-submit').click();
+  await confirm(admin, `ALTER ROLE "${role}" WITH CREATEDB`);
+  const attr = admin.getByTestId('grant-line').filter({ hasText: 'WITH CREATEDB' });
+  await expect(attr).toHaveCount(1);
+  await attr.getByTestId('grant-revoke').click();
+  await confirm(admin, `ALTER ROLE "${role}" WITH NOCREATEDB`);
+  await expect(attr).toHaveCount(0);
+  await admin.getByTestId('privileges').getByRole('button', { name: 'Cancel' }).click();
+
+  // the owner of shop grants on its schema
+  await owner.goto('/server/users');
+  await owner.getByTestId('users-row').filter({ hasText: role }).getByTestId('users-privileges').click();
+  await owner.getByTestId('grant-level').selectOption('schema');
+  await owner.getByTestId('grant-database').selectOption('shop');
+  await owner.getByTestId('grant-schema').selectOption('reports');
+  await owner.getByTestId('grant-priv-USAGE').check();
+  await owner.getByTestId('privileges-submit').click();
+  await confirm(owner, `GRANT USAGE ON SCHEMA "reports" TO "${role}"`);
+  const usage = owner.getByTestId('grant-line').filter({ hasText: 'USAGE ON SCHEMA' });
+  await expect(usage).toContainText('shop');
+  await usage.getByTestId('grant-revoke').click();
+  await confirm(owner, `REVOKE USAGE ON SCHEMA "reports" FROM "${role}"`);
+  await expect(usage).toHaveCount(0);
+
+  await admin.reload();
+  await admin.getByTestId('users-row').filter({ hasText: role }).getByTestId('users-select').check();
+  await admin.getByTestId('users-drop-selected').click();
+  await confirm(admin, `DROP ROLE "${role}"`);
+  await expect(admin.getByTestId('users-row').filter({ hasText: role })).toHaveCount(0);
 });

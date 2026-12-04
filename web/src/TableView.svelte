@@ -257,7 +257,7 @@
   {/if}
 
   {#if tab === 'privileges'}
-    <PrivilegeHolders {db} {table} />
+    <PrivilegeHolders {db} {table} {schema} />
   {:else if part && structure}
     <StructureView {db} {table} {schema} {structure} {part} onchanged={() => loadStructure()} />
   {:else if structure}

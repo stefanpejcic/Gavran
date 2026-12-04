@@ -10,6 +10,7 @@
   import type { Structure } from './lib/table';
   import { tablePath } from './lib/table';
   import { accountLabel, COLUMN_PRIVILEGES, type AccountInfo, type GrantsInfo } from './lib/users';
+  import { loadSchemas } from './lib/schemas';
   import Modal from './Modal.svelte';
   import type { Snippet } from 'svelte';
 
@@ -20,7 +21,11 @@
   let info = $state<GrantsInfo | null>(null);
   let failed = $state<unknown>(null);
   let error = $state<unknown>(null);
-  let level = $state<'global' | 'database' | 'table'>('database');
+  let level = $state<'global' | 'database' | 'schema' | 'table'>('database');
+  // on PostgreSQL a table sits in a schema of its database, and schemas take grants of their own
+  const pg = nav.postgres;
+  let schema = $state('public');
+  let schemas = $state<string[]>(['public']);
   let database = $state('');
   let table = $state('');
   let columns = $state<string[]>([]);
@@ -30,7 +35,9 @@
   let role = $state('');
 
   const offered = $derived(chosenColumns.length ? COLUMN_PRIVILEGES : (info?.privileges[level] ?? []));
-  const tables = $derived(database ? (nav.tablesOf(database) ?? []).map((x) => x.name) : []);
+  const tables = $derived(
+    database ? (nav.tablesOf(database) ?? []).filter((x) => !pg || (x.schema ?? 'public') === schema).map((x) => x.name) : [],
+  );
 
   onMount(() => void load());
 
@@ -45,6 +52,7 @@
 
   $effect(() => {
     if (database) void nav.loadTables(database);
+    if (database && pg) void loadSchemas(database).then((l) => (schemas = l));
   });
 
   $effect(() => {
@@ -52,7 +60,7 @@
     columns = [];
     chosenColumns = [];
     if (level !== 'table' || !database || !table) return;
-    api<Structure>('GET', `${tablePath(database, table)}/structure`)
+    api<Structure>('GET', `${tablePath(database, table, pg ? schema : undefined)}/structure`)
       .then((s) => (columns = s.columns.map((c) => c.name)))
       .catch(() => {});
   });
@@ -73,6 +81,7 @@
       database: level === 'global' ? '' : database,
       table: level === 'table' ? table : '',
       columns: level === 'table' ? chosenColumns : [],
+      schema: pg && (level === 'schema' || level === 'table') ? schema : '',
       grantOption,
     };
     try {
@@ -112,6 +121,7 @@
       {#each info.grants as g, i (g.text)}
         <li data-testid="grant-line">
           <code>{g.text}</code>
+          {#if pg && g.on}<span class="muted on">{g.on}</span>{/if}
           {#if g.revocable}
             <button class="btn btn-danger-outline" type="button" onclick={() => revoke(i)} data-testid="grant-revoke">{t('users.revoke')}</button>
           {/if}
@@ -126,8 +136,9 @@
       <label class="form-field">
         <span>{t('users.level')}</span>
         <select class="input" bind:value={level} data-testid="grant-level">
-          <option value="global">{t('users.level_global')}</option>
+          <option value="global">{pg ? t('users.level_attributes') : t('users.level_global')}</option>
           <option value="database">{t('users.level_database')}</option>
+          {#if pg}<option value="schema">{t('users.level_schema')}</option>{/if}
           <option value="table">{t('users.level_table')}</option>
         </select>
       </label>
@@ -137,6 +148,14 @@
           <select class="input" bind:value={database} required data-testid="grant-database">
             <option value=""></option>
             {#each nav.databases ?? [] as d (d.name)}<option value={d.name}>{d.name}</option>{/each}
+          </select>
+        </label>
+      {/if}
+      {#if pg && (level === 'schema' || level === 'table')}
+        <label class="form-field">
+          <span>{t('structure.schema')}</span>
+          <select class="input" bind:value={schema} required data-testid="grant-schema">
+            {#each schemas as s (s)}<option value={s}>{s}</option>{/each}
           </select>
         </label>
       {/if}
@@ -165,7 +184,9 @@
         <label class="form-check"><input type="checkbox" value={p} bind:group={picked} data-testid="grant-priv-{p.replaceAll(' ', '_')}" /> {p}</label>
       {/each}
     </div>
-    <label class="form-check"><input type="checkbox" bind:checked={grantOption} data-testid="grant-option" /> {t('users.grant_option')}</label>
+    {#if !(pg && level === 'global')}
+      <label class="form-check"><input type="checkbox" bind:checked={grantOption} data-testid="grant-option" /> {t('users.grant_option')}</label>
+    {/if}
   </fieldset>
 
   {#if !account.role && roles.length}
@@ -193,6 +214,10 @@
     gap: 0.5rem;
     align-items: center;
     justify-content: space-between;
+  }
+  .on {
+    margin-inline-start: auto;
+    font-size: 0.85rem;
   }
   .grants code {
     font-family: var(--font-mono);

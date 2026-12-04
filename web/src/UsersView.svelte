@@ -10,6 +10,7 @@
   import AccountForm from './AccountForm.svelte';
   import PrivilegesPanel from './PrivilegesPanel.svelte';
   import { dialog } from './lib/dialog.svelte';
+  import { nav } from './lib/nav.svelte';
   import { SvelteSet } from 'svelte/reactivity';
 
   const t = $derived(i18n.t);
@@ -102,7 +103,7 @@
               />
             </th>
             <th>{t('users.user')}</th>
-            <th>{t('users.host')}</th>
+            {#if !nav.postgres}<th>{t('users.host')}</th>{/if}
             <th>{t('users.password')}</th>
             <th>{t('users.global')}</th>
             <th>{t('users.grant_column')}</th>
@@ -127,7 +128,7 @@
                 {#if a.locked && !a.role}<span class="tag">{t('users.locked')}</span>{/if}
                 {#if a.expired && !a.role}<span class="tag">{t('users.expired')}</span>{/if}
               </td>
-              <td>{a.host}</td>
+              {#if !nav.postgres}<td>{a.host}</td>{/if}
               <td>{a.role ? '–' : a.password ? t('users.yes') : t('users.no')}</td>
               <td><code>{a.global}</code></td>
               <td>{a.grant ? t('users.yes') : t('users.no')}</td>

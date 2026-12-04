@@ -544,6 +544,8 @@
   "users.grant_role": "Grant role",
   "users.role": "Role",
   "users.level": "Level",
+  "users.level_attributes": "Role attributes",
+  "users.level_schema": "Schema",
   "users.level_global": "Whole server",
   "users.level_database": "Database",
   "users.level_table": "Table",

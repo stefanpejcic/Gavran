@@ -559,6 +559,8 @@
   "users.grant_role": "Dodeli ulogu",
   "users.role": "Uloga",
   "users.level": "Nivo",
+  "users.level_attributes": "Atributi uloge",
+  "users.level_schema": "Šema",
   "users.level_global": "Ceo server",
   "users.level_database": "Baza",
   "users.level_table": "Tabela",

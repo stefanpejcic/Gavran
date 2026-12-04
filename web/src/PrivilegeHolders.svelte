@@ -8,7 +8,7 @@
   import { type AccountInfo, type PrivilegeHolder } from './lib/users';
   import PrivilegesPanel from './PrivilegesPanel.svelte';
 
-  let { db, table = '' }: { db: string; table?: string } = $props();
+  let { db, table = '', schema }: { db: string; table?: string; schema?: string } = $props();
 
   const t = $derived(i18n.t);
   let holders = $state<PrivilegeHolder[] | null>(null);
@@ -22,7 +22,7 @@
 
   async function load() {
     try {
-      const path = table ? `${tablePath(db, table)}/privileges` : `/api/databases/${encodeURIComponent(db)}/privileges`;
+      const path = table ? `${tablePath(db, table, schema)}/privileges` : `/api/databases/${encodeURIComponent(db)}/privileges`;
       [holders, accounts] = await Promise.all([api<PrivilegeHolder[]>('GET', path), api<AccountInfo[]>('GET', '/api/users')]);
       failed = null;
     } catch (e) {

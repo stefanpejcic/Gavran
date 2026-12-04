@@ -2,7 +2,8 @@
 <script lang="ts">
   import { applyDDL } from './lib/ddl';
   import { i18n } from './lib/locale.svelte';
-  import type { AccountInfo } from './lib/users';
+  import { accountLabel, type AccountInfo } from './lib/users';
+  import { nav } from './lib/nav.svelte';
   import Modal from './Modal.svelte';
 
   // create makes an account, role makes a role, password sets one, rename moves an account
@@ -20,12 +21,14 @@
   let host = $state(mode === 'rename' ? (account?.host ?? '%') : '%');
   let password = $state('');
   let error = $state<unknown>(null);
+  // a PostgreSQL role has no host
+  const pg = nav.postgres;
 
   const titles = $derived({
     create: t('users.create'),
     role: t('users.create_role'),
-    password: t('users.password_title', { name: `${account?.user}@${account?.host}` }),
-    rename: t('users.rename_title', { name: `${account?.user}@${account?.host}` }),
+    password: t('users.password_title', { name: account ? accountLabel(account) : '' }),
+    rename: t('users.rename_title', { name: account ? accountLabel(account) : '' }),
   });
 
   function generate() {
@@ -39,12 +42,12 @@
     const who = account ? { user: account.user, host: account.host, role: account.role } : {};
     const body =
       mode === 'create'
-        ? { user: user.trim(), host: host.trim(), password }
+        ? { user: user.trim(), host: pg ? '' : host.trim(), password }
         : mode === 'role'
           ? { name: user.trim() }
           : mode === 'password'
             ? { ...who, password }
-            : { ...who, to: { user: user.trim(), host: host.trim() } };
+            : { ...who, to: { user: user.trim(), host: pg ? '' : host.trim() } };
     try {
       const ran = await applyDDL(`/api/users/${mode}`, body, { title: titles[mode], confirm: t('structure.apply') }, t('users.done'));
       if (ran !== null) ondone();
@@ -62,7 +65,7 @@
         <!-- svelte-ignore a11y_autofocus -->
         <input class="input" bind:value={user} required maxlength="80" autofocus autocomplete="off" data-testid="account-user" />
       </label>
-      {#if mode !== 'role'}
+      {#if mode !== 'role' && !pg}
         <label class="form-field">
           <span>{t('users.host')}</span>
           <input class="input" bind:value={host} required maxlength="255" list="account-hosts" data-testid="account-host" />
@@ -72,7 +75,7 @@
         </label>
       {/if}
     </div>
-    {#if mode !== 'role'}<p class="muted hint">{t('users.host_hint')}</p>{/if}
+    {#if mode !== 'role' && !pg}<p class="muted hint">{t('users.host_hint')}</p>{/if}
   {/if}
   {#if mode === 'create' || mode === 'password'}
     <label class="form-field">
