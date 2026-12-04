@@ -506,3 +506,38 @@ func PGDropDatabase(name string, force bool) ([]string, error) {
 	}
 	return []string{s}, nil
 }
+
+// PGViewSQL renders CREATE VIEW, or CREATE OR REPLACE VIEW, in a schema. MySQL's algorithm has no
+// counterpart; SQL SECURITY INVOKER becomes security_invoker, which PostgreSQL 15 and later know.
+func PGViewSQL(nsp string, v View, replace bool) (string, error) {
+	if err := checkName("view", v.Name); err != nil {
+		return "", err
+	}
+	def := strings.TrimRight(strings.TrimSpace(v.Definition), "; \t\r\n")
+	if def == "" {
+		return "", bad("the view needs a SELECT")
+	}
+	if a := strings.ToUpper(v.Algorithm); a != "" && a != "UNDEFINED" {
+		return "", bad("PostgreSQL views have no algorithm")
+	}
+	s := "CREATE "
+	if replace {
+		s += "OR REPLACE "
+	}
+	s += "VIEW " + pgTable(nsp, v.Name)
+	switch strings.ToUpper(v.Security) {
+	case "", "DEFINER":
+	case "INVOKER":
+		s += " WITH (security_invoker = true)"
+	default:
+		return "", bad("unknown SQL security %q", v.Security)
+	}
+	s += " AS " + def
+	if c := strings.ToUpper(v.CheckOption); c != "" {
+		if !viewChecks[c] {
+			return "", bad("unknown check option %q", v.CheckOption)
+		}
+		s += " WITH " + c + " CHECK OPTION"
+	}
+	return s, nil
+}

@@ -11,6 +11,7 @@ import (
 	"github.com/stefanpejcic/gavran/internal/browse"
 	"github.com/stefanpejcic/gavran/internal/ddl"
 	"github.com/stefanpejcic/gavran/internal/dialect"
+	"github.com/stefanpejcic/gavran/internal/pg"
 	"github.com/stefanpejcic/gavran/internal/schema"
 )
 
@@ -319,12 +320,33 @@ func (d *dataAPI) engines(w http.ResponseWriter, r *http.Request, c conn) {
 
 type viewRequest struct {
 	ddl.View
-	Preview bool `json:"preview"`
+	// Schema is where a new PostgreSQL view goes; public if empty
+	Schema  string `json:"schema"`
+	Preview bool   `json:"preview"`
 }
 
 func (d *dataAPI) createView(w http.ResponseWriter, r *http.Request, c conn) {
 	var req viewRequest
 	if !decodeJSONLimit(w, r, &req, 1<<20) {
+		return
+	}
+	if c.srv.IsPostgres() {
+		db, err := d.dbFor(r.Context(), c, r.PathValue("db"))
+		if err != nil {
+			writeDBError(w, err)
+			return
+		}
+		c.db = db
+		nsp := req.Schema
+		if nsp == "" {
+			nsp = "public"
+		}
+		s, err := ddl.PGViewSQL(nsp, req.View, false)
+		if err != nil {
+			writeDDLError(w, err)
+			return
+		}
+		d.runDDL(w, r, c, []string{s}, req.Preview, http.StatusCreated)
 		return
 	}
 	s, err := ddl.ViewSQL(r.PathValue("db"), req.View, false)
@@ -338,6 +360,15 @@ func (d *dataAPI) createView(w http.ResponseWriter, r *http.Request, c conn) {
 func (d *dataAPI) view(w http.ResponseWriter, r *http.Request, c conn, t browse.Table, s structure) {
 	if !s.View {
 		writeError(w, http.StatusConflict, "ddl.not_view")
+		return
+	}
+	if t.Postgres {
+		v, err := pg.View(r.Context(), c.db, t.Schema, t.Name)
+		if err != nil {
+			writeQueryError(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, v)
 		return
 	}
 	v, err := schema.View(r.Context(), c.db, t.Database, t.Name)
@@ -359,6 +390,20 @@ func (d *dataAPI) replaceView(w http.ResponseWriter, r *http.Request, c conn, t 
 		return
 	}
 	req.Name = t.Name
+	if t.Postgres {
+		// a materialized view holds rows and is defined anew by dropping it
+		if s.Kind == "m" {
+			writeError(w, http.StatusConflict, "ddl.not_view")
+			return
+		}
+		q, err := ddl.PGViewSQL(t.Schema, req.View, true)
+		if err != nil {
+			writeDDLError(w, err)
+			return
+		}
+		d.runDDL(w, r, c, []string{q}, req.Preview, http.StatusOK)
+		return
+	}
 	q, err := ddl.ViewSQL(t.Database, req.View, true)
 	if err != nil {
 		writeDDLError(w, err)

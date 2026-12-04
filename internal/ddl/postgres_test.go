@@ -175,3 +175,13 @@ func TestFromPG(t *testing.T) {
 		t.Error("identity lost")
 	}
 }
+
+func TestPGViewSQL(t *testing.T) {
+	got, err := PGViewSQL("crm", View{Name: "v", Definition: "SELECT 1;", Security: "invoker", CheckOption: "local"}, true)
+	if err != nil || got != `CREATE OR REPLACE VIEW "crm"."v" WITH (security_invoker = true) AS SELECT 1 WITH LOCAL CHECK OPTION` {
+		t.Errorf("%q %v", got, err)
+	}
+	if _, err := PGViewSQL("public", View{Name: "v", Definition: "SELECT 1", Algorithm: "MERGE"}, false); err == nil {
+		t.Error("algorithm accepted")
+	}
+}

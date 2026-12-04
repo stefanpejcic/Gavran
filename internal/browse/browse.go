@@ -236,8 +236,13 @@ func SearchWhere(t Table, term string) (string, []any) {
 		case "binary", "spatial":
 			continue
 		}
-		// numbers, dates and JSON compare as their text, the way they are shown
-		conds = append(conds, t.text(c, q)+" LIKE ?")
+		// numbers, dates and JSON compare as their text, the way they are shown; PostgreSQL's LIKE
+		// minds case where MySQL's usual collations do not, so it searches with ILIKE
+		op := " LIKE ?"
+		if t.Postgres {
+			op = " ILIKE ?"
+		}
+		conds = append(conds, t.text(c, q)+op)
 		args = append(args, pattern)
 	}
 	if len(conds) == 0 {

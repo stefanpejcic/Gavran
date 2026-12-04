@@ -664,3 +664,56 @@ func TestIntegrationPostgresDumpRoundTrip(t *testing.T) {
 		})
 	}
 }
+
+func TestIntegrationPostgresSearch(t *testing.T) {
+	o, names := itPGServer(t)
+	for _, name := range names {
+		t.Run(name, func(t *testing.T) {
+			c := pgLogin(t, o, name, "alice")
+			var hits []struct {
+				Table, Schema string
+				Count         int
+			}
+			// case does not matter, as with MySQL's usual collations
+			if code := c.do("POST", "/api/databases/shop/search", `{"term":"PETROVIĆ","tables":["customers"]}`, &hits); code != 200 || len(hits) != 1 || hits[0].Table != "customers" || hits[0].Schema != "public" || hits[0].Count != 1 {
+				t.Errorf("search %d %+v", code, hits)
+			}
+			if c.do("POST", "/api/databases/shop/search", `{"term":"105.88","tables":["reports.daily_sales"]}`, &hits); len(hits) != 1 || hits[0].Schema != "reports" {
+				t.Errorf("search in reports %+v", hits)
+			}
+		})
+	}
+}
+
+func TestIntegrationPostgresViews(t *testing.T) {
+	o, names := itPGServer(t)
+	for _, name := range names {
+		t.Run(name, func(t *testing.T) {
+			pgExec(t, o, name, "", "DROP DATABASE IF EXISTS alice_pg_views WITH (FORCE)", "CREATE DATABASE alice_pg_views")
+			defer pgExec(t, o, name, "", "DROP DATABASE IF EXISTS alice_pg_views WITH (FORCE)")
+			pgExec(t, o, name, "alice_pg_views", "CREATE SCHEMA crm", "CREATE TABLE crm.people (id int PRIMARY KEY, name text)", "INSERT INTO crm.people VALUES (1, 'Ana'), (2, 'Marko')")
+			c := pgLogin(t, o, name, "alice")
+			var res struct{ SQL string }
+			if code := c.do("POST", "/api/databases/alice_pg_views/views", `{"name":"names","schema":"crm","definition":"SELECT id, name FROM crm.people WHERE id > 0;","checkOption":"cascaded"}`, &res); code != 201 {
+				t.Fatalf("create view %d %+v", code, res)
+			}
+			base := "/api/databases/alice_pg_views/schemas/crm/tables/names"
+			var v struct{ Definition, CheckOption, Security string }
+			if code := c.do("GET", base+"/view", "", &v); code != 200 || !strings.Contains(v.Definition, "FROM crm.people") || v.CheckOption != "CASCADED" || v.Security != "DEFINER" {
+				t.Fatalf("view %d %+v", code, v)
+			}
+			if code := c.do("POST", base+"/view", `{"definition":"SELECT id, name FROM crm.people WHERE id > 1","security":"INVOKER"}`, &res); code != 200 {
+				t.Fatalf("replace view %d %+v", code, res)
+			}
+			var p struct{ Rows [][]any }
+			c.do("POST", base+"/rows/query", `{}`, &p)
+			if len(p.Rows) != 1 {
+				t.Errorf("rows through the view %+v", p.Rows)
+			}
+			c.do("GET", base+"/view", "", &v)
+			if v.Security != "INVOKER" || v.CheckOption != "" {
+				t.Errorf("after replace %+v", v)
+			}
+		})
+	}
+}

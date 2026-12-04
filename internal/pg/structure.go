@@ -89,6 +89,11 @@ func Kind(typname, typtype, category string) string {
 	return "text"
 }
 
+// Columns reads a table's columns alone, for work that needs no keys.
+func Columns(ctx context.Context, db *sql.DB, nsp, table string) ([]schema.Column, error) {
+	return columns(ctx, db, nsp, table)
+}
+
 func columns(ctx context.Context, db *sql.DB, nsp, table string) ([]schema.Column, error) {
 	rows, err := db.QueryContext(ctx, `SELECT a.attname, format_type(a.atttypid, a.atttypmod), t.typname, t.typtype, t.typcategory,
 			NOT a.attnotnull, pg_get_expr(d.adbin, d.adrelid), a.attidentity, a.attgenerated,
@@ -300,4 +305,30 @@ func constraintIndexes(ctx context.Context, db *sql.DB, nsp, table string) (map[
 		out[name] = true
 	}
 	return out, rows.Err()
+}
+
+// View reads a view's SELECT and options in the shape MySQL views are read in.
+func View(ctx context.Context, db *sql.DB, nsp, name string) (schema.ViewInfo, error) {
+	var v schema.ViewInfo
+	var opts []byte
+	err := db.QueryRowContext(ctx, `SELECT pg_get_viewdef(c.oid, true), COALESCE(array_to_string(c.reloptions, ','), '')
+		FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = $1 AND c.relname = $2 AND c.relkind IN ('v', 'm')`, nsp, name).Scan(&v.Definition, &opts)
+	if errors.Is(err, sql.ErrNoRows) {
+		return v, ErrNotFound
+	}
+	if err != nil {
+		return v, err
+	}
+	v.Definition = strings.TrimRight(strings.TrimSpace(v.Definition), ";")
+	v.Security = "DEFINER"
+	for _, o := range strings.Split(string(opts), ",") {
+		k, val, _ := strings.Cut(o, "=")
+		switch {
+		case k == "check_option":
+			v.CheckOption = strings.ToUpper(val)
+		case k == "security_invoker" && (val == "true" || val == "on" || val == "1"):
+			v.Security = "INVOKER"
+		}
+	}
+	return v, nil
 }
