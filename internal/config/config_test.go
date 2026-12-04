@@ -283,3 +283,50 @@ func TestSocketMode(t *testing.T) {
 		t.Errorf("credentials sso in fixed mode: %v %v", c, err)
 	}
 }
+
+func TestPostgresServers(t *testing.T) {
+	c, err := Load(env(with(
+		"GAVRAN_DB_MODE", "list",
+		"GAVRAN_DB_HOST", "",
+		"GAVRAN_DB_HOSTS", "PostgreSQL 17=postgres://pg17:5433, PostgreSQL 16=postgres://pg16, MySQL=mysql://db1, Plain=db2:3307",
+	)), publicLookup)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []Server{
+		{Name: "PostgreSQL 17", Host: "pg17", Port: 5433, Engine: EnginePostgres},
+		{Name: "PostgreSQL 16", Host: "pg16", Port: PostgresPort, Engine: EnginePostgres},
+		{Name: "MySQL", Host: "db1", Port: DefaultPort},
+		{Name: "Plain", Host: "db2", Port: 3307},
+	}
+	if len(c.DBHosts) != len(want) {
+		t.Fatalf("hosts = %+v", c.DBHosts)
+	}
+	for i := range want {
+		if c.DBHosts[i] != want[i] {
+			t.Errorf("host %d = %+v, want %+v", i, c.DBHosts[i], want[i])
+		}
+	}
+
+	c, err = Load(env(with("GAVRAN_DB_ENGINE", "postgres")), publicLookup)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := c.DBHosts[0]; s.Engine != EnginePostgres || s.Port != PostgresPort {
+		t.Errorf("fixed postgres = %+v", s)
+	}
+	if s := c.DBHosts[0]; s.Engine.Name() != "PostgreSQL" {
+		t.Errorf("name %q", s.Engine.Name())
+	}
+
+	for _, bad := range []map[string]string{
+		with("GAVRAN_DB_ENGINE", "oracle"),
+		with("GAVRAN_DB_MODE", "list", "GAVRAN_DB_HOST", "", "GAVRAN_DB_HOSTS", "x=sqlite://file"),
+		with("GAVRAN_DB_MODE", "list", "GAVRAN_DB_HOST", "", "GAVRAN_DB_HOSTS", "x=postgres://h/db"),
+		with("GAVRAN_DB_MODE", "list", "GAVRAN_DB_HOST", "", "GAVRAN_DB_HOSTS", "x=db", "GAVRAN_DB_ENGINE", "postgres"),
+	} {
+		if _, err := Load(env(bad), publicLookup); err == nil {
+			t.Errorf("accepted %v", bad)
+		}
+	}
+}

@@ -51,11 +51,50 @@ const (
 // DefaultPort is the MySQL and MariaDB port.
 const DefaultPort = 3306
 
+// PostgresPort is the PostgreSQL port.
+const PostgresPort = 5432
+
+// Engine is the kind of database server; the empty value is MySQL or MariaDB, told apart once connected.
+type Engine string
+
+// Supported engines.
+const (
+	EngineMySQL    Engine = ""
+	EnginePostgres Engine = "postgres"
+)
+
+// Name is the engine's name for messages.
+func (e Engine) Name() string {
+	if e == EnginePostgres {
+		return "PostgreSQL"
+	}
+	return "MySQL or MariaDB"
+}
+
+// Port is the engine's usual port.
+func (e Engine) Port() int {
+	if e == EnginePostgres {
+		return PostgresPort
+	}
+	return DefaultPort
+}
+
+func parseEngine(v string) (Engine, bool) {
+	switch strings.ToLower(v) {
+	case "", "mysql", "mariadb":
+		return EngineMySQL, true
+	case "postgres", "postgresql":
+		return EnginePostgres, true
+	}
+	return "", false
+}
+
 // Server is a database server the admin allows.
 type Server struct {
-	Name string
-	Host string
-	Port int
+	Name   string
+	Host   string
+	Port   int
+	Engine Engine
 }
 
 // Addr returns host:port.
@@ -65,12 +104,14 @@ func (s Server) Addr() string {
 
 // Config holds the validated runtime settings.
 type Config struct {
-	Listen         string
-	TLSCert        string
-	TLSKey         string
-	TrustProxy     []netip.Prefix
-	DBMode         Mode
-	DBHosts        []Server
+	Listen     string
+	TLSCert    string
+	TLSKey     string
+	TrustProxy []netip.Prefix
+	DBMode     Mode
+	DBHosts    []Server
+	// DBEngine is the engine of fixed, any and socket modes; in list mode each server names its own
+	DBEngine       Engine
 	DBAllowPrivate bool
 	DBTLS          TLSMode
 	TLSCA          string
@@ -194,12 +235,21 @@ func Load(getenv func(string) string, lookup LookupFunc) (*Config, error) {
 		bad("GAVRAN_DB_SOCKETS", "only used when GAVRAN_DB_MODE=socket")
 	}
 	allowPrivate := get("GAVRAN_DB_ALLOW_PRIVATE", "")
+	engineVar := get("GAVRAN_DB_ENGINE", "")
+	if e, ok := parseEngine(engineVar); ok {
+		c.DBEngine = e
+	} else {
+		bad("GAVRAN_DB_ENGINE", "must be mysql or postgres")
+	}
+	if engineVar != "" && c.DBMode == ModeList {
+		bad("GAVRAN_DB_ENGINE", "not used when GAVRAN_DB_MODE=list, give each server a scheme like postgres://host")
+	}
 	switch c.DBMode {
 	case ModeFixed:
 		if hosts != "" {
 			bad("GAVRAN_DB_HOSTS", "only used when GAVRAN_DB_MODE=list")
 		}
-		s := Server{Name: host, Host: host, Port: DefaultPort}
+		s := Server{Name: host, Host: host, Port: c.DBEngine.Port(), Engine: c.DBEngine}
 		switch {
 		case host == "":
 			bad("GAVRAN_DB_HOST", "required when GAVRAN_DB_MODE=fixed")
@@ -394,7 +444,7 @@ func isIPv6(s string) bool {
 // parseHosts reads "name=host[:port],..." into servers.
 func parseHosts(v string) ([]Server, error) {
 	if v == "" {
-		return nil, errors.New("required when GAVRAN_DB_MODE=list, like Main=db1:3306,Backup=db2")
+		return nil, errors.New("required when GAVRAN_DB_MODE=list, like Main=db1:3306,Reports=postgres://db2")
 	}
 	var list []Server
 	for _, entry := range strings.Split(v, ",") {
@@ -407,7 +457,19 @@ func parseHosts(v string) ([]Server, error) {
 		if !ok || name == "" || addr == "" {
 			return nil, fmt.Errorf("entry %q must be name=host:port", entry)
 		}
-		s := Server{Name: name, Host: addr, Port: DefaultPort}
+		// an optional scheme names the engine; without one it is MySQL or MariaDB
+		var engine Engine
+		if scheme, rest, ok := strings.Cut(addr, "://"); ok {
+			e, known := parseEngine(scheme)
+			if !known || scheme == "" {
+				return nil, fmt.Errorf("entry %q: unknown scheme %q, use mysql:// or postgres://", entry, scheme)
+			}
+			engine, addr = e, rest
+		}
+		if strings.ContainsAny(addr, "/?@ ") {
+			return nil, fmt.Errorf("entry %q: only a host and port go here", entry)
+		}
+		s := Server{Name: name, Host: addr, Port: engine.Port(), Engine: engine}
 		if h, p, err := net.SplitHostPort(addr); err == nil {
 			port, err := parsePort(p)
 			if err != nil {
