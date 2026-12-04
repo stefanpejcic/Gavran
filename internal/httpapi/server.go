@@ -25,11 +25,13 @@ type Options struct {
 	Static  fs.FS
 	HTTPS   bool
 
-	Codec      *auth.Codec
-	Opener     Opener
-	Pool       *dbx.Pool
-	Mode       config.Mode
-	Servers    []config.Server
+	Codec   *auth.Codec
+	Opener  Opener
+	Pool    *dbx.Pool
+	Mode    config.Mode
+	Servers []config.Server
+	// Engine is the engine of fixed, any and socket modes; list servers carry their own
+	Engine     config.Engine
 	SSOEnabled bool
 	SSO        *auth.SSOVerifier
 	TempUsers  TempUserStore

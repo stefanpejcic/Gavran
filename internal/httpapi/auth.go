@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/go-sql-driver/mysql"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/stefanpejcic/gavran/internal/auth"
 	"github.com/stefanpejcic/gavran/internal/config"
@@ -143,12 +144,12 @@ func (a *authAPI) resolveServer(req loginRequest) (string, dbx.Target, string) {
 		host := strings.TrimSpace(req.Host)
 		port := req.Port
 		if port == 0 {
-			port = config.DefaultPort
+			port = a.o.Engine.Port()
 		}
 		if !validHost(host) || port < 1 || port > 65535 {
 			return "", dbx.Target{}, "auth.invalid_host"
 		}
-		t := dbx.Target{Host: host, Port: port}
+		t := dbx.Target{Host: host, Port: port, Engine: a.o.Engine}
 		return t.Addr(), t, ""
 	case config.ModeSocket:
 		name := strings.TrimSpace(req.Server)
@@ -156,17 +157,17 @@ func (a *authAPI) resolveServer(req loginRequest) (string, dbx.Target, string) {
 		if !ok {
 			return "", dbx.Target{}, "auth.unknown_server"
 		}
-		return name, dbx.Target{Socket: path}, ""
+		return name, dbx.Target{Socket: path, Engine: a.o.Engine}, ""
 	case config.ModeList:
 		for _, s := range a.o.Servers {
 			if s.Name == req.Server {
-				return s.Name, dbx.Target{Host: s.Host, Port: s.Port}, ""
+				return s.Name, dbx.Target{Host: s.Host, Port: s.Port, Engine: s.Engine}, ""
 			}
 		}
 		return "", dbx.Target{}, "auth.unknown_server"
 	default:
 		s := a.o.Servers[0]
-		return s.Name, dbx.Target{Host: s.Host, Port: s.Port}, ""
+		return s.Name, dbx.Target{Host: s.Host, Port: s.Port, Engine: s.Engine}, ""
 	}
 }
 
@@ -369,6 +370,7 @@ func (a *authAPI) issue(w http.ResponseWriter, r *http.Request, s *auth.Session)
 // writeDBError turns a connection or query error into a stable code; MySQL errors keep their number and text.
 func writeDBError(w http.ResponseWriter, err error) {
 	var me *mysql.MySQLError
+	var pe *pgconn.PgError
 	switch {
 	case errors.Is(err, dbx.ErrInvalidCredentials):
 		writeError(w, http.StatusUnauthorized, "auth.invalid_credentials")
@@ -379,6 +381,8 @@ func writeDBError(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusBadGateway, "db.tls_failed")
 	case errors.As(err, &me):
 		writeJSON(w, http.StatusBadGateway, map[string]any{"error": "db.error", "number": me.Number, "message": me.Message})
+	case errors.As(err, &pe):
+		writeJSON(w, http.StatusBadGateway, map[string]any{"error": "db.error", "sqlstate": pe.Code, "message": pe.Message})
 	default:
 		slog.Warn("database unreachable", "err", err)
 		writeError(w, http.StatusBadGateway, "db.unreachable")

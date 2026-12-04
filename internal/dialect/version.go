@@ -13,8 +13,9 @@ type Flavor string
 
 // Supported flavors.
 const (
-	MySQL   Flavor = "mysql"
-	MariaDB Flavor = "mariadb"
+	MySQL      Flavor = "mysql"
+	MariaDB    Flavor = "mariadb"
+	PostgreSQL Flavor = "postgresql"
 )
 
 // Server describes the connected server; anything that differs between flavors asks it.
@@ -44,6 +45,21 @@ func ParseServer(version, comment string) Server {
 	return s
 }
 
+var pgVersionRe = regexp.MustCompile(`^(\d+)(?:\.(\d+))?`)
+
+// ParsePostgres reads current_setting('server_version'), which has no patch number since PostgreSQL 10.
+func ParsePostgres(version string) Server {
+	s := Server{Flavor: PostgreSQL, Version: version}
+	if m := pgVersionRe.FindStringSubmatch(version); m != nil {
+		s.Major, _ = strconv.Atoi(m[1])
+		s.Minor, _ = strconv.Atoi(m[2])
+	}
+	return s
+}
+
+// IsPostgres tells PostgreSQL from MySQL and MariaDB, whose SQL differs in every corner.
+func (s Server) IsPostgres() bool { return s.Flavor == PostgreSQL }
+
 // AtLeast compares major.minor.
 func (s Server) AtLeast(major, minor int) bool {
 	return s.Major > major || s.Major == major && s.Minor >= minor
@@ -51,8 +67,11 @@ func (s Server) AtLeast(major, minor int) bool {
 
 // Name is the product name for display.
 func (s Server) Name() string {
-	if s.Flavor == MariaDB {
+	switch s.Flavor {
+	case MariaDB:
 		return "MariaDB"
+	case PostgreSQL:
+		return "PostgreSQL"
 	}
 	return "MySQL"
 }

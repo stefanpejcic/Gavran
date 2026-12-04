@@ -79,6 +79,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Pool:          pool,
 		Mode:          cfg.DBMode,
 		Servers:       cfg.DBHosts,
+		Engine:        cfg.DBEngine,
 		SSOEnabled:    cfg.SSOEnabled(),
 		SSOMode:       cfg.SSOMode,
 		Sockets:       cfg.DBSockets,

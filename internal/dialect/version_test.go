@@ -44,3 +44,18 @@ func TestServerFeatures(t *testing.T) {
 		t.Error("name")
 	}
 }
+
+func TestParsePostgres(t *testing.T) {
+	for v, want := range map[string]Server{
+		"17.12 (Debian 17.12-1.pgdg13+1)": {Flavor: PostgreSQL, Version: "17.12 (Debian 17.12-1.pgdg13+1)", Major: 17, Minor: 12},
+		"16.16":                           {Flavor: PostgreSQL, Version: "16.16", Major: 16, Minor: 16},
+		"18beta1":                         {Flavor: PostgreSQL, Version: "18beta1", Major: 18},
+	} {
+		if got := ParsePostgres(v); got != want {
+			t.Errorf("%q: %+v, want %+v", v, got, want)
+		}
+	}
+	if s := ParsePostgres("17.2"); s.Name() != "PostgreSQL" || !s.IsPostgres() || ParseServer("8.4.0", "").IsPostgres() {
+		t.Errorf("name %q", s.Name())
+	}
+}

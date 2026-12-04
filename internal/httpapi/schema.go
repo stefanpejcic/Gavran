@@ -14,11 +14,13 @@ import (
 	"sync"
 
 	"github.com/go-sql-driver/mysql"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/stefanpejcic/gavran/internal/auth"
 	"github.com/stefanpejcic/gavran/internal/config"
 	"github.com/stefanpejcic/gavran/internal/dbx"
 	"github.com/stefanpejcic/gavran/internal/dialect"
+	"github.com/stefanpejcic/gavran/internal/pg"
 	"github.com/stefanpejcic/gavran/internal/schema"
 )
 
@@ -40,7 +42,7 @@ type dataAPI struct {
 func (a *authAPI) target(s auth.Session) (dbx.Target, bool) {
 	if a.o.Mode == config.ModeSocket {
 		path, ok := config.SocketPath(a.o.Sockets, s.Server)
-		return dbx.Target{Socket: path}, ok
+		return dbx.Target{Socket: path, Engine: a.o.Engine}, ok
 	}
 	if a.o.Mode == config.ModeAny {
 		host, port, err := net.SplitHostPort(s.Server)
@@ -48,11 +50,11 @@ func (a *authAPI) target(s auth.Session) (dbx.Target, bool) {
 			return dbx.Target{}, false
 		}
 		p, err := strconv.Atoi(port)
-		return dbx.Target{Host: host, Port: p}, err == nil
+		return dbx.Target{Host: host, Port: p, Engine: a.o.Engine}, err == nil
 	}
 	for _, srv := range a.o.Servers {
 		if srv.Name == s.Server {
-			return dbx.Target{Host: srv.Host, Port: srv.Port}, true
+			return dbx.Target{Host: srv.Host, Port: srv.Port, Engine: srv.Engine}, true
 		}
 	}
 	return dbx.Target{}, false
@@ -88,7 +90,11 @@ func (d *dataAPI) withDBSession(next func(http.ResponseWriter, *http.Request, co
 		if v, ok := d.servers.Load(key); ok {
 			srv = v.(dialect.Server)
 		} else {
-			if srv, err = schema.DetectServer(r.Context(), db); err != nil {
+			detect := schema.DetectServer
+			if t.Engine == config.EnginePostgres {
+				detect = pg.DetectServer
+			}
+			if srv, err = detect(r.Context(), db); err != nil {
 				writeQueryError(w, err)
 				return
 			}
@@ -98,12 +104,16 @@ func (d *dataAPI) withDBSession(next func(http.ResponseWriter, *http.Request, co
 	})
 }
 
-// writeQueryError reports a failed user action: MySQL's own error is the user's to read, anything else is ours.
+// writeQueryError reports a failed user action: the server's own error is the user's to read, anything else is ours.
 func writeQueryError(w http.ResponseWriter, err error) {
 	var me *mysql.MySQLError
+	var pe *pgconn.PgError
 	switch {
 	case errors.As(err, &me):
 		writeJSON(w, http.StatusUnprocessableEntity, map[string]any{"error": "db.error", "number": me.Number, "message": me.Message})
+	case errors.As(err, &pe):
+		// PostgreSQL names its errors with a five character SQLSTATE instead of a number
+		writeJSON(w, http.StatusUnprocessableEntity, map[string]any{"error": "db.error", "sqlstate": pe.Code, "message": pe.Message})
 	case errors.Is(err, context.Canceled):
 		writeError(w, 499, "request.canceled")
 	default:
@@ -114,7 +124,11 @@ func writeQueryError(w http.ResponseWriter, err error) {
 
 func (d *dataAPI) server(w http.ResponseWriter, r *http.Request, c conn) {
 	var user string
-	if err := c.db.QueryRowContext(r.Context(), "SELECT CURRENT_USER()").Scan(&user); err != nil {
+	q := "SELECT CURRENT_USER()"
+	if c.srv.IsPostgres() {
+		q = "SELECT current_user"
+	}
+	if err := c.db.QueryRowContext(r.Context(), q).Scan(&user); err != nil {
 		writeQueryError(w, err)
 		return
 	}
@@ -146,6 +160,9 @@ func (d *dataAPI) serverInfo(w http.ResponseWriter, r *http.Request, c conn) {
 
 func (d *dataAPI) databases(w http.ResponseWriter, r *http.Request, c conn) {
 	list, err := schema.Databases(r.Context(), c.db, c.srv)
+	if c.srv.IsPostgres() {
+		list, err = pg.Databases(r.Context(), c.db)
+	}
 	if err != nil {
 		writeQueryError(w, err)
 		return
