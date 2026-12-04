@@ -69,3 +69,20 @@ func TestKeyHidesPassword(t *testing.T) {
 		t.Errorf("key %q", k)
 	}
 }
+
+func TestDropTakesTheDatabasePools(t *testing.T) {
+	p := NewPool(time.Minute)
+	defer p.Close()
+	var closed atomic.Int32
+	open := func(context.Context) (*sql.DB, error) { return sql.OpenDB(nopConnector{&closed}), nil }
+	key := Key("s", "u", "p")
+	for _, k := range []string{key, DatabaseKey(key, "shop"), DatabaseKey(key, "edge_cases"), Key("other", "u", "p")} {
+		if _, err := p.Get(context.Background(), k, open); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p.Drop(key)
+	if p.Len() != 1 || closed.Load() != 3 {
+		t.Errorf("left %d pools and closed %d, want only the other session's left", p.Len(), closed.Load())
+	}
+}

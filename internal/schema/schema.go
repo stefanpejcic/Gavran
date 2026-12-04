@@ -80,6 +80,8 @@ func Databases(ctx context.Context, db *sql.DB, srv dialect.Server) ([]Database,
 
 // Table is one entry of a database's table list; views have no engine, rows or size.
 type Table struct {
+	// Schema is the PostgreSQL schema the table sits in; MySQL has none
+	Schema    string `json:"schema,omitempty"`
 	Name      string `json:"name"`
 	View      bool   `json:"view"`
 	Engine    string `json:"engine"`

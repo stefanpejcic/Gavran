@@ -29,6 +29,22 @@ type conn struct {
 	db  *sql.DB
 	srv dialect.Server
 	key string
+	// what dbFor needs to open a PostgreSQL database of the same session
+	target         dbx.Target
+	user, password string
+}
+
+// dbFor returns the pool for one database: the session's own on MySQL, where a connection sees every database,
+// and a pool of its own per database on PostgreSQL, where a connection belongs to one.
+func (d *dataAPI) dbFor(ctx context.Context, c conn, database string) (*sql.DB, error) {
+	if !c.srv.IsPostgres() || database == "" {
+		return c.db, nil
+	}
+	t := c.target
+	t.Database = database
+	return d.o.Pool.Get(ctx, dbx.DatabaseKey(c.key, database), func(ctx context.Context) (*sql.DB, error) {
+		return d.o.Opener.Open(ctx, t, c.user, c.password)
+	})
 }
 
 type dataAPI struct {
@@ -100,7 +116,7 @@ func (d *dataAPI) withDBSession(next func(http.ResponseWriter, *http.Request, co
 			}
 			d.servers.Store(key, srv)
 		}
-		next(w, r, conn{db: db, srv: srv, key: key}, s)
+		next(w, r, conn{db: db, srv: srv, key: key, target: t, user: s.User, password: s.Password}, s)
 	})
 }
 
@@ -208,6 +224,20 @@ func (d *dataAPI) exec(w http.ResponseWriter, r *http.Request, c conn, q string,
 }
 
 func (d *dataAPI) tables(w http.ResponseWriter, r *http.Request, c conn) {
+	if c.srv.IsPostgres() {
+		db, err := d.dbFor(r.Context(), c, r.PathValue("db"))
+		if err != nil {
+			writeDBError(w, err)
+			return
+		}
+		list, err := pg.Tables(r.Context(), db)
+		if err != nil {
+			writeQueryError(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, list)
+		return
+	}
 	list, err := schema.Tables(r.Context(), c.db, c.srv, r.PathValue("db"))
 	if err != nil {
 		writeQueryError(w, err)

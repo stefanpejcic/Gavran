@@ -39,3 +39,32 @@ func Databases(ctx context.Context, db *sql.DB) ([]schema.Database, error) {
 	}
 	return out, rows.Err()
 }
+
+// Tables lists tables, views and materialized views in every schema the user may use, system schemas left out.
+// Row counts are the planner's estimates, unknown until the table was first analyzed.
+func Tables(ctx context.Context, db *sql.DB) ([]schema.Table, error) {
+	rows, err := db.QueryContext(ctx, `SELECT n.nspname, c.relname, c.relkind IN ('v', 'm'), c.reltuples::bigint,
+			pg_relation_size(c.oid), pg_indexes_size(c.oid), COALESCE(obj_description(c.oid, 'pg_class'), '')
+		FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+		WHERE c.relkind IN ('r', 'p', 'v', 'm', 'f')
+			AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg\_toast%' AND n.nspname NOT LIKE 'pg\_temp\_%'
+			AND has_schema_privilege(n.oid, 'USAGE')
+		ORDER BY n.nspname = 'public' DESC, n.nspname, c.relname`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []schema.Table{}
+	for rows.Next() {
+		var t schema.Table
+		var estimate int64
+		if err := rows.Scan(&t.Schema, &t.Name, &t.View, &estimate, &t.DataSize, &t.IndexSize, &t.Comment); err != nil {
+			return nil, err
+		}
+		if estimate >= 0 && !t.View {
+			t.Rows = &estimate
+		}
+		out = append(out, t)
+	}
+	return out, rows.Err()
+}

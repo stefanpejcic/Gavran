@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
+	"strings"
 	"sync"
 	"time"
 )
@@ -80,14 +81,24 @@ func (p *Pool) Get(ctx context.Context, key string, open func(context.Context) (
 	return db, nil
 }
 
-// Drop closes and forgets the database for key.
+// DatabaseKey is the pool key of one PostgreSQL database of a session, which Drop of the session takes too.
+func DatabaseKey(key, database string) string {
+	return key + "/" + database
+}
+
+// Drop closes and forgets the pool for key, with the per-database pools of the same session.
 func (p *Pool) Drop(key string) {
 	p.mu.Lock()
-	e, ok := p.entries[key]
-	delete(p.entries, key)
+	var gone []*sql.DB
+	for k, e := range p.entries {
+		if k == key || strings.HasPrefix(k, key+"/") {
+			gone = append(gone, e.db)
+			delete(p.entries, k)
+		}
+	}
 	p.mu.Unlock()
-	if ok {
-		_ = e.db.Close()
+	for _, db := range gone {
+		_ = db.Close()
 	}
 }
 

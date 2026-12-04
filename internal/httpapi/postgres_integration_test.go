@@ -89,3 +89,42 @@ func TestIntegrationPostgresLogin(t *testing.T) {
 		})
 	}
 }
+
+func TestIntegrationPostgresTables(t *testing.T) {
+	o, names := itPGServer(t)
+	for _, name := range names {
+		t.Run(name, func(t *testing.T) {
+			c := pgLogin(t, o, name, "alice")
+			var tables []struct {
+				Schema, Name string
+				View         bool
+				DataSize     int64
+			}
+			if code := c.do("GET", "/api/databases/shop/tables", "", &tables); code != 200 {
+				t.Fatalf("tables %d", code)
+			}
+			got := map[string]bool{}
+			views := map[string]bool{}
+			for _, tb := range tables {
+				got[tb.Schema+"."+tb.Name] = true
+				views[tb.Schema+"."+tb.Name] = tb.View
+			}
+			for _, want := range []string{"public.customers", "public.orders", "public.order_items", "reports.daily_sales", "public.order_totals"} {
+				if !got[want] {
+					t.Errorf("missing %s in %+v", want, tables)
+				}
+			}
+			if !views["public.order_totals"] || views["public.customers"] {
+				t.Errorf("views %+v", views)
+			}
+			if got["pg_catalog.pg_class"] || got["information_schema.tables"] {
+				t.Error("system tables listed")
+			}
+
+			bob := pgLogin(t, o, name, "bob")
+			if code := bob.do("GET", "/api/databases/edge_cases/tables", "", nil); code == 200 {
+				t.Error("bob listed edge_cases")
+			}
+		})
+	}
+}
