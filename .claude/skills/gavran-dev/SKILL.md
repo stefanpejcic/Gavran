@@ -167,7 +167,7 @@ Last updated 2026-12-03 (afternoon). CI was green up to the demo test fix (70792
 - The footer has an "Ask AI about Gavran" row (site/ask-ai.html), the same as uptime.rs and Golub.
 - Also: resizable sidebar, demo with a WordPress database, gavrandb.com site in `site/`.
 
-**Next on the roadmap:** PostgreSQL (planned below, postponed by the user on 2026-12-03). Everything else in the README roadmap is ticked, the benchmarks included. `v0.1.0` is tagged and published; the table-list loop fixed after it (7f6f97e) is a reason for a 0.1.1 when the user wants one.
+**Next on the roadmap:** PostgreSQL (planned below, postponed by the user on 2026-12-03). Everything else in the README roadmap is ticked, the benchmarks included. `v0.1.0` and `v0.1.1` (the table-list loop fix, the benchmarks) are tagged and published on GHCR.
 
 **PostgreSQL plan (agreed, not started):** about 30 Go files are MySQL-specific (information_schema, SHOW, mysql.* tables, backtick quoting), and the browser side assumes MySQL in the DDL forms, types and generated SQL (`lib/sql.ts`, `lib/qbe.ts`). It needs a driver (pgx through database/sql) and PostgreSQL 16 and 17 in `e2e/docker-compose.yml`, the test server and CI. Three steps, each released on its own:
 1. Basics: login in all three connection modes, databases then schemas then tables with counts and sizes, browse with paging, sort and filters, row edits by primary key, SQL editor with cancel, read-only structure, export to CSV, JSON and XLSX. Pages that only exist for MySQL are hidden for PostgreSQL, not broken.
