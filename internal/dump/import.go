@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"regexp"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
@@ -95,12 +96,51 @@ func ImportSQL(ctx context.Context, db *sql.DB, database string, r io.Reader, ti
 	}
 	sp := query.NewSplitter(in)
 	sp.MaxStatement = maxStatement
+	return runStatements(ctx, conn, sp.Next, cr, timeout, report)
+}
+
+// ImportSQLPG runs a PostgreSQL SQL file statement by statement on db, a pool of the database it goes into.
+// Data from pg_dump's plain format comes as COPY ... FROM stdin, which only psql reads; such dumps
+// need pg_dump --inserts.
+func ImportSQLPG(ctx context.Context, db *sql.DB, r io.Reader, timeout time.Duration, report func(Progress)) (Progress, error) {
+	cr := &countingReader{r: r}
+	in, err := Decompress(cr)
+	if err != nil {
+		return Progress{}, err
+	}
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		return Progress{}, err
+	}
+	defer func() { _ = conn.Close() }()
+	sp := query.NewSplitterPG(in)
+	sp.MaxStatement = maxStatement
+	next := func() (query.Statement, error) {
+		st, err := sp.Next()
+		if err == nil && copyStdinRe.MatchString(st.SQL) {
+			return st, &Failure{Line: st.Line, SQL: preview(st.SQL), Message: "COPY ... FROM stdin is psql's own format; dump with pg_dump --inserts, or load the file with psql"}
+		}
+		return st, err
+	}
+	return runStatements(ctx, conn, next, cr, timeout, report)
+}
+
+var copyStdinRe = regexp.MustCompile(`(?is)^COPY\b.*\bFROM\s+stdin\b`)
+
+// runStatements executes statements from next on one connection, reporting progress as it goes.
+func runStatements(ctx context.Context, conn *sql.Conn, next func() (query.Statement, error), cr *countingReader, timeout time.Duration, report func(Progress)) (Progress, error) {
+	var p Progress
 	last := time.Now()
 	for {
-		st, err := sp.Next()
+		st, err := next()
 		if errors.Is(err, io.EOF) {
 			p.Bytes = cr.n
 			return p, nil
+		}
+		var f *Failure
+		if errors.As(err, &f) {
+			f.Statement = p.Statements + 1
+			return p, f
 		}
 		if err != nil {
 			return p, &Failure{Statement: p.Statements + 1, Message: err.Error()}

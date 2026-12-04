@@ -39,11 +39,6 @@ func (d *dataAPI) export(w http.ResponseWriter, r *http.Request, c conn) {
 		writeError(w, http.StatusBadRequest, "request.invalid")
 		return
 	}
-	// SQL dumps of PostgreSQL come with structure editing; tables export as CSV, JSON, Markdown and XLSX already
-	if c.srv.IsPostgres() && !tableFormat {
-		writeError(w, http.StatusBadRequest, "export.postgres_sql")
-		return
-	}
 	name := database
 	if len(tables) == 1 {
 		name += "-" + tables[0]
@@ -89,6 +84,21 @@ func (d *dataAPI) export(w http.ResponseWriter, r *http.Request, c conn) {
 		}
 	case tableFormat:
 		err = dump.ExportTable(r.Context(), c.db, database, tables[0], "", nil, format, out)
+	case c.srv.IsPostgres():
+		// with a schema given, the tables are in it; otherwise each name is schema.table or a table in public
+		if nsp := q.Get("schema"); nsp != "" {
+			for i, t := range tables {
+				tables[i] = nsp + "." + t
+			}
+		}
+		var db *sql.DB
+		if db, err = d.dbFor(r.Context(), c, database); err == nil {
+			err = dump.ExportSQLPG(r.Context(), db, c.srv, dump.Options{
+				Database: database, Tables: tables, Version: d.o.Version,
+				Structure: q.Get("structure") != "0", Data: q.Get("data") != "0", Drop: q.Get("drop") != "0",
+				Routines: q.Get("routines") != "0",
+			}, out)
+		}
 	default:
 		err = dump.ExportSQL(r.Context(), c.db, c.srv, dump.Options{
 			Database: database, Tables: tables, Version: d.o.Version,
@@ -121,8 +131,12 @@ func (d *dataAPI) importData(w http.ResponseWriter, r *http.Request, c conn) {
 		return
 	}
 	if format == "sql" && c.srv.IsPostgres() {
-		writeError(w, http.StatusBadRequest, "import.postgres_sql")
-		return
+		db, err := d.dbFor(r.Context(), c, database)
+		if err != nil {
+			writeDBError(w, err)
+			return
+		}
+		c.db = db
 	}
 	limit := d.o.ImportMaxSize
 	if limit <= 0 {
@@ -162,6 +176,8 @@ func (d *dataAPI) importData(w http.ResponseWriter, r *http.Request, c conn) {
 	var err error
 	if format != "sql" {
 		p, err = dump.ImportTable(r.Context(), c.db, t, format, body, report)
+	} else if c.srv.IsPostgres() {
+		p, err = dump.ImportSQLPG(r.Context(), c.db, body, d.o.QueryTimeout, report)
 	} else {
 		p, err = dump.ImportSQL(r.Context(), c.db, database, body, d.o.QueryTimeout, report)
 	}
@@ -240,10 +256,6 @@ func (d *dataAPI) exportRows(w http.ResponseWriter, r *http.Request, c conn, t b
 		return
 	}
 	_, tableFormat := dump.TableFormats[req.Format]
-	if t.Postgres && !tableFormat {
-		writeError(w, http.StatusBadRequest, "export.postgres_sql")
-		return
-	}
 	if len(req.Keys) > d.maxRows() || !tableFormat && req.Format != "sql" {
 		writeError(w, http.StatusBadRequest, "request.invalid")
 		return
@@ -262,6 +274,8 @@ func (d *dataAPI) exportRows(w http.ResponseWriter, r *http.Request, c conn, t b
 	h.Set("Content-Type", ctype)
 	h.Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": name}))
 	switch {
+	case t.Postgres && !tableFormat:
+		err = dump.ExportInsertsPG(r.Context(), c.db, t.Schema, t.Name, where, args, w)
 	case t.Postgres:
 		err = dump.ExportTablePG(r.Context(), c.db, t.Schema, t.Name, t.Columns, where, args, req.Format, w)
 	case tableFormat:

@@ -5,6 +5,7 @@ package httpapi
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net"
@@ -382,9 +383,6 @@ func TestIntegrationPostgresExport(t *testing.T) {
 			if code != 200 || !strings.Contains(body, "0x00ff10ab") {
 				t.Errorf("bytea in csv %d %q", code, body)
 			}
-			if code, _ := get("/api/databases/shop/export?format=sql"); code != 400 {
-				t.Errorf("sql dump %d", code)
-			}
 			rr := httptest.NewRequest("POST", "/api/databases/shop/schemas/public/tables/customers/rows/export", strings.NewReader(`{"keys":[["1"],["3"]],"format":"csv"}`))
 			rr.Header.Set("Content-Type", "application/json")
 			rr.AddCookie(c.cookie)
@@ -392,6 +390,14 @@ func TestIntegrationPostgresExport(t *testing.T) {
 			rec := serve(c.h, rr)
 			if l := strings.Split(strings.TrimSpace(rec.Body.String()), "\n"); rec.Code != 200 || len(l) != 3 || !strings.HasPrefix(l[2], "3,") {
 				t.Errorf("selection %d %q", rec.Code, rec.Body.String())
+			}
+			rr = httptest.NewRequest("POST", "/api/databases/shop/schemas/public/tables/customers/rows/export", strings.NewReader(`{"keys":[["1"],["3"]],"format":"sql"}`))
+			rr.Header.Set("Content-Type", "application/json")
+			rr.AddCookie(c.cookie)
+			rr.Header.Set(CSRFHeader, c.csrf)
+			rec = serve(c.h, rr)
+			if body := rec.Body.String(); rec.Code != 200 || !strings.HasPrefix(body, `INSERT INTO "public"."customers" ("id", "email", "name", "city", "created_at") VALUES`) || strings.Count(body, "\n('") != 2 {
+				t.Errorf("selection as sql %d %q", rec.Code, body)
 			}
 		})
 	}
@@ -534,6 +540,126 @@ func TestIntegrationPostgresDDL(t *testing.T) {
 			// dropping the database closes this session's own connections to it first
 			if code := c.do("DELETE", "/api/databases/alice_pg_ddl", "", &res); code != 200 {
 				t.Fatalf("drop database %d %+v", code, res)
+			}
+		})
+	}
+}
+
+// pgRows runs one query directly as alice and returns its rows as text.
+func pgRows(t *testing.T, o *Options, name, database, q string) [][]string {
+	t.Helper()
+	var target dbx.Target
+	for _, s := range o.Servers {
+		if s.Name == name {
+			target = dbx.Target{Host: s.Host, Port: s.Port, Engine: config.EnginePostgres, Database: database}
+		}
+	}
+	db, err := o.Opener.Open(context.Background(), target, "alice", itPassword())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	rows, err := db.Query(q)
+	if err != nil {
+		t.Fatalf("%s: %v", q, err)
+	}
+	defer rows.Close()
+	cols, _ := rows.Columns()
+	var out [][]string
+	for rows.Next() {
+		vals := make([]sql.NullString, len(cols))
+		ptrs := make([]any, len(cols))
+		for i := range vals {
+			ptrs[i] = &vals[i]
+		}
+		if err := rows.Scan(ptrs...); err != nil {
+			t.Fatal(err)
+		}
+		row := make([]string, len(cols))
+		for i, v := range vals {
+			row[i] = v.String
+		}
+		out = append(out, row)
+	}
+	return out
+}
+
+// pgFingerprint is every table's rows, columns, constraints, indexes, triggers and views, and the enums, to compare a copy with its source.
+func pgFingerprint(t *testing.T, o *Options, name, database string) map[string]string {
+	t.Helper()
+	out := map[string]string{}
+	tables := pgRows(t, o, name, database, `SELECT quote_ident(n.nspname) || '.' || quote_ident(c.relname) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+		WHERE c.relkind IN ('r', 'v', 'm') AND n.nspname NOT LIKE 'pg\_%' AND n.nspname <> 'information_schema' ORDER BY 1`)
+	for _, tb := range tables {
+		rows := pgRows(t, o, name, database, "SELECT count(*), md5(COALESCE(string_agg(x::text, '|' ORDER BY x::text), '')) FROM "+tb[0]+" x")
+		out[tb[0]+" rows"] = strings.Join(rows[0], " ")
+		cols := pgRows(t, o, name, database, `SELECT string_agg(a.attname || ' ' || format_type(a.atttypid, a.atttypmod) || ' ' || a.attnotnull || ' ' || a.attidentity::text || a.attgenerated::text
+			|| ' ' || COALESCE(pg_get_expr(d.adbin, d.adrelid), ''), ', ' ORDER BY a.attnum)
+			FROM pg_attribute a LEFT JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+			WHERE a.attrelid = '`+tb[0]+`'::regclass AND a.attnum > 0 AND NOT a.attisdropped`)
+		out[tb[0]+" columns"] = cols[0][0]
+		cons := pgRows(t, o, name, database, `SELECT COALESCE(string_agg(conname || ' ' || pg_get_constraintdef(oid), ', ' ORDER BY conname), '') FROM pg_constraint WHERE conrelid = '`+tb[0]+`'::regclass`)
+		out[tb[0]+" constraints"] = cons[0][0]
+		idx := pgRows(t, o, name, database, `SELECT COALESCE(string_agg(pg_get_indexdef(indexrelid), ', ' ORDER BY pg_get_indexdef(indexrelid)), '') FROM pg_index WHERE indrelid = '`+tb[0]+`'::regclass`)
+		out[tb[0]+" indexes"] = idx[0][0]
+		trg := pgRows(t, o, name, database, `SELECT COALESCE(string_agg(pg_get_triggerdef(oid), ', ' ORDER BY tgname), '') FROM pg_trigger WHERE tgrelid = '`+tb[0]+`'::regclass AND NOT tgisinternal`)
+		out[tb[0]+" triggers"] = trg[0][0]
+	}
+	enums := pgRows(t, o, name, database, `SELECT COALESCE(string_agg(t.typname || ':' || e.enumlabel, ',' ORDER BY t.typname, e.enumsortorder), '') FROM pg_type t JOIN pg_enum e ON e.enumtypid = t.oid`)
+	out["enums"] = enums[0][0]
+	return out
+}
+
+func TestIntegrationPostgresDumpRoundTrip(t *testing.T) {
+	o, names := itPGServer(t)
+	for _, name := range names {
+		t.Run(name, func(t *testing.T) {
+			c := pgLogin(t, o, name, "alice")
+			for _, src := range []string{"shop", "edge_cases"} {
+				dst := "alice_pg_rt_" + src
+				pgExec(t, o, name, "", "DROP DATABASE IF EXISTS "+dst+" WITH (FORCE)", "CREATE DATABASE "+dst)
+				defer pgExec(t, o, name, "", "DROP DATABASE IF EXISTS "+dst+" WITH (FORCE)")
+				r := httptest.NewRequest("GET", "/api/databases/"+src+"/export?format=sql&gzip=1", nil)
+				r.AddCookie(c.cookie)
+				rec := serve(c.h, r)
+				if rec.Code != 200 {
+					t.Fatalf("export %s: %d %s", src, rec.Code, rec.Body)
+				}
+				res := c.importFile("/api/databases/"+dst+"/import?format=sql", rec.Body.Bytes())
+				if res.Done == nil {
+					t.Fatalf("import %s: %+v", src, res.Error)
+				}
+				want, got := pgFingerprint(t, o, name, src), pgFingerprint(t, o, name, dst)
+				for k, v := range want {
+					if got[k] != v {
+						t.Errorf("%s %s:\n got %q\nwant %q", src, k, got[k], v)
+					}
+				}
+				if len(got) != len(want) {
+					t.Errorf("%s: %d parts, want %d", src, len(got), len(want))
+				}
+			}
+			// a second import over the first, with the dump's drops, restores again
+			r := httptest.NewRequest("GET", "/api/databases/shop/export?format=sql&schema=reports&tables="+url.QueryEscape(`["daily_sales"]`), nil)
+			r.AddCookie(c.cookie)
+			rec := serve(c.h, r)
+			if rec.Code != 200 || !strings.Contains(rec.Body.String(), `CREATE SCHEMA IF NOT EXISTS "reports"`) || strings.Contains(rec.Body.String(), `"customers"`) {
+				t.Fatalf("one table %d %s", rec.Code, rec.Body)
+			}
+			pgExec(t, o, name, "", "DROP DATABASE IF EXISTS alice_pg_rt_one WITH (FORCE)", "CREATE DATABASE alice_pg_rt_one")
+			defer pgExec(t, o, name, "", "DROP DATABASE IF EXISTS alice_pg_rt_one WITH (FORCE)")
+			for range 2 {
+				if res := c.importFile("/api/databases/alice_pg_rt_one/import?format=sql", rec.Body.Bytes()); res.Done == nil {
+					t.Fatalf("import one table: %+v", res.Error)
+				}
+			}
+			if rows := pgRows(t, o, name, "alice_pg_rt_one", "SELECT count(*) FROM reports.daily_sales"); rows[0][0] != "3" {
+				t.Errorf("daily_sales rows %v", rows)
+			}
+			// pg_dump's COPY data is refused with a clear message
+			res := c.importFile("/api/databases/alice_pg_rt_one/import?format=sql", []byte("SELECT 1;\nCOPY public.t (id) FROM stdin;\n1\n\\.\n"))
+			if res.Error == nil || res.Error.Statement != 2 || !strings.Contains(res.Error.Message, "--inserts") {
+				t.Errorf("copy from stdin %+v", res.Error)
 			}
 		})
 	}
