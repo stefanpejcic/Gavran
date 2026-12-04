@@ -47,7 +47,7 @@ export function dbTabs(db: string, postgres = false): Tab[] {
     { id: 'query', route: at('query') },
     { id: 'export', route: at('export') },
     { id: 'import', route: at('import') },
-    { id: 'operations', route: at('operations') },
+    { id: 'operations', route: at('operations'), pg: true },
     { id: 'privileges', route: at('privileges') },
     { id: 'routines', route: at('routines') },
     { id: 'events', route: at('events') },
@@ -76,9 +76,9 @@ export function tableTabs(db: string, table: string, postgres = false, schema?: 
     { id: 'search', route: at('search'), pg: true },
     { id: 'insert', route: at('insert'), pg: true },
     { id: 'export', route: at('export'), pg: true },
-    { id: 'import', route: at('import') },
+    { id: 'import', route: at('import'), pg: true },
     { id: 'privileges', route: at('privileges') },
-    { id: 'operations', route: at('operations') },
+    { id: 'operations', route: at('operations'), pg: true },
     { id: 'triggers', route: at('triggers') },
   ];
   return postgres ? all.filter((t) => t.pg) : all;

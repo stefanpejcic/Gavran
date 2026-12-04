@@ -2,6 +2,7 @@
 <script lang="ts">
   import { i18n } from './lib/locale.svelte';
   import { meta } from './lib/meta.svelte';
+  import { nav } from './lib/nav.svelte';
   import type { TableOptions } from './lib/ddl';
   import Modal from './Modal.svelte';
 
@@ -25,8 +26,11 @@
   let convert = $state(true);
   let error = $state<unknown>(null);
 
-  void meta.loadEngines().catch(() => {});
-  void meta.loadCollations().catch(() => {});
+  // a PostgreSQL table has only its comment here
+  if (!nav.postgres) {
+    void meta.loadEngines().catch(() => {});
+    void meta.loadCollations().catch(() => {});
+  }
 
   async function save() {
     error = null;
@@ -50,6 +54,7 @@
 </script>
 
 <Modal title={t('structure.options')} submit={t('rows.save')} onsubmit={save} {onclose} {error} testid="options-form">
+  {#if !nav.postgres}
   <label class="form-field">
     <span>{t('table.engine')}</span>
     <select class="input" bind:value={engine} data-testid="options-engine">
@@ -66,6 +71,7 @@
   </label>
   {#if collation !== initial.collation}
     <label class="form-check"><input type="checkbox" bind:checked={convert} data-testid="options-convert" /> {t('structure.convert')}</label>
+  {/if}
   {/if}
   <label class="form-field">
     <span>{t('structure.comment')}</span>

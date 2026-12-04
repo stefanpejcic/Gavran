@@ -30,6 +30,10 @@
   const base = $derived(tablePath(db, table, schema));
   const names = $derived(structure.columns.map((c) => c.name));
   const editable = $derived(!structure.view && !!structure.definitions);
+  // what the table options line shows: a PostgreSQL table has no engine or table collation
+  const optionsLine = $derived(
+    !structure.options ? '' : nav.postgres ? structure.options.comment : [structure.options.engine, structure.options.collation, structure.options.comment].filter(Boolean).join(' · '),
+  );
 
   type Form =
     | { kind: 'add-column' }
@@ -99,7 +103,7 @@
     await alter([{ op: 'options', options: o }], t('structure.options'));
   }
 
-  async function saveMove(mode: 'rename' | 'copy', r: { database: string; name: string; data: boolean }) {
+  async function saveMove(mode: 'rename' | 'copy', r: { database: string; name: string; data: boolean; schema?: string }) {
     const ran = await applyDDL(
       `${base}/${mode}`,
       r,
@@ -110,7 +114,7 @@
     form = null;
     void nav.loadTables(db);
     if (r.database !== db) void nav.loadTables(r.database);
-    router.go({ db: r.database, table: r.name });
+    router.go(r.schema ? { db: r.database, table: r.name, schema: r.schema } : { db: r.database, table: r.name });
   }
 
   function truncate() {
@@ -142,7 +146,7 @@
         <section class="panel">
           <h2>{t('ops.table_options')}</h2>
           {#if structure.options}
-            <p class="muted">{structure.options.engine} · {structure.options.collation}{structure.options.comment ? ' · ' + structure.options.comment : ''}</p>
+            <p class="muted">{optionsLine}</p>
           {/if}
           <button class="btn" type="button" onclick={() => (form = { kind: 'options' })} data-testid="table-options">{t('structure.options')}</button>
         </section>
@@ -175,11 +179,11 @@
     {/if}
   {:else}
   <div class="actions-bar">
-    {#if structure.view}
+    {#if structure.view && !nav.postgres}
       <button class="btn" type="button" onclick={() => (form = { kind: 'view' })} data-testid="view-edit">{t('view.edit')}</button>
     {/if}
     {#if structure.options}
-      <span class="muted opts">{structure.options.engine} · {structure.options.collation}{structure.options.comment ? ' · ' + structure.options.comment : ''}</span>
+      <span class="muted opts">{optionsLine}</span>
     {/if}
   </div>
 
@@ -218,12 +222,14 @@
                 <button type="button" title={t('structure.edit')} aria-label={t('structure.edit_column', { name: c.name })} onclick={() => (form = { kind: 'edit-column', index: i })} data-testid="column-edit">
                   <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2.5l2.5 2.5L6 12.5H3.5V10z" /></svg>
                 </button>
+                {#if !nav.postgres}
                 <button type="button" title={t('structure.move_up')} aria-label={t('structure.move_up')} disabled={i === 0} onclick={() => move(i, -1)} data-testid="column-up">
                   <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4" /></svg>
                 </button>
                 <button type="button" title={t('structure.move_down')} aria-label={t('structure.move_down')} disabled={i === names.length - 1} onclick={() => move(i, 1)} data-testid="column-down">
                   <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
                 </button>
+                {/if}
                 <button type="button" title={t('structure.drop')} aria-label={t('structure.drop_column', { name: c.name })} disabled={names.length === 1} onclick={() => dropColumn(c.name)} data-testid="column-drop">
                   <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 9h6l.5-9" /></svg>
                 </button>
@@ -295,14 +301,14 @@
     <p class="muted">{t('structure.none')}</p>
   {/if}
 
-  {#if !structure.view}
+  {#if !structure.view && !nav.postgres}
     <PartitionsPanel {db} {table} columns={names} {editable} />
   {/if}
   {/if}
 </div>
 
 {#if form?.kind === 'add-column'}
-  <ColumnForm title={t('structure.add_column')} initial={emptyColumn()} others={names} onsave={saveColumn(null)} onclose={() => (form = null)} />
+  <ColumnForm title={t('structure.add_column')} initial={emptyColumn(nav.postgres)} others={names} onsave={saveColumn(null)} onclose={() => (form = null)} />
 {:else if form?.kind === 'edit-column' && structure.definitions}
   <ColumnForm
     title={t('structure.edit_column', { name: names[form.index] })}
@@ -320,7 +326,7 @@
   <TableOptionsForm initial={structure.options} onsave={saveOptions} onclose={() => (form = null)} />
 {:else if form?.kind === 'rename' || form?.kind === 'copy'}
   {@const mode = form.kind}
-  <MoveTableForm {mode} {db} {table} onsave={(r) => saveMove(mode, r)} onclose={() => (form = null)} />
+  <MoveTableForm {mode} {db} {table} {schema} onsave={(r) => saveMove(mode, r)} onclose={() => (form = null)} />
 {:else if form?.kind === 'view'}
   <ViewForm {db} view={table} onclose={() => (form = null)} onsaved={() => ((form = null), onchanged())} />
 {/if}

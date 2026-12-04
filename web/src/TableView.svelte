@@ -486,8 +486,8 @@
 <!-- export and import are forms over the grid; closing them goes back to browsing -->
 {#if tab === 'export'}
   <ExportForm {db} {table} {schema} onclose={backToBrowse} />
-{:else if tab === 'import' && structure && editable && !nav.postgres}
-  <ImportForm {db} {table} onclose={backToBrowse} ondone={() => (backToBrowse(), void load())} />
+{:else if tab === 'import' && structure && editable}
+  <ImportForm {db} {table} {schema} onclose={backToBrowse} ondone={() => (backToBrowse(), void load())} />
 {/if}
 
 {#if replacing && structure}

@@ -179,6 +179,7 @@
   "sql.shortcut_current": "Ctrl+Shift+Enter",
   "structure.nullable": "Allow NULL",
   "structure.auto_increment": "Auto increment",
+  "structure.identity": "Identity",
   "structure.generated": "Generated",
   "structure.expression": "Expression",
   "structure.stored": "Stored",
@@ -213,6 +214,7 @@
   "structure.copy": "Copy",
   "structure.rename": "Rename",
   "structure.new_name": "New name",
+  "structure.schema": "Schema",
   "structure.copy_data": "Copy rows too",
   "structure.apply": "Apply",
   "structure.changed": "Structure changed",
@@ -262,6 +264,8 @@
   "dump.failed_at": "Stopped at statement {statement}, line {line}.",
   "dump.failed_note": "Statements before this one have been applied.",
   "errors.import.too_large": "The file is larger than the import limit.",
+  "errors.import.postgres_sql": "SQL files cannot be imported into PostgreSQL yet. Run them in the SQL editor, or import CSV, JSON or XLSX into a table.",
+  "errors.export.postgres_sql": "SQL export of PostgreSQL databases is not available yet; export tables as CSV, JSON, Markdown or XLSX.",
   "dump.imported": {
     "one": "Import finished: {count} statement",
     "other": "Import finished: {count} statements"

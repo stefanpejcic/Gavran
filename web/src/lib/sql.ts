@@ -5,7 +5,9 @@ export function quoteIdent(name: string): string {
   return '`' + name.replaceAll('`', '``') + '`';
 }
 
-export function dropDatabaseSQL(name: string): string {
+// dropDatabaseSQL is what dropping a database runs; PostgreSQL 13 and later first end other sessions in it.
+export function dropDatabaseSQL(name: string, pg?: { major: number }): string {
+  if (pg) return `DROP DATABASE ${quoteIdentPG(name)}${pg.major >= 13 ? ' WITH (FORCE)' : ''}`;
   return `DROP DATABASE ${quoteIdent(name)}`;
 }
 

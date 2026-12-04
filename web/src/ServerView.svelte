@@ -24,7 +24,8 @@
 
   async function startCreate() {
     creating = true;
-    if (!collations.length) {
+    // a PostgreSQL database takes the server's template defaults
+    if (!collations.length && !nav.postgres) {
       const res = await api<{ default: string; collations: Collation[] }>('GET', '/api/collations');
       collations = res.collations;
       collation = res.default;
@@ -53,9 +54,7 @@
   <div class="head">
     <h1>{t('db.list_title')}</h1>
     {#if !creating}
-      {#if !nav.postgres}
-        <button class="btn btn-primary" type="button" onclick={startCreate} data-testid="db-create">{t('db.create')}</button>
-      {/if}
+      <button class="btn btn-primary" type="button" onclick={startCreate} data-testid="db-create">{t('db.create')}</button>
     {/if}
   </div>
 
@@ -66,6 +65,7 @@
         <!-- svelte-ignore a11y_autofocus -->
         <input class="input" bind:value={name} required maxlength="64" autofocus data-testid="db-create-name" />
       </label>
+      {#if !nav.postgres}
       <label>
         <span>{t('db.collation')}</span>
         <select class="input" bind:value={collation} data-testid="db-create-collation">
@@ -74,6 +74,7 @@
           {/each}
         </select>
       </label>
+      {/if}
       <div class="buttons">
         <button class="btn" type="button" onclick={() => (creating = false)}>{t('dialog.cancel')}</button>
         <button class="btn btn-primary" type="submit" disabled={busy || !name.trim()} data-testid="db-create-submit">{t('db.create')}</button>

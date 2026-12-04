@@ -3,7 +3,7 @@
   import { i18n } from './lib/locale.svelte';
   import { nav } from './lib/nav.svelte';
   import { meta } from './lib/meta.svelte';
-  import { REF_ACTIONS, type ForeignKeyDef } from './lib/ddl';
+  import { REF_ACTIONS, splitRef, type ForeignKeyDef } from './lib/ddl';
   import Modal from './Modal.svelte';
 
   let {
@@ -39,11 +39,13 @@
   async function save() {
     error = null;
     try {
+      // on PostgreSQL the reference names a schema of the same database
+      const ref = nav.postgres ? splitRef(refTable) : { schema: refDatabase, table: refTable };
       await onsave({
         name: name.trim(),
         columns: pairs.map((p) => p.column),
-        refDatabase,
-        refTable,
+        refDatabase: ref.schema,
+        refTable: ref.table,
         refColumns: pairs.map((p) => p.ref),
         onDelete,
         onUpdate,
@@ -60,12 +62,14 @@
     <input class="input" bind:value={name} maxlength="64" data-testid="fk-name" />
   </label>
   <div class="form-row">
-    <label class="form-field">
-      <span>{t('structure.ref_database')}</span>
-      <select class="input" bind:value={refDatabase} data-testid="fk-ref-db">
-        {#each nav.databases ?? [] as d (d.name)}<option value={d.name}>{d.name}</option>{/each}
-      </select>
-    </label>
+    {#if !nav.postgres}
+      <label class="form-field">
+        <span>{t('structure.ref_database')}</span>
+        <select class="input" bind:value={refDatabase} data-testid="fk-ref-db">
+          {#each nav.databases ?? [] as d (d.name)}<option value={d.name}>{d.name}</option>{/each}
+        </select>
+      </label>
+    {/if}
     <label class="form-field">
       <span>{t('structure.ref_table')}</span>
       <select class="input" bind:value={refTable} required data-testid="fk-ref-table">

@@ -2,15 +2,24 @@
 <script lang="ts">
   import { i18n } from './lib/locale.svelte';
   import { meta } from './lib/meta.svelte';
+  import { nav } from './lib/nav.svelte';
   import { applyDDL, describeColumn, emptyColumn, type ColumnDef, type Position } from './lib/ddl';
+  import { loadSchemas } from './lib/schemas';
   import Modal from './Modal.svelte';
   import ColumnForm from './ColumnForm.svelte';
 
-  let { db, onclose, oncreated }: { db: string; onclose: () => void; oncreated: (name: string) => void } = $props();
+  let { db, onclose, oncreated }: { db: string; onclose: () => void; oncreated: (name: string, schema?: string) => void } = $props();
 
   const t = $derived(i18n.t);
   let name = $state('');
-  let columns = $state<ColumnDef[]>([{ ...emptyColumn(), name: 'id', type: 'int unsigned', nullable: false, autoIncrement: true }]);
+  const pg = nav.postgres;
+  let columns = $state<ColumnDef[]>([{ ...emptyColumn(pg), name: 'id', type: pg ? 'integer' : 'int unsigned', nullable: false, autoIncrement: true }]);
+  // a PostgreSQL table goes into one of the database's schemas
+  let schema = $state('public');
+  let schemas = $state<string[]>(['public']);
+  $effect(() => {
+    if (pg) void loadSchemas(db).then((l) => (schemas = l));
+  });
   let primary = $state<string[]>(['id']);
   let engine = $state('');
   let collation = $state('');
@@ -18,8 +27,10 @@
   let editing = $state<number | null>(null);
   let error = $state<unknown>(null);
 
-  void meta.loadEngines().catch(() => {});
-  void meta.loadCollations().catch(() => {});
+  if (!pg) {
+    void meta.loadEngines().catch(() => {});
+    void meta.loadCollations().catch(() => {});
+  }
 
   async function saveColumn(c: ColumnDef, p: Position) {
     const idx = editing === -1 ? null : editing;
@@ -46,7 +57,7 @@
     const ordered = columns.map((c) => c.name).filter((n) => primary.includes(n));
     try {
       const ran = await applyDDL(
-        `/api/databases/${encodeURIComponent(db)}/tables`,
+        `/api/databases/${encodeURIComponent(db)}${pg ? `/schemas/${encodeURIComponent(schema)}` : ''}/tables`,
         {
           name: name.trim(),
           columns,
@@ -56,7 +67,7 @@
         { title: t('structure.create_table'), confirm: t('structure.create_table') },
         t('structure.created', { name: name.trim() }),
       );
-      if (ran !== null) oncreated(name.trim());
+      if (ran !== null) oncreated(name.trim(), pg ? schema : undefined);
     } catch (e) {
       error = e;
     }
@@ -88,6 +99,14 @@
     </table>
     <button class="btn add" type="button" onclick={() => (editing = -1)} data-testid="create-table-add-column">{t('structure.add_column')}</button>
   </div>
+  {#if pg}
+    <label class="form-field">
+      <span>{t('structure.schema')}</span>
+      <select class="input" bind:value={schema} data-testid="create-table-schema">
+        {#each schemas as s (s)}<option value={s}>{s}</option>{/each}
+      </select>
+    </label>
+  {:else}
   <div class="form-row">
     <label class="form-field">
       <span>{t('table.engine')}</span>
@@ -104,6 +123,7 @@
       </select>
     </label>
   </div>
+  {/if}
   <label class="form-field">
     <span>{t('structure.comment')}</span>
     <input class="input" bind:value={comment} maxlength="2048" />
@@ -113,7 +133,7 @@
 {#if editing !== null}
   <ColumnForm
     title={editing === -1 ? t('structure.add_column') : t('structure.edit_column', { name: columns[editing].name })}
-    initial={editing === -1 ? emptyColumn() : columns[editing]}
+    initial={editing === -1 ? emptyColumn(pg) : columns[editing]}
     others={columns.filter((_, i) => i !== editing).map((c) => c.name)}
     position={editing === -1 ? undefined : {}}
     onsave={saveColumn}

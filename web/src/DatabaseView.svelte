@@ -61,19 +61,19 @@
     router.go(to);
   }
 
-  async function emptyTable(name: string) {
+  async function emptyTable(name: string, schema?: string) {
     try {
-      const ran = await applyDDL(`${tablePath(db, name)}/truncate`, {}, { title: t('structure.truncate_title', { name }), confirm: t('table.empty'), danger: true }, t('structure.truncated'));
+      const ran = await applyDDL(`${tablePath(db, name, schema)}/truncate`, {}, { title: t('structure.truncate_title', { name }), confirm: t('table.empty'), danger: true }, t('structure.truncated'));
       if (ran !== null) void nav.loadTables(db);
     } catch (err) {
       notice.show({ kind: 'error', text: errorMessage(t, err) });
     }
   }
 
-  async function dropTable(name: string, view: boolean) {
+  async function dropTable(name: string, view: boolean, schema?: string) {
     try {
       const ran = await applyDDL(
-        `${tablePath(db, name)}/drop`,
+        `${tablePath(db, name, schema)}/drop`,
         {},
         { title: t(view ? 'structure.drop_view_title' : 'structure.drop_table_title', { name }), confirm: t('structure.drop'), danger: true },
         t('structure.dropped', { name }),
@@ -90,7 +90,7 @@
   const totalSize = $derived((tables ?? []).reduce((n, x) => n + x.dataSize + x.indexSize, 0));
 
   async function drop() {
-    const sql = dropDatabaseSQL(db);
+    const sql = dropDatabaseSQL(db, nav.postgres ? { major: parseInt(nav.server?.server.version ?? '0', 10) } : undefined);
     const ok = await dialog.confirm({
       title: t('db.drop_title', { name: db }),
       text: t('db.drop_text'),
@@ -117,10 +117,12 @@
         <p class="muted">{t('db.summary', { count: tables.length, size: formatBytes(totalSize, i18n.locale) })}</p>
       {/if}
     </div>
-    {#if tab === 'structure' && !nav.postgres}
+    {#if tab === 'structure'}
       <div class="head-actions">
         <button class="btn btn-primary" type="button" onclick={() => (creating = true)} data-testid="table-create">{t('structure.create_table')}</button>
-        <button class="btn" type="button" onclick={() => (creatingView = true)} data-testid="view-create">{t('view.create')}</button>
+        {#if !nav.postgres}
+          <button class="btn" type="button" onclick={() => (creatingView = true)} data-testid="view-create">{t('view.create')}</button>
+        {/if}
       </div>
     {/if}
   </div>
@@ -129,14 +131,16 @@
     <SearchForm {db} onclose={() => router.go({ db })} />
   {:else if tab === 'operations'}
     <div class="operations" data-testid="db-operations">
-      <section class="panel">
-        <h2>{t('ops.rename')}</h2>
-        <button class="btn" type="button" onclick={() => (copying = 'rename')} data-testid="db-rename">{t('structure.rename')}</button>
-      </section>
-      <section class="panel">
-        <h2>{t('ops.copy')}</h2>
-        <button class="btn" type="button" onclick={() => (copying = 'copy')} data-testid="db-copy">{t('structure.copy')}</button>
-      </section>
+      {#if !nav.postgres}
+        <section class="panel">
+          <h2>{t('ops.rename')}</h2>
+          <button class="btn" type="button" onclick={() => (copying = 'rename')} data-testid="db-rename">{t('structure.rename')}</button>
+        </section>
+        <section class="panel">
+          <h2>{t('ops.copy')}</h2>
+          <button class="btn" type="button" onclick={() => (copying = 'copy')} data-testid="db-copy">{t('structure.copy')}</button>
+        </section>
+      {/if}
       <section class="panel">
         <h2>{t('ops.remove')}</h2>
         <button class="btn btn-danger-outline" type="button" onclick={drop} data-testid="db-drop">{t('db.drop')}</button>
@@ -222,12 +226,10 @@
                       <a href={href(to)} onclick={(e) => follow(e, to)} data-testid="table-action-{l}">{t(`tabs.${l}`)}</a>
                     {/if}
                   {/each}
-                  {#if !nav.postgres}
-                    {#if !tb.view}
-                      <button class="link-btn danger" type="button" onclick={() => emptyTable(tb.name)} data-testid="table-action-empty">{t('table.empty')}</button>
-                    {/if}
-                    <button class="link-btn danger" type="button" onclick={() => dropTable(tb.name, tb.view)} data-testid="table-action-drop">{t('structure.drop')}</button>
+                  {#if !tb.view}
+                    <button class="link-btn danger" type="button" onclick={() => emptyTable(tb.name, tb.schema)} data-testid="table-action-empty">{t('table.empty')}</button>
                   {/if}
+                  <button class="link-btn danger" type="button" onclick={() => dropTable(tb.name, tb.view, tb.schema)} data-testid="table-action-drop">{t('structure.drop')}</button>
                   </div>
                 </td>
               </tr>
@@ -303,10 +305,10 @@
   <CreateTableForm
     {db}
     onclose={() => (creating = false)}
-    oncreated={(name) => {
+    oncreated={(name, schema) => {
       creating = false;
       void nav.loadTables(db);
-      router.go({ db, table: name });
+      router.go(schema ? { db, table: name, schema } : { db, table: name });
     }}
   />
 {/if}

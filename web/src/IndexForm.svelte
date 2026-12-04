@@ -2,6 +2,7 @@
 <script lang="ts">
   import { i18n } from './lib/locale.svelte';
   import type { IndexDef } from './lib/ddl';
+  import { nav } from './lib/nav.svelte';
   import Modal from './Modal.svelte';
 
   let {
@@ -36,8 +37,10 @@
         <option value="index">{t('structure.kind_index')}</option>
         <option value="unique">{t('structure.unique')}</option>
         {#if !hasPrimary}<option value="primary">{t('structure.primary')}</option>{/if}
-        <option value="fulltext">{t('structure.kind_fulltext')}</option>
-        <option value="spatial">{t('structure.kind_spatial')}</option>
+        {#if !nav.postgres}
+          <option value="fulltext">{t('structure.kind_fulltext')}</option>
+          <option value="spatial">{t('structure.kind_spatial')}</option>
+        {/if}
       </select>
     </label>
     {#if kind !== 'primary'}
@@ -55,10 +58,12 @@
           {#each columns as c (c)}<option value={c}>{c}</option>{/each}
         </select>
       </label>
-      <label class="form-field">
-        <span>{t('structure.prefix_length')}</span>
-        <input class="input" type="number" min="0" max="65535" bind:value={p.length} />
-      </label>
+      {#if !nav.postgres}
+        <label class="form-field">
+          <span>{t('structure.prefix_length')}</span>
+          <input class="input" type="number" min="0" max="65535" bind:value={p.length} />
+        </label>
+      {/if}
       {#if parts.length > 1}
         <button class="btn" type="button" onclick={() => parts.splice(i, 1)}>{t('structure.remove')}</button>
       {/if}

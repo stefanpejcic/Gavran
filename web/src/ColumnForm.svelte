@@ -2,7 +2,8 @@
 <script lang="ts">
   import { i18n } from './lib/locale.svelte';
   import { meta } from './lib/meta.svelte';
-  import { takesCollation, takesOnUpdate, TYPE_SUGGESTIONS, type ColumnDef, type Position } from './lib/ddl';
+  import { nav } from './lib/nav.svelte';
+  import { PG_TYPE_SUGGESTIONS, takesCollation, takesOnUpdate, TYPE_SUGGESTIONS, type ColumnDef, type Position } from './lib/ddl';
   import Modal from './Modal.svelte';
 
   let {
@@ -39,7 +40,10 @@
   let place = $state(initialPosition?.first ? FIRST : (initialPosition?.after ?? ''));
   let error = $state<unknown>(null);
 
-  void meta.loadCollations().catch(() => {});
+  // PostgreSQL has no column order, no ON UPDATE and only stored generated columns; collations stay as they are
+  const pg = $derived(nav.postgres);
+  const suggestions = $derived(pg ? PG_TYPE_SUGGESTIONS : TYPE_SUGGESTIONS);
+  if (!nav.postgres) void meta.loadCollations().catch(() => {});
 
   async function save() {
     error = null;
@@ -48,9 +52,9 @@
       name: c.name.trim(),
       type: c.type.trim(),
       default: isGenerated || defaultKind === 'none' ? null : { kind: defaultKind as 'null' | 'value' | 'expression', value: defaultValue },
-      generated: isGenerated ? { expression: c.generated?.expression ?? '', stored: c.generated?.stored ?? false } : null,
-      collation: takesCollation(c.type) ? c.collation : '',
-      onUpdateNow: takesOnUpdate(c.type) && c.onUpdateNow,
+      generated: isGenerated ? { expression: c.generated?.expression ?? '', stored: pg || (c.generated?.stored ?? false) } : null,
+      collation: pg || takesCollation(c.type) ? c.collation : '',
+      onUpdateNow: !pg && takesOnUpdate(c.type) && c.onUpdateNow,
       autoIncrement: !isGenerated && c.autoIncrement,
     };
     const pos: Position = place === FIRST ? { first: true } : place ? { after: place } : {};
@@ -77,7 +81,7 @@
       <span>{t('structure.type')}</span>
       <input class="input" bind:value={c.type} required list="type-suggestions" spellcheck="false" data-testid="column-type" />
       <datalist id="type-suggestions">
-        {#each TYPE_SUGGESTIONS as s (s)}<option value={s}></option>{/each}
+        {#each suggestions as s (s)}<option value={s}></option>{/each}
       </datalist>
     </label>
   </div>
@@ -85,7 +89,7 @@
     <label class="form-check"><input type="checkbox" bind:checked={c.nullable} data-testid="column-nullable" /> {t('structure.nullable')}</label>
     <label class="form-check">
       <input type="checkbox" bind:checked={c.autoIncrement} disabled={isGenerated} data-testid="column-ai" />
-      {t('structure.auto_increment')}
+      {pg ? t('structure.identity') : t('structure.auto_increment')}
     </label>
     <label class="form-check">
       <input type="checkbox" bind:checked={isGenerated} onchange={toggleGenerated} data-testid="column-generated" />
@@ -98,7 +102,7 @@
         <span>{t('structure.expression')}</span>
         <input class="input mono" bind:value={c.generated.expression} required spellcheck="false" data-testid="column-expression" />
       </label>
-      <label class="form-check"><input type="checkbox" bind:checked={c.generated.stored} /> {t('structure.stored')}</label>
+      {#if !pg}<label class="form-check"><input type="checkbox" bind:checked={c.generated.stored} /> {t('structure.stored')}</label>{/if}
     </div>
   {:else}
     <div class="form-row">
@@ -124,11 +128,11 @@
         </label>
       {/if}
     </div>
-    {#if takesOnUpdate(c.type)}
+    {#if !pg && takesOnUpdate(c.type)}
       <label class="form-check"><input type="checkbox" bind:checked={c.onUpdateNow} /> {t('structure.on_update_now')}</label>
     {/if}
   {/if}
-  {#if takesCollation(c.type)}
+  {#if !pg && takesCollation(c.type)}
     <label class="form-field">
       <span>{t('structure.collation')}</span>
       <select class="input" bind:value={c.collation} data-testid="column-collation">
@@ -141,7 +145,7 @@
     <span>{t('structure.comment')}</span>
     <input class="input" bind:value={c.comment} maxlength="1024" data-testid="column-comment" />
   </label>
-  {#if showPosition}
+  {#if showPosition && !pg}
     <label class="form-field">
       <span>{t('structure.position')}</span>
       <select class="input" bind:value={place} data-testid="column-position">

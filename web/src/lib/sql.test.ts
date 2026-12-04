@@ -11,6 +11,8 @@ describe('quoteIdent', () => {
   });
   it('builds the drop statement', () => {
     expect(dropDatabaseSQL('a`b')).toBe('DROP DATABASE `a``b`');
+    expect(dropDatabaseSQL('a"b', { major: 17 })).toBe('DROP DATABASE "a""b" WITH (FORCE)');
+    expect(dropDatabaseSQL('x', { major: 12 })).toBe('DROP DATABASE "x"');
   });
 });
 

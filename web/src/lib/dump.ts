@@ -43,6 +43,7 @@ export interface ImportFailure {
   line: number;
   sql: string;
   number?: number;
+  sqlstate?: string;
   message: string;
 }
 
@@ -77,9 +78,11 @@ export async function runImport(
   table: string,
   onEvent: (e: ImportEvent) => void,
   signal?: AbortSignal,
+  schema?: string,
 ): Promise<ImportEvent> {
   const q = new URLSearchParams({ format });
   if (format !== 'sql') q.set('table', table);
+  if (format !== 'sql' && schema) q.set('schema', schema);
   let res: Response;
   try {
     res = await fetch(`/api/databases/${encodeURIComponent(db)}/import?${q}`, {

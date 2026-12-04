@@ -7,7 +7,13 @@
   import { formatOf, runImport, type ImportFailure, type ImportProgress } from './lib/dump';
   import Modal from './Modal.svelte';
 
-  let { db, table = '', onclose, ondone }: { db: string; table?: string; onclose: () => void; ondone: () => void } = $props();
+  let {
+    db,
+    table = '',
+    schema,
+    onclose,
+    ondone,
+  }: { db: string; table?: string; schema?: string; onclose: () => void; ondone: () => void } = $props();
 
   const t = $derived(i18n.t);
   let file = $state<File | null>(null);
@@ -43,6 +49,7 @@
           if (e.done) progress = e.done;
         },
         controller.signal,
+        schema,
       );
       if (last.error) {
         failure = last.error;
@@ -102,7 +109,7 @@
   {#if failure}
     <div class="failure" role="alert" data-testid="import-failure">
       <p>{t('dump.failed_at', { statement: failure.statement, line: failure.line })}</p>
-      <p class="msg">{failure.number ? `#${failure.number} ` : ''}{failure.message}</p>
+      <p class="msg">{failure.number ? `#${failure.number} ` : ''}{failure.sqlstate ? `${failure.sqlstate} ` : ''}{failure.message}</p>
       {#if failure.sql}<pre class="sql">{failure.sql}</pre>{/if}
       <p class="muted">{t('dump.failed_note')}</p>
     </div>

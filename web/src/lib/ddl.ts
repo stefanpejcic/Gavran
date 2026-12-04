@@ -48,10 +48,10 @@ export interface TableOptions {
   comment: string;
 }
 
-export function emptyColumn(): ColumnDef {
+export function emptyColumn(postgres = false): ColumnDef {
   return {
     name: '',
-    type: 'varchar(255)',
+    type: postgres ? 'text' : 'varchar(255)',
     nullable: true,
     default: null,
     autoIncrement: false,
@@ -68,6 +68,18 @@ export const TYPE_SUGGESTIONS = [
   'date', 'datetime', 'timestamp', 'time', 'year', 'bit(1)',
   'blob', 'mediumblob', 'longblob', 'binary(16)', 'varbinary(255)', 'point', 'geometry',
 ];
+
+export const PG_TYPE_SUGGESTIONS = [
+  'integer', 'bigint', 'smallint', 'numeric(10,2)', 'double precision', 'real', 'boolean',
+  'text', 'varchar(255)', 'char(36)', 'uuid', 'jsonb', 'json', 'text[]', 'integer[]',
+  'date', 'timestamp', 'timestamptz', 'time', 'interval', 'bytea', 'inet', 'cidr',
+];
+
+// splitRef reads a table name as completions give it, schema.table outside public, into its schema and name.
+export function splitRef(name: string): { schema: string; table: string } {
+  const dot = name.indexOf('.');
+  return dot < 0 ? { schema: 'public', table: name } : { schema: name.slice(0, dot), table: name.slice(dot + 1) };
+}
 
 export const REF_ACTIONS = ['RESTRICT', 'CASCADE', 'SET NULL', 'NO ACTION'];
 
