@@ -12,20 +12,28 @@ func Replace(t Table, column, find, with string) (run Query, shown string, count
 	if !ok {
 		return run, "", count, bad("unknown column %q", column)
 	}
-	switch c.Kind {
-	case "text", "json", "enum", "set":
-	default:
+	switch {
+	case t.Postgres:
+		// PostgreSQL's replace() takes strings only, not enums, json or the many types shown as text
+		if c.DataType != "text" && c.DataType != "varchar" && c.DataType != "bpchar" {
+			return run, "", count, bad("column %q does not hold text", column)
+		}
+	case c.Kind != "text" && c.Kind != "json" && c.Kind != "enum" && c.Kind != "set":
 		return run, "", count, bad("column %q does not hold text", column)
 	}
 	if find == "" {
 		return run, "", count, bad("nothing to find")
 	}
-	q := dialect.QuoteIdent(c.Name)
+	q := t.q(c.Name)
+	quote := dialect.QuoteString
+	if t.Postgres {
+		quote = dialect.QuotePG
+	}
 	expr := "REPLACE(" + q + ", ?, ?)"
 	where := " WHERE " + q + " <> " + expr
-	run = Query{SQL: "UPDATE " + t.from() + " SET " + q + " = " + expr + where, Args: []any{find, with, find, with}}
-	lit := "REPLACE(" + q + ", " + dialect.QuoteString(find) + ", " + dialect.QuoteString(with) + ")"
+	run = t.query(Query{SQL: "UPDATE " + t.from() + " SET " + q + " = " + expr + where, Args: []any{find, with, find, with}})
+	lit := "REPLACE(" + q + ", " + quote(find) + ", " + quote(with) + ")"
 	shown = "UPDATE " + t.from() + " SET " + q + " = " + lit + " WHERE " + q + " <> " + lit
-	count = Query{SQL: "SELECT COUNT(*) FROM " + t.from() + where, Args: []any{find, with}}
+	count = t.query(Query{SQL: "SELECT COUNT(*) FROM " + t.from() + where, Args: []any{find, with}})
 	return run, shown, count, nil
 }

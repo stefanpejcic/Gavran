@@ -5,6 +5,7 @@ package httpapi
 import (
 	"context"
 	"database/sql"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"mime"
@@ -13,6 +14,7 @@ import (
 	"time"
 
 	"github.com/stefanpejcic/gavran/internal/browse"
+	"github.com/stefanpejcic/gavran/internal/pg"
 	"github.com/stefanpejcic/gavran/internal/schema"
 )
 
@@ -67,6 +69,27 @@ func (d *dataAPI) withTable(next func(http.ResponseWriter, *http.Request, conn, 
 		defer cancel()
 		r = r.WithContext(ctx)
 		database, table := r.PathValue("db"), r.PathValue("table")
+		if c.srv.IsPostgres() {
+			db, err := d.dbFor(ctx, c, database)
+			if err != nil {
+				writeDBError(w, err)
+				return
+			}
+			nsp := tableSchema(r)
+			ps, err := pg.ReadStructure(ctx, db, nsp, table)
+			if errors.Is(err, pg.ErrNotFound) {
+				writeError(w, http.StatusNotFound, "schema.table_not_found")
+				return
+			}
+			if err != nil {
+				writeQueryError(w, err)
+				return
+			}
+			s := structure{Columns: ps.Columns, Indexes: ps.Indexes, ForeignKeys: ps.ForeignKeys, Triggers: ps.Triggers, Key: ps.Key, View: ps.View}
+			c.db = db
+			next(w, r, c, browse.Table{Database: database, Schema: nsp, Name: table, Columns: s.Columns, Key: s.Key, Postgres: true}, s)
+			return
+		}
 		s, err := loadStructure(ctx, c.db, database, table)
 		if errors.Is(err, errNotFound) {
 			writeError(w, http.StatusNotFound, "schema.table_not_found")
@@ -115,7 +138,7 @@ func (d *dataAPI) queryRows(w http.ResponseWriter, r *http.Request, c conn, t br
 	}
 	ctx := r.Context()
 	start := time.Now()
-	rows, err := c.db.QueryContext(ctx, page.Rows.SQL, page.Rows.Args...)
+	rows, err := c.db.QueryContext(ctx, page.Rows.Exec(), page.Rows.Args...)
 	if err != nil {
 		writeQueryError(w, err)
 		return
@@ -148,7 +171,7 @@ func (d *dataAPI) queryRows(w http.ResponseWriter, r *http.Request, c conn, t br
 	if len(req.Filters) == 0 && est > exactCountLimit {
 		resp.Total, resp.Exact = est, false
 	} else {
-		if err := c.db.QueryRowContext(ctx, page.Count.SQL, page.Count.Args...).Scan(&resp.Total); err != nil {
+		if err := c.db.QueryRowContext(ctx, page.Count.Exec(), page.Count.Args...).Scan(&resp.Total); err != nil {
 			writeQueryError(w, err)
 			return
 		}
@@ -159,6 +182,15 @@ func (d *dataAPI) queryRows(w http.ResponseWriter, r *http.Request, c conn, t br
 
 func estimateRows(ctx context.Context, db *sql.DB, t browse.Table) (int64, error) {
 	var n sql.NullInt64
+	if t.Postgres {
+		// the planner's estimate; -1 until the table was first analyzed, which counts as small
+		err := db.QueryRowContext(ctx, `SELECT c.reltuples::bigint FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+			WHERE n.nspname = $1 AND c.relname = $2`, t.Schema, t.Name).Scan(&n)
+		if errors.Is(err, sql.ErrNoRows) {
+			return 0, nil
+		}
+		return n.Int64, err
+	}
 	err := db.QueryRowContext(ctx, "SELECT TABLE_ROWS FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?", t.Database, t.Name).Scan(&n)
 	if errors.Is(err, sql.ErrNoRows) {
 		return 0, nil
@@ -173,7 +205,7 @@ type changeResponse struct {
 }
 
 func (d *dataAPI) run(w http.ResponseWriter, r *http.Request, c conn, q browse.Query, code int) {
-	res, err := c.db.ExecContext(r.Context(), q.SQL, q.Args...)
+	res, err := c.db.ExecContext(r.Context(), q.Exec(), q.Args...)
 	if err != nil {
 		writeQueryError(w, err)
 		return
@@ -257,7 +289,7 @@ func (d *dataAPI) deleteRows(w http.ResponseWriter, r *http.Request, c conn, t b
 	defer func() { _ = tx.Rollback() }()
 	out := changeResponse{}
 	for i, q := range qs {
-		res, err := tx.ExecContext(ctx, q.SQL, q.Args...)
+		res, err := tx.ExecContext(ctx, q.Exec(), q.Args...)
 		if err != nil {
 			writeQueryError(w, err)
 			return
@@ -300,7 +332,8 @@ func (d *dataAPI) downloadValue(w http.ResponseWriter, r *http.Request, c conn, 
 		}
 	}
 	var v sql.RawBytes
-	rows, err := c.db.QueryContext(r.Context(), q.SQL, q.Args...)
+	//nolint:gosec // the statement comes from the browse package, which quotes every name and passes values as placeholders
+	rows, err := c.db.QueryContext(r.Context(), q.Exec(), q.Args...)
 	if err != nil {
 		writeQueryError(w, err)
 		return
@@ -313,6 +346,12 @@ func (d *dataAPI) downloadValue(w http.ResponseWriter, r *http.Request, c conn, 
 	if err := rows.Scan(&v); err != nil {
 		writeQueryError(w, err)
 		return
+	}
+	// PostgreSQL sends bytea as text, \x and hex digits; the download is the bytes themselves
+	if t.Postgres && column.Kind == "binary" && len(v) >= 2 && v[0] == '\\' && v[1] == 'x' {
+		if b, err := hex.DecodeString(string(v[2:])); err == nil {
+			v = b
+		}
 	}
 	ct, ext := "application/octet-stream", ".bin"
 	if column.Kind != "binary" {

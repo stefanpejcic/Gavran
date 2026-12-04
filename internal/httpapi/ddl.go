@@ -190,6 +190,11 @@ type editableStructure struct {
 
 // structure answers with the table's parts and, for editing, each column as a definition.
 func (d *dataAPI) structure(w http.ResponseWriter, r *http.Request, c conn, t browse.Table, s structure) {
+	// structure editing on PostgreSQL comes later; without definitions the interface shows it read-only
+	if t.Postgres {
+		writeJSON(w, http.StatusOK, editableStructure{structure: s})
+		return
+	}
 	out := editableStructure{structure: s, Definitions: make([]ddl.Column, len(s.Columns))}
 	for i, col := range s.Columns {
 		out.Definitions[i] = ddl.FromSchema(col, c.srv.Flavor == dialect.MariaDB)

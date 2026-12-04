@@ -54,7 +54,7 @@ func (t Table) keyWhere(key []any) (string, []any, error) {
 		if err != nil {
 			return "", nil, err
 		}
-		conds[i] = dialect.QuoteIdent(k) + " = " + ph
+		conds[i] = t.q(k) + " = " + ph
 		args[i] = v
 	}
 	return strings.Join(conds, " AND "), args, nil
@@ -67,6 +67,9 @@ func BuildInsert(t Table, values map[string]any) (Query, error) {
 		return Query{}, err
 	}
 	if len(names) == 0 {
+		if t.Postgres {
+			return t.query(Query{SQL: "INSERT INTO " + t.from() + " DEFAULT VALUES"}), nil
+		}
 		return Query{SQL: "INSERT INTO " + t.from() + " () VALUES ()"}, nil
 	}
 	cols := make([]string, len(names))
@@ -78,12 +81,12 @@ func BuildInsert(t Table, values map[string]any) (Query, error) {
 		if err != nil {
 			return Query{}, err
 		}
-		cols[i], phs[i], args[i] = dialect.QuoteIdent(name), ph, v
+		cols[i], phs[i], args[i] = t.q(name), ph, v
 	}
-	return Query{
+	return t.query(Query{
 		SQL:  "INSERT INTO " + t.from() + " (" + strings.Join(cols, ", ") + ") VALUES (" + strings.Join(phs, ", ") + ")",
 		Args: args,
-	}, nil
+	}), nil
 }
 
 // BuildUpdate changes one row found by its key.
@@ -107,13 +110,13 @@ func BuildUpdate(t Table, key []any, values map[string]any) (Query, error) {
 		if err != nil {
 			return Query{}, err
 		}
-		sets[i] = dialect.QuoteIdent(name) + " = " + ph
+		sets[i] = t.q(name) + " = " + ph
 		args = append(args, v)
 	}
-	return Query{
-		SQL:  "UPDATE " + t.from() + " SET " + strings.Join(sets, ", ") + " WHERE " + where + " LIMIT 1",
+	return t.query(Query{
+		SQL:  "UPDATE " + t.from() + " SET " + strings.Join(sets, ", ") + " WHERE " + where + t.limit1(),
 		Args: append(args, wargs...),
-	}, nil
+	}), nil
 }
 
 // BuildDelete removes one row found by its key.
@@ -122,7 +125,15 @@ func BuildDelete(t Table, key []any) (Query, error) {
 	if err != nil {
 		return Query{}, err
 	}
-	return Query{SQL: "DELETE FROM " + t.from() + " WHERE " + where + " LIMIT 1", Args: args}, nil
+	return t.query(Query{SQL: "DELETE FROM " + t.from() + " WHERE " + where + t.limit1(), Args: args}), nil
+}
+
+// limit1 caps a change to one row on MySQL; PostgreSQL has no LIMIT on UPDATE and DELETE, and the key is unique anyway.
+func (t Table) limit1() string {
+	if t.Postgres {
+		return ""
+	}
+	return " LIMIT 1"
 }
 
 // Display fills the placeholders in for people to read and copy; it is never what runs.
@@ -137,16 +148,32 @@ func (q Query) Display() string {
 			if ch == inQuote {
 				inQuote = 0
 			}
-		case ch == '`' || ch == '\'':
+		case ch == '`' || ch == '\'' || ch == '"' && q.Postgres:
 			inQuote = ch
 		case ch == '?' && i < len(q.Args):
-			b.WriteString(literal(q.Args[i]))
+			if q.Postgres {
+				b.WriteString(literalPG(q.Args[i]))
+			} else {
+				b.WriteString(literal(q.Args[i]))
+			}
 			i++
 			continue
 		}
 		b.WriteByte(ch)
 	}
 	return b.String()
+}
+
+func literalPG(v any) string {
+	switch x := v.(type) {
+	case []byte:
+		return "'\\x" + hex.EncodeToString(x) + "'::bytea"
+	case string:
+		return dialect.QuotePG(x)
+	case nil, int, uint64:
+		return literal(v)
+	}
+	return dialect.QuotePG(fmt.Sprint(v))
 }
 
 func literal(v any) string {
@@ -178,11 +205,11 @@ func BuildValue(t Table, key []any, column string) (Query, error) {
 	if err != nil {
 		return Query{}, err
 	}
-	expr := dialect.QuoteIdent(c.Name)
+	expr := t.q(c.Name)
 	if c.Kind == "spatial" {
 		expr = "ST_AsText(" + expr + ")"
 	}
-	return Query{SQL: "SELECT " + expr + " FROM " + t.from() + " WHERE " + where + " LIMIT 1", Args: args}, nil
+	return t.query(Query{SQL: "SELECT " + expr + " FROM " + t.from() + " WHERE " + where + " LIMIT 1", Args: args}), nil
 }
 
 // KeysWhere matches any of the given rows by key, for exporting a selection.

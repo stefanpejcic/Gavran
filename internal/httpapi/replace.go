@@ -31,7 +31,7 @@ func (d *dataAPI) replaceText(w http.ResponseWriter, r *http.Request, c conn, t 
 	if req.Preview {
 		var n int64
 		//nolint:gosec // built by the browse package, which quotes every name; the text travels as arguments
-		if err := c.db.QueryRowContext(r.Context(), count.SQL, count.Args...).Scan(&n); err != nil {
+		if err := c.db.QueryRowContext(r.Context(), count.Exec(), count.Args...).Scan(&n); err != nil {
 			writeQueryError(w, err)
 			return
 		}
@@ -39,7 +39,7 @@ func (d *dataAPI) replaceText(w http.ResponseWriter, r *http.Request, c conn, t 
 		return
 	}
 	//nolint:gosec // built by the browse package, which quotes every name; the text travels as arguments
-	res, err := c.db.ExecContext(r.Context(), run.SQL, run.Args...)
+	res, err := c.db.ExecContext(r.Context(), run.Exec(), run.Args...)
 	if err != nil {
 		writeQueryError(w, err)
 		return

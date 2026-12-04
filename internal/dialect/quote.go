@@ -3,7 +3,10 @@
 // Package dialect holds what differs between MySQL and MariaDB, and the one place SQL text is quoted.
 package dialect
 
-import "strings"
+import (
+	"strconv"
+	"strings"
+)
 
 // QuoteIdent quotes a database, table or column name; every identifier in generated SQL goes through here.
 func QuoteIdent(name string) string {
@@ -36,4 +39,38 @@ func EscapeLike(s string) string {
 // GrantDatabase quotes a database name for GRANT ... ON db.*, where _ and % are wildcards that would widen the grant.
 func GrantDatabase(name string) string {
 	return QuoteIdent(EscapeLike(name))
+}
+
+// QuoteIdentPG quotes a PostgreSQL name: double quotes, a double quote inside doubled.
+func QuoteIdentPG(name string) string {
+	return `"` + strings.ReplaceAll(name, `"`, `""`) + `"`
+}
+
+// QuotePG makes a PostgreSQL string literal for SQL shown to people; with standard_conforming_strings a backslash is just a backslash.
+func QuotePG(s string) string {
+	return "'" + strings.ReplaceAll(s, "'", "''") + "'"
+}
+
+// Dollar turns the ? placeholders of generated SQL into PostgreSQL's $1, $2..., leaving quoted names and strings alone.
+func Dollar(sql string) string {
+	var b strings.Builder
+	n := 0
+	var quote byte
+	for i := 0; i < len(sql); i++ {
+		ch := sql[i]
+		switch {
+		case quote != 0:
+			if ch == quote {
+				quote = 0
+			}
+		case ch == '"' || ch == '\'':
+			quote = ch
+		case ch == '?':
+			n++
+			b.WriteString("$" + strconv.Itoa(n))
+			continue
+		}
+		b.WriteByte(ch)
+	}
+	return b.String()
 }

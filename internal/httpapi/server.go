@@ -70,7 +70,7 @@ func New(o Options) http.Handler {
 		}
 	}
 	mux.Handle("/", fallback(spa(o.Static)))
-	return securityHeaders(o.HTTPS, http.NewCrossOriginProtection().Handler(mux))
+	return securityHeaders(o.HTTPS, http.NewCrossOriginProtection().Handler(schemaPaths(mux)))
 }
 
 func securityHeaders(https bool, next http.Handler) http.Handler {

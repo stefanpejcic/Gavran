@@ -193,7 +193,7 @@ func ImportTable(ctx context.Context, db *sql.DB, database, table, format string
 		if err != nil {
 			return p, &Failure{Statement: p.Statements + 1, Line: line, Message: err.Error()}
 		}
-		if _, err := tx.ExecContext(ctx, q.SQL, q.Args...); err != nil {
+		if _, err := tx.ExecContext(ctx, q.Exec(), q.Args...); err != nil {
 			f := &Failure{Statement: p.Statements + 1, Line: line, SQL: preview(q.Display()), Message: err.Error()}
 			if me := asMySQL(err); me != nil {
 				f.Number, f.Message = me.Number, me.Message

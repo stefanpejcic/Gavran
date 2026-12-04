@@ -57,6 +57,9 @@ type Request struct {
 // Table is what a query needs to know about the table.
 type Table struct {
 	Database string
+	// Schema and Postgres describe a PostgreSQL table: its schema, and SQL written in its dialect
+	Schema   string
+	Postgres bool
 	Name     string
 	Columns  []schema.Column
 	// Key is the row key from schema.RowKey; nil for read-only tables
@@ -64,7 +67,35 @@ type Table struct {
 }
 
 func (t Table) from() string {
+	if t.Postgres {
+		return t.q(t.Schema) + "." + t.q(t.Name)
+	}
 	return dialect.QuoteIdent(t.Database) + "." + dialect.QuoteIdent(t.Name)
+}
+
+// q quotes a name in the table's dialect.
+func (t Table) q(name string) string {
+	if t.Postgres {
+		return dialect.QuoteIdentPG(name)
+	}
+	return dialect.QuoteIdent(name)
+}
+
+// text is a column as text, for LIKE: PostgreSQL will not match a uuid or an array against a pattern without it.
+func (t Table) text(c schema.Column, q string) string {
+	if t.Postgres {
+		return "CAST(" + q + " AS text)"
+	}
+	if c.Kind == "text" || c.Kind == "enum" || c.Kind == "set" {
+		return q
+	}
+	return "CAST(" + q + " AS CHAR)"
+}
+
+// query marks a statement with the table's dialect.
+func (t Table) query(q Query) Query {
+	q.Postgres = t.Postgres
+	return q
 }
 
 func (t Table) column(name string) (schema.Column, bool) {
@@ -96,7 +127,7 @@ type field struct {
 func (t Table) fields() []field {
 	var out []field
 	for i, c := range t.Columns {
-		q := dialect.QuoteIdent(c.Name)
+		q := t.q(c.Name)
 		switch {
 		case c.Kind == "binary" && !t.isKey(c.Name):
 			out = append(out, field{expr: fmt.Sprintf("SUBSTRING(%s, 1, %d)", q, BinaryPreview), column: i},
@@ -117,6 +148,16 @@ func (t Table) fields() []field {
 type Query struct {
 	SQL  string
 	Args []any
+	// Postgres makes Exec number the placeholders and Display quote the PostgreSQL way
+	Postgres bool
+}
+
+// Exec is the statement to run: the SQL as built, with PostgreSQL's numbered placeholders where needed.
+func (q Query) Exec() string {
+	if q.Postgres {
+		return dialect.Dollar(q.SQL)
+	}
+	return q.SQL
 }
 
 // Page holds the select for rows and the count for the pager.
@@ -136,7 +177,7 @@ func (t Table) where(filters []Filter) (string, []any, error) {
 		if !ok {
 			return "", nil, bad("unknown column %q", f.Column)
 		}
-		q := dialect.QuoteIdent(c.Name)
+		q := t.q(c.Name)
 		if c.Kind == "spatial" {
 			q = "ST_AsText(" + q + ")"
 		}
@@ -158,6 +199,9 @@ func (t Table) where(filters []Filter) (string, []any, error) {
 			op := " LIKE ?"
 			if strings.HasPrefix(f.Op, "not_") {
 				op = " NOT LIKE ?"
+			}
+			if t.Postgres {
+				q = "CAST(" + q + " AS text)"
 			}
 			conds = append(conds, q+op)
 			args = append(args, pattern)
@@ -187,16 +231,13 @@ func SearchWhere(t Table, term string) (string, []any) {
 	var conds []string
 	var args []any
 	for _, c := range t.Columns {
-		q := dialect.QuoteIdent(c.Name)
+		q := t.q(c.Name)
 		switch c.Kind {
 		case "binary", "spatial":
 			continue
-		case "text", "enum", "set":
-			conds = append(conds, q+" LIKE ?")
-		default:
-			// numbers, dates and JSON compare as their text, the way they are shown
-			conds = append(conds, "CAST("+q+" AS CHAR) LIKE ?")
 		}
+		// numbers, dates and JSON compare as their text, the way they are shown
+		conds = append(conds, t.text(c, q)+" LIKE ?")
 		args = append(args, pattern)
 	}
 	if len(conds) == 0 {
@@ -245,12 +286,12 @@ func BuildPage(t Table, req Request, maxRows int) (Page, error) {
 		if req.Sort.Desc {
 			dir = " DESC"
 		}
-		order = append(order, dialect.QuoteIdent(c.Name)+dir)
+		order = append(order, t.q(c.Name)+dir)
 	}
 	// the key breaks ties, so paging does not skip or repeat rows
 	for _, k := range t.Key {
 		if req.Sort == nil || req.Sort.Column != k {
-			order = append(order, dialect.QuoteIdent(k))
+			order = append(order, t.q(k))
 		}
 	}
 	q := "SELECT " + strings.Join(exprs, ", ") + " FROM " + t.from() + where
@@ -259,8 +300,8 @@ func BuildPage(t Table, req Request, maxRows int) (Page, error) {
 	}
 	q += " LIMIT ? OFFSET ?"
 	return Page{
-		Rows:   Query{SQL: q, Args: append(slices.Clone(args), req.Limit, req.Offset)},
-		Count:  Query{SQL: "SELECT COUNT(*) FROM " + t.from() + where, Args: args},
+		Rows:   t.query(Query{SQL: q, Args: append(slices.Clone(args), req.Limit, req.Offset)}),
+		Count:  t.query(Query{SQL: "SELECT COUNT(*) FROM " + t.from() + where, Args: args}),
 		fields: fs,
 	}, nil
 }
@@ -327,6 +368,12 @@ func (p Page) Scan(t Table, rows *sql.Rows) (cells []any, key []any, err error) 
 		}
 		switch c.Kind {
 		case "binary":
+			// PostgreSQL sends bytea as text, \x and hex digits
+			if t.Postgres && len(b) >= 2 && b[0] == '\\' && b[1] == 'x' {
+				if d, err := hex.DecodeString(string(b[2:])); err == nil {
+					b = d
+				}
+			}
 			cells[f.column] = BinaryCell{Hex: hex.EncodeToString(b), Size: int64(len(b))}
 		case "bit":
 			cells[f.column] = formatBit(c, b)

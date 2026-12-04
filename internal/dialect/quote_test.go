@@ -56,3 +56,19 @@ func TestEscapeLike(t *testing.T) {
 		t.Errorf("EscapeLike = %s", got)
 	}
 }
+
+func TestDollar(t *testing.T) {
+	for in, want := range map[string]string{
+		`SELECT * FROM "t" WHERE a = ? AND b LIKE ?`:      `SELECT * FROM "t" WHERE a = $1 AND b LIKE $2`,
+		`SELECT "a?b", 'it''s ?' FROM "x""?" WHERE c = ?`: `SELECT "a?b", 'it''s ?' FROM "x""?" WHERE c = $1`,
+		`INSERT INTO "t" ("a", "b") VALUES (?, ?)`:        `INSERT INTO "t" ("a", "b") VALUES ($1, $2)`,
+		`SELECT 1`: `SELECT 1`,
+	} {
+		if got := Dollar(in); got != want {
+			t.Errorf("Dollar(%q) = %q, want %q", in, got, want)
+		}
+	}
+	if QuotePG(`it's "x"`) != `'it''s "x"'` || QuotePG(`a\b`) != `'a\b'` || QuoteIdentPG(`a"b`) != `"a""b"` {
+		t.Error("pg quoting")
+	}
+}
