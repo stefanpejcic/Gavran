@@ -129,6 +129,8 @@ type Grant struct {
 	Table       string   `json:"table"`
 	Columns     []string `json:"columns"`
 	GrantOption bool     `json:"grantOption"`
+	// Schema places a PostgreSQL grant on a schema, or on a table in it
+	Schema string `json:"schema"`
 }
 
 // GrantSQL renders GRANT. A database name is escaped, since _ and % in GRANT ON db.* are wildcards.

@@ -775,3 +775,154 @@ func TestIntegrationPostgresServerPages(t *testing.T) {
 		})
 	}
 }
+
+// pgExecAs runs statements directly as one of the test roles.
+func pgExecAs(t *testing.T, o *Options, name, user, database string, stmts ...string) {
+	t.Helper()
+	var target dbx.Target
+	for _, s := range o.Servers {
+		if s.Name == name {
+			target = dbx.Target{Host: s.Host, Port: s.Port, Engine: config.EnginePostgres, Database: database}
+		}
+	}
+	db, err := o.Opener.Open(context.Background(), target, user, itPassword())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	for _, s := range stmts {
+		if _, err := db.Exec(s); err != nil {
+			t.Fatalf("%s: %v", s, err)
+		}
+	}
+}
+
+func TestIntegrationPostgresRoles(t *testing.T) {
+	o, names := itPGServer(t)
+	for _, name := range names {
+		t.Run(name, func(t *testing.T) {
+			cleanup := func() {
+				pgExecAs(t, o, name, "alice", "shop", `DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'dave_pg') THEN
+					REVOKE ALL ON DATABASE shop FROM dave_pg; REVOKE ALL ON SCHEMA reports FROM dave_pg; REVOKE ALL ON ALL TABLES IN SCHEMA public, reports FROM dave_pg;
+					REVOKE SELECT (name) ON customers FROM dave_pg; END IF; END $$`)
+				pgExecAs(t, o, name, "carol", "", "DROP ROLE IF EXISTS dave_pg", "DROP ROLE IF EXISTS readers_pg")
+			}
+			cleanup()
+			defer cleanup()
+			carol := pgLogin(t, o, name, "carol")
+			var list []struct {
+				User   string
+				Role   bool
+				Global string
+			}
+			if code := carol.do("GET", "/api/users", "", &list); code != 200 {
+				t.Fatalf("users %d", code)
+			}
+			byName := map[string]string{}
+			for _, a := range list {
+				byName[a.User] = a.Global
+			}
+			if _, ok := byName["bob"]; !ok || byName["carol"] != "CREATEDB, CREATEROLE" {
+				t.Errorf("roles %+v", list)
+			}
+			var res struct{ SQL, Error string }
+			if code := carol.do("POST", "/api/users/create", `{"user":"dave_pg","password":"it's secret"}`, &res); code != 200 || res.SQL != `CREATE ROLE "dave_pg" WITH LOGIN PASSWORD '********'` {
+				t.Fatalf("create %d %+v", code, res)
+			}
+			if code := carol.do("POST", "/api/users/role", `{"name":"readers_pg"}`, &res); code != 200 {
+				t.Fatalf("group role %d %+v", code, res)
+			}
+			if code := carol.do("POST", "/api/users/grant-role", `{"user":"dave_pg","grantRole":{"user":"readers_pg","role":true}}`, &res); code != 200 {
+				t.Fatalf("grant role %d %+v", code, res)
+			}
+			if code := carol.do("POST", "/api/users/grant", `{"user":"dave_pg","grant":{"privileges":["CREATEDB"]}}`, &res); code != 200 || res.SQL != `ALTER ROLE "dave_pg" WITH CREATEDB` {
+				t.Fatalf("attribute %d %+v", code, res)
+			}
+
+			// privileges on alice's objects come from alice
+			alice := pgLogin(t, o, name, "alice")
+			for _, g := range []string{
+				`{"user":"dave_pg","grant":{"privileges":["CONNECT"],"database":"shop"}}`,
+				`{"user":"dave_pg","grant":{"privileges":["USAGE"],"database":"shop","schema":"reports"}}`,
+				`{"user":"dave_pg","grant":{"privileges":["SELECT"],"database":"shop","schema":"reports","table":"daily_sales"}}`,
+				`{"user":"dave_pg","grant":{"privileges":["SELECT"],"database":"shop","table":"customers","columns":["name"]}}`,
+			} {
+				if code := alice.do("POST", "/api/users/grant", g, &res); code != 200 {
+					t.Fatalf("grant %s: %d %+v", g, code, res)
+				}
+			}
+			var info struct {
+				Grants []struct {
+					Text, On  string
+					Revocable bool
+				}
+				Privileges map[string][]string
+			}
+			if code := alice.do("GET", "/api/users/grants?user=dave_pg", "", &info); code != 200 {
+				t.Fatalf("grants %d", code)
+			}
+			var texts []string
+			for _, g := range info.Grants {
+				texts = append(texts, g.Text+" @"+g.On)
+			}
+			want := []string{
+				`ALTER ROLE "dave_pg" WITH CREATEDB @`,
+				`ALTER ROLE "dave_pg" WITH LOGIN @`,
+				`GRANT "readers_pg" TO "dave_pg" @`,
+				`GRANT CONNECT ON DATABASE "shop" TO "dave_pg" @shop`,
+				`GRANT USAGE ON SCHEMA "reports" TO "dave_pg" @shop`,
+				`GRANT SELECT ("name") ON TABLE "public"."customers" TO "dave_pg" @shop`,
+				`GRANT SELECT ON TABLE "reports"."daily_sales" TO "dave_pg" @shop`,
+			}
+			if strings.Join(texts, "\n") != strings.Join(want, "\n") {
+				t.Errorf("grants:\n%s\nwant\n%s", strings.Join(texts, "\n"), strings.Join(want, "\n"))
+			}
+			if len(info.Privileges["schema"]) == 0 {
+				t.Error("no schema privileges offered")
+			}
+
+			// dave signs in and reads what was granted, nothing more
+			dave := &Options{}
+			*dave = *o
+			dc := func() *client {
+				h := New(*dave)
+				cookie, s := login(t, h, fmt.Sprintf(`{"server":%q,"user":"dave_pg","password":"it's secret"}`, name))
+				return &client{t: t, h: h, cookie: cookie, csrf: s.CSRF}
+			}()
+			var p struct{ Rows [][]any }
+			if code := dc.do("POST", "/api/databases/shop/schemas/reports/tables/daily_sales/rows/query", `{}`, &p); code != 200 || len(p.Rows) != 3 {
+				t.Errorf("dave reads daily_sales %d %+v", code, p)
+			}
+			var qr queryResult
+			dc.do("POST", "/api/query", `{"sql":"SELECT * FROM orders","database":"shop"}`, &qr)
+			if len(qr.Results) != 1 || qr.Results[0].Error == nil || qr.Results[0].Error.SQLState != "42501" {
+				t.Errorf("dave reads orders %+v", qr)
+			}
+			if code := dc.do("POST", "/api/account/password", `{"password":"new one"}`, &res); code != 200 || res.SQL != `ALTER ROLE CURRENT_USER WITH PASSWORD '********'` {
+				t.Errorf("own password %d %+v", code, res)
+			}
+
+			// revoking the schema line by its index
+			if code := alice.do("POST", "/api/users/revoke", `{"user":"dave_pg","line":4}`, &res); code != 200 || res.SQL != `REVOKE USAGE ON SCHEMA "reports" FROM "dave_pg"` {
+				t.Errorf("revoke %d %+v", code, res)
+			}
+			var holders []struct{ User, Level, Privileges string }
+			if code := alice.do("GET", "/api/databases/shop/privileges", "", &holders); code != 200 || len(holders) == 0 {
+				t.Errorf("holders %d %+v", code, holders)
+			}
+			found := false
+			for _, h := range holders {
+				found = found || h.User == "dave_pg" && h.Privileges == "CONNECT"
+			}
+			if !found {
+				t.Errorf("dave not among the holders of shop: %+v", holders)
+			}
+			if code := alice.do("GET", "/api/databases/shop/schemas/reports/tables/daily_sales/privileges", "", &holders); code != 200 || len(holders) == 0 {
+				t.Errorf("table holders %d %+v", code, holders)
+			}
+			if code := carol.do("POST", "/api/users/option", `{"user":"dave_pg","option":"lock"}`, &res); code != 200 || res.SQL != `ALTER ROLE "dave_pg" WITH NOLOGIN` {
+				t.Errorf("lock %d %+v", code, res)
+			}
+		})
+	}
+}
