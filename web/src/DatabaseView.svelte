@@ -117,7 +117,7 @@
         <p class="muted">{t('db.summary', { count: tables.length, size: formatBytes(totalSize, i18n.locale) })}</p>
       {/if}
     </div>
-    {#if tab === 'structure'}
+    {#if tab === 'structure' && !nav.postgres}
       <div class="head-actions">
         <button class="btn btn-primary" type="button" onclick={() => (creating = true)} data-testid="table-create">{t('structure.create_table')}</button>
         <button class="btn" type="button" onclick={() => (creatingView = true)} data-testid="view-create">{t('view.create')}</button>
@@ -163,6 +163,7 @@
           <thead>
             <tr>
               <th class="pick">
+                {#if !nav.postgres}
                 <input
                   type="checkbox"
                   aria-label={t('maintain.select_all')}
@@ -170,6 +171,7 @@
                   onchange={(e) => toggleAll(e.currentTarget.checked)}
                   data-testid="maintain-all"
                 />
+                {/if}
               </th>
               <th>{t('table.name')}</th>
               <th>{t('table.type')}</th>
@@ -181,10 +183,10 @@
             </tr>
           </thead>
           <tbody>
-            {#each tables as tb (tb.name)}
-              <tr data-table={tb.name}>
+            {#each tables as tb (`${tb.schema ?? ''}.${tb.name}`)}
+              <tr data-table={tb.schema && tb.schema !== 'public' ? `${tb.schema}.${tb.name}` : tb.name}>
                 <td class="pick">
-                  {#if !tb.view}
+                  {#if !tb.view && !nav.postgres}
                     <input
                       type="checkbox"
                       aria-label={t('maintain.select', { name: tb.name })}
@@ -196,17 +198,18 @@
                 </td>
                 <td>
                   <a
-                    href={href({ db, table: tb.name })}
+                    href={href({ db, table: tb.name, schema: tb.schema })}
                     onclick={(e) => {
                       if (e.button !== 0 || e.metaKey || e.ctrlKey) return;
                       e.preventDefault();
-                      router.go({ db, table: tb.name });
-                    }}>{tb.name}</a
+                      router.go({ db, table: tb.name, schema: tb.schema });
+                    }}>{#if tb.schema && tb.schema !== 'public'}<span class="muted">{tb.schema}.</span>{/if}{tb.name}</a
                   >
                 </td>
                 <td>{tb.view ? t('table.type_view') : t('table.type_table')}</td>
-                <td class="num" title={tb.rows !== null && tb.engine === 'InnoDB' ? t('table.rows_estimate') : undefined}>
-                  {#if tb.rows !== null}{tb.engine === 'InnoDB' ? '~' : ''}{formatCount(tb.rows, i18n.locale)}{/if}
+                <!-- InnoDB and PostgreSQL both count rows by estimate -->
+                <td class="num" title={tb.rows !== null && (tb.engine === 'InnoDB' || nav.postgres) ? t('table.rows_estimate') : undefined}>
+                  {#if tb.rows !== null}{tb.engine === 'InnoDB' || nav.postgres ? '~' : ''}{formatCount(tb.rows, i18n.locale)}{/if}
                 </td>
                 <td class="num">{tb.view ? '' : formatBytes(tb.dataSize + tb.indexSize, i18n.locale)}</td>
                 <td>{tb.engine}</td>
@@ -215,14 +218,16 @@
                   <div class="row-actions">
                   {#each ROW_LINKS as l (l)}
                     {#if l !== 'insert' || !tb.view}
-                      {@const to = { db, table: tb.name, tabletab: l === 'browse' ? undefined : l }}
+                      {@const to = { db, table: tb.name, schema: tb.schema, tabletab: l === 'browse' ? undefined : l }}
                       <a href={href(to)} onclick={(e) => follow(e, to)} data-testid="table-action-{l}">{t(`tabs.${l}`)}</a>
                     {/if}
                   {/each}
-                  {#if !tb.view}
-                    <button class="link-btn danger" type="button" onclick={() => emptyTable(tb.name)} data-testid="table-action-empty">{t('table.empty')}</button>
+                  {#if !nav.postgres}
+                    {#if !tb.view}
+                      <button class="link-btn danger" type="button" onclick={() => emptyTable(tb.name)} data-testid="table-action-empty">{t('table.empty')}</button>
+                    {/if}
+                    <button class="link-btn danger" type="button" onclick={() => dropTable(tb.name, tb.view)} data-testid="table-action-drop">{t('structure.drop')}</button>
                   {/if}
-                  <button class="link-btn danger" type="button" onclick={() => dropTable(tb.name, tb.view)} data-testid="table-action-drop">{t('structure.drop')}</button>
                   </div>
                 </td>
               </tr>
@@ -230,6 +235,7 @@
           </tbody>
         </table>
       </div>
+      {#if !nav.postgres}
       <div class="maintain" data-testid="maintain-bar">
         <span class="muted">{t('maintain.selected', { count: selected.size })}</span>
         {#each ['CHECK', 'ANALYZE', 'OPTIMIZE', 'REPAIR'] as op (op)}
@@ -238,6 +244,7 @@
           >
         {/each}
       </div>
+      {/if}
       {#if maintenance}
         <div class="report" data-testid="maintain-report">
           <code>{maintenance.sql}</code>

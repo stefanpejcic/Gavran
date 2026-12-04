@@ -14,7 +14,8 @@
     disabled = false,
     placeholder = '',
     oninput,
-  }: { db: string; table: string; column: string; value?: string; disabled?: boolean; placeholder?: string; oninput?: () => void } = $props();
+    schema,
+  }: { db: string; table: string; column: string; value?: string; disabled?: boolean; placeholder?: string; oninput?: () => void; schema?: string } = $props();
 
   interface Values {
     display: string;
@@ -32,7 +33,7 @@
   async function fetchValues(q: string) {
     const params = new URLSearchParams({ column, q, display });
     try {
-      found = await api<Values>('GET', `${tablePath(db, table)}/fk-values?${params}`);
+      found = await api<Values>('GET', `${tablePath(db, table, schema)}/fk-values?${params}`);
     } catch {
       // suggestions are a help; the field takes any value without them
       found = null;

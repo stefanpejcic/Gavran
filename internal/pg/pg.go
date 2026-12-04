@@ -68,3 +68,23 @@ func Tables(ctx context.Context, db *sql.DB) ([]schema.Table, error) {
 	}
 	return out, rows.Err()
 }
+
+// Info fills the start page's server panel from PostgreSQL's own settings and statistics.
+func Info(ctx context.Context, db *sql.DB) (schema.ServerInfo, error) {
+	var s schema.ServerInfo
+	cn, err := db.Conn(ctx)
+	if err != nil {
+		return s, err
+	}
+	defer cn.Close()
+	err = cn.QueryRowContext(ctx, `SELECT current_setting('server_version'), COALESCE(host(inet_server_addr()), ''), current_setting('port')::int,
+			session_user, current_user, pg_encoding_to_char(d.encoding), d.datcollate, current_setting('client_encoding'),
+			current_setting('TimeZone'), COALESCE((SELECT cipher FROM pg_stat_ssl WHERE pid = pg_backend_pid()), ''),
+			extract(epoch FROM now() - pg_postmaster_start_time())::bigint, (SELECT count(*) FROM pg_stat_activity WHERE backend_type = 'client backend')
+		FROM pg_database d WHERE d.datname = current_database()`).
+		Scan(&s.Version, &s.Hostname, &s.Port, &s.User, &s.Account, &s.Charset, &s.Collation, &s.ConnectionCharset,
+			&s.TimeZone, &s.SSLCipher, &s.Uptime, &s.Threads)
+	s.Comment = "PostgreSQL"
+	s.Protocol = 3
+	return s, err
+}

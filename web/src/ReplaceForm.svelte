@@ -7,7 +7,14 @@
   import { tablePath, type Column } from './lib/table';
   import Modal from './Modal.svelte';
 
-  let { db, table, columns, onclose, ondone }: { db: string; table: string; columns: Column[]; onclose: () => void; ondone: () => void } = $props();
+  let {
+    db,
+    table,
+    columns,
+    onclose,
+    ondone,
+    schema,
+  }: { db: string; table: string; columns: Column[]; onclose: () => void; ondone: () => void; schema?: string } = $props();
 
   const t = $derived(i18n.t);
   const texts = $derived(columns.filter((c) => ['text', 'json', 'enum', 'set'].includes(c.kind) && !c.generated));
@@ -20,7 +27,7 @@
   async function save() {
     error = null;
     const body = { column, find, replace };
-    const path = `${tablePath(db, table)}/replace`;
+    const path = `${tablePath(db, table, schema)}/replace`;
     try {
       const preview = await api<{ sql: string; rows: number }>('POST', path, { ...body, preview: true });
       if (preview.rows === 0) {

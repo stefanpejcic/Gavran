@@ -2,13 +2,14 @@
 <script lang="ts">
   import { api } from './lib/api';
   import { i18n } from './lib/locale.svelte';
+  import { nav } from './lib/nav.svelte';
   import { notice } from './lib/notice.svelte';
   import { dialog } from './lib/dialog.svelte';
   import { router } from './lib/router.svelte';
   import { href } from './lib/route';
   import { errorMessage } from './lib/errors';
   import { formatCount } from './lib/format';
-  import { quoteIdent } from './lib/sql';
+  import { deleteRowSQL } from './lib/sql';
   import {
     editText,
     filterText,
@@ -35,10 +36,11 @@
     tab = 'browse',
     initialFilters = [],
     initialSearch = '',
-  }: { db: string; table: string; tab?: string; initialFilters?: Filter[]; initialSearch?: string } = $props();
+    schema,
+  }: { db: string; table: string; tab?: string; initialFilters?: Filter[]; initialSearch?: string; schema?: string } = $props();
 
   const t = $derived(i18n.t);
-  const base = $derived(tablePath(db, table));
+  const base = $derived(tablePath(db, table, schema));
   const PAGE_SIZES = [25, 50, 100, 250, 500];
 
   let structure = $state<Structure | null>(null);
@@ -68,7 +70,7 @@
 
   const editable = $derived(!!structure && !structure.view && !!structure.key);
   const part = $derived(tab === 'structure' || tab === 'operations' || tab === 'triggers' ? tab : null);
-  const backToBrowse = () => router.go({ db, table });
+  const backToBrowse = () => router.go({ db, table, schema });
 
   // Search opens the browse grid with its column filters, Insert the new row form, as their own tabs
   $effect(() => {
@@ -77,7 +79,7 @@
   $effect(() => {
     if (tab === 'insert' && editable && page !== null && !form) form = { mode: 'insert' };
   });
-  const fks = $derived(structure ? fkTargets(structure, db) : new Map());
+  const fks = $derived(structure ? fkTargets(structure, db, nav.postgres) : new Map());
 
   async function loadStructure() {
     try {
@@ -173,21 +175,11 @@
     }
   }
 
-  function keyCondition(row: number): string {
-    return structure!.key!.map((k, i) => `${quoteIdent(k)} = ${literal(page!.keys[row][i])}`).join(' AND ');
-  }
-
-  function literal(c: Cell): string {
-    if (c === null) return 'NULL';
-    if (isBinary(c)) return '0x' + c.hex.toUpperCase();
-    const s = isTruncated(c) ? c.text : c;
-    return "'" + s.replace(/[\\']/g, (m) => '\\' + m) + "'";
-  }
-
   async function deleteRows(rows: number[]) {
     if (!page || !structure?.key || rows.length === 0) return;
-    const from = `${quoteIdent(db)}.${quoteIdent(table)}`;
-    const sql = rows.map((r) => `DELETE FROM ${from} WHERE ${keyCondition(r)} LIMIT 1`).join(';\n') + (rows.length > 1 ? ';' : '');
+    const target = { db, table, schema, postgres: nav.postgres };
+    const keyOf = (r: number) => structure!.key!.map((column, i) => ({ column, value: page!.keys[r][i] }));
+    const sql = rows.map((r) => deleteRowSQL(target, keyOf(r))).join(';\n') + (rows.length > 1 ? ';' : '');
     const ok = await dialog.confirm({
       title: t('rows.delete_title', { count: rows.length }),
       sql,
@@ -202,7 +194,7 @@
     if (!page) return;
     const keys = [...selected].sort((a, b) => a - b).map((r) => page!.keys[r]);
     try {
-      await downloadSelection(db, table, keys, format);
+      await downloadSelection(db, table, keys, format, schema);
     } catch (e) {
       notice.show({ kind: 'error', text: errorMessage(t, e) });
     }
@@ -224,14 +216,14 @@
   function fkLink(col: string, cell: Cell): string | null {
     const target = fks.get(col);
     if (!target || cell === null || typeof cell !== 'string') return null;
-    return href({ db: target.db, table: target.table, filters: [{ column: target.column, op: 'eq', value: cell }] });
+    return href({ db: target.db, table: target.table, schema: target.schema, filters: [{ column: target.column, op: 'eq', value: cell }] });
   }
 
   function openFK(e: MouseEvent, col: string, cell: string) {
     if (e.button !== 0 || e.metaKey || e.ctrlKey) return;
     e.preventDefault();
     const target = fks.get(col)!;
-    router.go({ db: target.db, table: target.table, filters: [{ column: target.column, op: 'eq', value: cell }] });
+    router.go({ db: target.db, table: target.table, schema: target.schema, filters: [{ column: target.column, op: 'eq', value: cell }] });
   }
 
   async function saved() {
@@ -267,7 +259,7 @@
   {#if tab === 'privileges'}
     <PrivilegeHolders {db} {table} />
   {:else if part && structure}
-    <StructureView {db} {table} {structure} {part} onchanged={() => loadStructure()} />
+    <StructureView {db} {table} {schema} {structure} {part} onchanged={() => loadStructure()} />
   {:else if structure}
     {#if !editable}
       <p class="readonly" data-testid="readonly-notice">{structure.view ? t('rows.view_readonly') : t('rows.no_key')}</p>
@@ -287,7 +279,9 @@
         </button>
         {#if selected.size > 0}
           <button class="btn" type="button" onclick={() => exportSelected('csv')} data-testid="rows-export-csv">{t('rows.export_csv')}</button>
-          <button class="btn" type="button" onclick={() => exportSelected('sql')} data-testid="rows-export-sql">{t('rows.export_sql')}</button>
+          {#if !nav.postgres}
+            <button class="btn" type="button" onclick={() => exportSelected('sql')} data-testid="rows-export-sql">{t('rows.export_sql')}</button>
+          {/if}
           <select
             class="input more"
             aria-label={t('rows.export_as')}
@@ -473,6 +467,7 @@
   <RowForm
     {db}
     {table}
+    {schema}
     {structure}
     mode={form.mode}
     row={form.row !== undefined ? page.rows[form.row] : undefined}
@@ -490,8 +485,8 @@
 
 <!-- export and import are forms over the grid; closing them goes back to browsing -->
 {#if tab === 'export'}
-  <ExportForm {db} {table} onclose={backToBrowse} />
-{:else if tab === 'import' && structure && editable}
+  <ExportForm {db} {table} {schema} onclose={backToBrowse} />
+{:else if tab === 'import' && structure && editable && !nav.postgres}
   <ImportForm {db} {table} onclose={backToBrowse} ondone={() => (backToBrowse(), void load())} />
 {/if}
 
@@ -499,6 +494,7 @@
   <ReplaceForm
     {db}
     {table}
+    {schema}
     columns={structure.columns}
     onclose={() => (replacing = false)}
     ondone={() => {

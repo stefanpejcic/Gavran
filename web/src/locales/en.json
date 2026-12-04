@@ -708,5 +708,6 @@
   "qbe.remove_table": "Remove {name} from the query",
   "qbe.drag_to_join": "Drag to a column of another table to join them",
   "qbe.joins": "Joins",
-  "qbe.join_kind": "Join kind"
+  "qbe.join_kind": "Join kind",
+  "errors.db.error_pg": "PostgreSQL error {code}: {message}"
 }

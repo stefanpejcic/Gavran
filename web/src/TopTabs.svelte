@@ -4,13 +4,17 @@
   import { router } from './lib/router.svelte';
   import { type Route, href } from './lib/route';
   import { SERVER_TABS, activeDbTab, activeServerTab, activeTableTab, dbTabs, tableTabs } from './lib/tabs';
+  import { nav } from './lib/nav.svelte';
 
   let { route }: { route: Route } = $props();
 
   const t = $derived(i18n.t);
   // the tabs belong to the deepest level open: a table, a database or the server
   const level = $derived(route.table !== undefined && !route.sql ? 'table' : route.db !== undefined ? 'db' : 'top');
-  const tabs = $derived(level === 'table' ? tableTabs(route.db!, route.table!) : level === 'db' ? dbTabs(route.db!) : SERVER_TABS);
+  const pg = $derived(nav.postgres);
+  const tabs = $derived(
+    level === 'table' ? tableTabs(route.db!, route.table!, pg, route.schema) : level === 'db' ? dbTabs(route.db!, pg) : SERVER_TABS.filter((x) => !pg || x.pg),
+  );
   const active = $derived(level === 'table' ? activeTableTab(route) : level === 'db' ? activeDbTab(route) : activeServerTab(route));
   const prefix = $derived(level);
 

@@ -23,10 +23,11 @@
     structure,
     onchanged,
     part = 'structure',
-  }: { db: string; table: string; structure: Structure; onchanged: () => void; part?: 'structure' | 'operations' | 'triggers' } = $props();
+    schema,
+  }: { db: string; table: string; structure: Structure; onchanged: () => void; part?: 'structure' | 'operations' | 'triggers'; schema?: string } = $props();
 
   const t = $derived(i18n.t);
-  const base = $derived(tablePath(db, table));
+  const base = $derived(tablePath(db, table, schema));
   const names = $derived(structure.columns.map((c) => c.name));
   const editable = $derived(!structure.view && !!structure.definitions);
 

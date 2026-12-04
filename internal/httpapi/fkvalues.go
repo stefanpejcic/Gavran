@@ -7,6 +7,7 @@ import (
 
 	"github.com/stefanpejcic/gavran/internal/browse"
 	"github.com/stefanpejcic/gavran/internal/dialect"
+	"github.com/stefanpejcic/gavran/internal/pg"
 	"github.com/stefanpejcic/gavran/internal/schema"
 )
 
@@ -36,7 +37,18 @@ func (d *dataAPI) fkValues(w http.ResponseWriter, r *http.Request, c conn, t bro
 		refDB = t.Database
 	}
 	ctx := r.Context()
-	cols, err := schema.Columns(ctx, c.db, refDB, fk.RefTable)
+	// names and casts differ on PostgreSQL, where the referenced table sits in a schema of the same database
+	quote, text, from := dialect.QuoteIdent, " AS CHAR)", dialect.QuoteIdent(refDB)+"."+dialect.QuoteIdent(fk.RefTable)
+	var cols []schema.Column
+	var err error
+	if t.Postgres {
+		quote, text, from = dialect.QuoteIdentPG, " AS text)", dialect.QuoteIdentPG(fk.RefSchema)+"."+dialect.QuoteIdentPG(fk.RefTable)
+		var ps pg.Structure
+		ps, err = pg.ReadStructure(ctx, c.db, fk.RefSchema, fk.RefTable)
+		cols = ps.Columns
+	} else {
+		cols, err = schema.Columns(ctx, c.db, refDB, fk.RefTable)
+	}
 	if err != nil {
 		writeQueryError(w, err)
 		return
@@ -54,25 +66,28 @@ func (d *dataAPI) fkValues(w http.ResponseWriter, r *http.Request, c conn, t bro
 			display = col.Name
 		}
 	}
-	key := dialect.QuoteIdent(refCol)
+	key := quote(refCol)
 	label := "NULL"
 	if display != "" {
-		label = "LEFT(" + dialect.QuoteIdent(display) + ", 100)"
+		label = "LEFT(CAST(" + quote(display) + text + ", 100)"
 	}
 	//nolint:gosec // names are quoted by the one quoting helper
-	q := "SELECT CAST(" + key + " AS CHAR), " + label + " FROM " + dialect.QuoteIdent(refDB) + "." + dialect.QuoteIdent(fk.RefTable)
+	q := "SELECT CAST(" + key + text + ", " + label + " FROM " + from
 	var args []any
 	if term := r.URL.Query().Get("q"); term != "" {
 		pattern := "%" + dialect.EscapeLike(term) + "%"
-		q += " WHERE CAST(" + key + " AS CHAR) LIKE ?"
+		q += " WHERE CAST(" + key + text + " LIKE ?"
 		args = append(args, pattern)
 		if display != "" {
-			q += " OR " + dialect.QuoteIdent(display) + " LIKE ?"
+			q += " OR " + quote(display) + " LIKE ?"
 			args = append(args, pattern)
 		}
 	}
 	q += " ORDER BY " + key + " LIMIT ?"
 	args = append(args, fkValuesLimit)
+	if t.Postgres {
+		q = dialect.Dollar(q)
+	}
 	//nolint:gosec // names are quoted by the one quoting helper and the text travels as arguments
 	rows, err := c.db.QueryContext(ctx, q, args...)
 	if err != nil {

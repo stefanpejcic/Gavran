@@ -65,6 +65,15 @@ func TestIntegrationPostgresLogin(t *testing.T) {
 			if code := c.do("GET", "/api/server", "", &srv); code != 200 || srv.Server.Flavor != "postgresql" || srv.Name != "PostgreSQL" || srv.Server.Major < 16 || srv.Account != "alice" {
 				t.Fatalf("server %d %+v", code, srv)
 			}
+			var info struct {
+				Server struct {
+					Version, User, Charset string
+					Uptime                 int64
+				}
+			}
+			if code := c.do("GET", "/api/server/info", "", &info); code != 200 || info.Server.User != "alice" || info.Server.Charset != "UTF8" || info.Server.Uptime <= 0 {
+				t.Errorf("server info %d %+v", code, info)
+			}
 			var dbs []struct{ Name string }
 			if code := c.do("GET", "/api/databases", "", &dbs); code != 200 {
 				t.Fatalf("databases %d", code)
@@ -164,6 +173,13 @@ func TestIntegrationPostgresBrowse(t *testing.T) {
 				t.Errorf("missing table %d", code)
 			}
 
+			var fk struct {
+				Display string
+				Values  []struct{ Value, Label string }
+			}
+			if code := c.do("GET", "/api/databases/shop/schemas/public/tables/orders/fk-values?column=customer_id&q=marko", "", &fk); code != 200 || len(fk.Values) != 1 || fk.Values[0].Value != "2" || fk.Display != "email" {
+				t.Errorf("fk values %d %+v", code, fk)
+			}
 			var p struct {
 				Rows  [][]any
 				Keys  [][]any

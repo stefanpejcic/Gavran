@@ -5,7 +5,7 @@
   import { exportURL, TABLE_FORMATS, type ExportFormat, type ExportOptions } from './lib/dump';
   import Modal from './Modal.svelte';
 
-  let { db, table = '', onclose }: { db: string; table?: string; onclose: () => void } = $props();
+  let { db, table = '', onclose, schema }: { db: string; table?: string; onclose: () => void; schema?: string } = $props();
 
   const t = $derived(i18n.t);
   const all = $derived(nav.tablesOf(db) ?? []);
@@ -13,7 +13,8 @@
   let unticked = $state<string[]>([]);
   const selected = $derived(table ? [table] : all.map((x) => x.name).filter((n) => !unticked.includes(n)));
   const everything = $derived(!table && unticked.length === 0);
-  let format = $state<ExportFormat>('sql');
+  // PostgreSQL tables export as CSV, JSON, Markdown and XLSX so far; SQL dumps come later
+  let format = $state<ExportFormat>(nav.postgres ? 'csv' : 'sql');
   let structure = $state(true);
   let data = $state(true);
   let drop = $state(true);
@@ -30,7 +31,7 @@
 
   function start() {
     // no table list means the whole database, routines and events included
-    const o: ExportOptions = { format: csvOK ? format : 'sql', tables: everything ? [] : selected, structure, data, drop, gzip, routines };
+    const o: ExportOptions = { format: csvOK ? format : 'sql', tables: everything ? [] : selected, structure, data, drop, gzip, routines, schema };
     // a plain link lets the browser stream the file to disk and show its own progress
     const a = document.createElement('a');
     a.href = exportURL(db, o);
@@ -63,7 +64,9 @@
   <div class="form-field">
     <span>{t('dump.format')}</span>
     <div class="form-row">
-      <label class="form-check"><input type="radio" bind:group={format} value="sql" data-testid="export-sql" /> {t('dump.format_sql')}</label>
+      {#if !nav.postgres}
+        <label class="form-check"><input type="radio" bind:group={format} value="sql" data-testid="export-sql" /> {t('dump.format_sql')}</label>
+      {/if}
       {#each TABLE_FORMATS as f (f)}
         <label class="form-check" title={csvOK ? '' : t('dump.csv_one_table')}>
           <input type="radio" bind:group={format} value={f} disabled={!csvOK} data-testid="export-{f}" />

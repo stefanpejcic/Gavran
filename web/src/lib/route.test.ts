@@ -51,3 +51,14 @@ describe('base path', () => {
     expect(stripBase('/elsewhere', '/Gavran/demo')).toBe('/elsewhere');
   });
 });
+
+describe('PostgreSQL schemas', () => {
+  it('keeps the schema of a table in the address', () => {
+    const r = parseRoute('/db/shop/table/daily_sales/structure', '?schema=reports');
+    expect(r).toEqual({ db: 'shop', table: 'daily_sales', tabletab: 'structure', schema: 'reports' });
+    expect(routePath(r)).toBe('/db/shop/table/daily_sales/structure?schema=reports');
+    expect(routePath({ db: 'shop', table: 'customers', schema: 'public', filters: [{ column: 'id', op: 'eq', value: '1' }] })).toBe(
+      '/db/shop/table/customers?schema=public&f=' + encodeURIComponent(JSON.stringify([{ column: 'id', op: 'eq', value: '1' }])),
+    );
+  });
+});

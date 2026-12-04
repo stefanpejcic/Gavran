@@ -9,6 +9,8 @@ export interface DatabaseInfo {
 }
 
 export interface TableInfo {
+  // schema is a PostgreSQL table's schema; MySQL tables have none
+  schema?: string;
   name: string;
   view: boolean;
   engine: string;
@@ -35,6 +37,10 @@ const state = $state<{
 export const nav = {
   get server() {
     return state.server;
+  },
+  // postgres tells the pages to offer only what works on PostgreSQL so far
+  get postgres() {
+    return state.server?.server.flavor === 'postgresql';
   },
   get databases() {
     return state.databases;

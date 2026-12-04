@@ -69,7 +69,7 @@ services:
     env_file: test.env
     environment:
       GAVRAN_DB_MODE: list
-      GAVRAN_DB_HOSTS: "MySQL 8.0=mysql80:3306,MySQL 8.4=mysql84:3306,MariaDB 10.11=mariadb1011:3306,MariaDB 11.4=mariadb114:3306"
+      GAVRAN_DB_HOSTS: "MySQL 8.0=mysql80:3306,MySQL 8.4=mysql84:3306,MariaDB 10.11=mariadb1011:3306,MariaDB 11.4=mariadb114:3306,PostgreSQL 16=postgres://postgres16:5432,PostgreSQL 17=postgres://postgres17:5432"
       # the databases sit on the compose network, which is private
       GAVRAN_DB_TLS: none
     depends_on:
@@ -77,6 +77,8 @@ services:
       mysql84: { condition: service_healthy }
       mariadb1011: { condition: service_healthy }
       mariadb114: { condition: service_healthy }
+      postgres16: { condition: service_healthy }
+      postgres17: { condition: service_healthy }
     ports: ["127.0.0.1:${E2E_HTTP_PORT:-8080}:8080"]
 
   gavran-sso:

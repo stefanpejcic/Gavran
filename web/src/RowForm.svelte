@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <script lang="ts">
+  import { nav } from './lib/nav.svelte';
   import { api } from './lib/api';
   import { i18n } from './lib/locale.svelte';
   import { notice } from './lib/notice.svelte';
@@ -17,9 +18,11 @@
     rowKey,
     onclose,
     onsaved,
+    schema,
   }: {
     db: string;
     table: string;
+    schema?: string;
     structure: Structure;
     mode: 'insert' | 'edit' | 'duplicate';
     row?: Cell[];
@@ -41,7 +44,7 @@
 
   const t = $derived(i18n.t);
   let el = $state<HTMLDialogElement>();
-  const fks = $derived(fkTargets(structure, db));
+  const fks = $derived(fkTargets(structure, db, nav.postgres));
   let busy = $state(false);
   let error = $state<unknown>(null);
   // svelte-ignore state_referenced_locally
@@ -73,7 +76,7 @@
       const i = structure.columns.indexOf(f.column);
       const cell = row[i];
       if (isTruncated(cell)) {
-        const url = `${tablePath(db, table)}/rows/value?column=${encodeURIComponent(f.column.name)}&key=${encodeURIComponent(JSON.stringify(rowKey))}`;
+        const url = `${tablePath(db, table, schema)}/rows/value?column=${encodeURIComponent(f.column.name)}&key=${encodeURIComponent(JSON.stringify(rowKey))}`;
         void fetch(url, { credentials: 'same-origin' })
           .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
           .then((full) => {
@@ -116,7 +119,7 @@
     busy = true;
     error = null;
     try {
-      const base = tablePath(db, table);
+      const base = tablePath(db, table, schema);
       const res =
         mode === 'edit'
           ? await api<Change>('POST', `${base}/rows/update`, { key: rowKey, values })
@@ -182,6 +185,7 @@
               <FkPicker
                 {db}
                 {table}
+                {schema}
                 column={f.column.name}
                 bind:value={f.value}
                 disabled={f.useDefault}

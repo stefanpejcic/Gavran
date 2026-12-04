@@ -76,8 +76,10 @@ export interface PageRequest {
   filters: Filter[];
 }
 
-export function tablePath(db: string, table: string): string {
-  return `/api/databases/${encodeURIComponent(db)}/tables/${encodeURIComponent(table)}`;
+// tablePath is a table's API address; a PostgreSQL table names its schema.
+export function tablePath(db: string, table: string, schema?: string): string {
+  const s = schema ? `/schemas/${encodeURIComponent(schema)}` : '';
+  return `/api/databases/${encodeURIComponent(db)}${s}/tables/${encodeURIComponent(table)}`;
 }
 
 // enumValues reads the options out of enum('a','b''c') or set(...).
@@ -92,10 +94,14 @@ export function enumValues(type: string): string[] {
 }
 
 // singleColumnFK maps a column to the table it references, for value links.
-export function fkTargets(s: Structure, db: string): Map<string, { db: string; table: string; column: string }> {
-  const out = new Map<string, { db: string; table: string; column: string }>();
+// fkTargets maps a single-column foreign key to the row it points at. MySQL's refSchema is a database;
+// PostgreSQL's is a schema of the same database.
+export function fkTargets(s: Structure, db: string, postgres = false): Map<string, { db: string; schema?: string; table: string; column: string }> {
+  const out = new Map<string, { db: string; schema?: string; table: string; column: string }>();
   for (const fk of s.foreignKeys) {
-    if (fk.columns.length === 1) out.set(fk.columns[0], { db: fk.refSchema || db, table: fk.refTable, column: fk.refColumns[0] });
+    if (fk.columns.length !== 1) continue;
+    if (postgres) out.set(fk.columns[0], { db, schema: fk.refSchema, table: fk.refTable, column: fk.refColumns[0] });
+    else out.set(fk.columns[0], { db: fk.refSchema || db, table: fk.refTable, column: fk.refColumns[0] });
   }
   return out;
 }

@@ -84,13 +84,14 @@
   </div>
   <ul data-testid={route.db ? 'nav-tables' : 'nav-databases'}>
     {#if route.db}
-      {#each tables as tb (tb.name)}
+      {#each tables as tb (`${tb.schema ?? ''}.${tb.name}`)}
+        {@const here = route.table === tb.name && (route.schema ?? 'public') === (tb.schema ?? 'public')}
         <li>
           <a
-            href={href({ db: route.db, table: tb.name })}
-            class:active={route.table === tb.name}
-            aria-current={route.table === tb.name ? 'page' : undefined}
-            onclick={(e) => open(e, { db: route.db, table: tb.name })}
+            href={href({ db: route.db, table: tb.name, schema: tb.schema })}
+            class:active={here}
+            aria-current={here ? 'page' : undefined}
+            onclick={(e) => open(e, { db: route.db, table: tb.name, schema: tb.schema })}
             title={tb.name}
           >
             <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
@@ -100,7 +101,8 @@
                 <rect x="2" y="3" width="12" height="10" rx="1" /><path d="M2 6.5h12M6 6.5V13" />
               {/if}
             </svg>
-            <span>{tb.name}</span>
+            <!-- a PostgreSQL table outside public shows its schema in front -->
+            <span>{#if tb.schema && tb.schema !== 'public'}<span class="nsp">{tb.schema}.</span>{/if}{tb.name}</span>
           </a>
         </li>
       {/each}
@@ -129,6 +131,9 @@
 </nav>
 
 <style>
+  .nsp {
+    color: var(--color-text-muted);
+  }
   .sql-link {
     display: flex;
     gap: var(--space-2);

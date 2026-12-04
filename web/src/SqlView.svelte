@@ -201,7 +201,9 @@
     </button>
     <button class="btn" type="button" onclick={() => run('explain')} disabled={!!running} data-testid="sql-explain">{t('sql.explain')}</button>
     {#if db}
-      <button class="btn" type="button" onclick={() => (viewFrom = pick('current'))} data-testid="sql-create-view">{t('view.create')}</button>
+      {#if !nav.postgres}
+        <button class="btn" type="button" onclick={() => (viewFrom = pick('current'))} data-testid="sql-create-view">{t('view.create')}</button>
+      {/if}
     {/if}
     {#if running}
       <button class="btn btn-danger" type="button" onclick={cancel} data-testid="sql-cancel">{t('sql.cancel')}</button>
@@ -253,7 +255,7 @@
           </header>
           {#if r.error}
             <p class="error-text" data-testid="sql-result-error">
-              {r.error.number ? `#${r.error.number} ` : ''}{r.error.message}
+              {r.error.number ? `#${r.error.number} ` : r.error.sqlstate ? `${r.error.sqlstate} ` : ''}{r.error.message}
               {#if response.results.length > 1 && r.line > 1}<span class="muted">· {t('sql.line', { line: r.line })}</span>{/if}
             </p>
           {:else if r.columns}

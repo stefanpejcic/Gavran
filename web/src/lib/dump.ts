@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import { ApiError, csrfToken } from './api';
+import { tablePath } from './table';
 
 // the formats besides SQL hold one table's rows
 export const TABLE_FORMATS = ['csv', 'json', 'md', 'xlsx'] as const;
@@ -15,11 +16,14 @@ export interface ExportOptions {
   gzip: boolean;
   // procedures, functions and events; only a whole-database export takes them
   routines?: boolean;
+  // schema is a PostgreSQL table's schema
+  schema?: string;
 }
 
 export function exportURL(db: string, o: ExportOptions): string {
   const q = new URLSearchParams({ format: o.format, gzip: o.gzip ? '1' : '0' });
   if (o.tables.length) q.set('tables', JSON.stringify(o.tables));
+  if (o.schema) q.set('schema', o.schema);
   if (o.format === 'sql') {
     q.set('structure', o.structure ? '1' : '0');
     q.set('data', o.data ? '1' : '0');
@@ -113,8 +117,8 @@ export async function runImport(
 }
 
 // downloadSelection fetches the selected rows and saves them through a temporary link.
-export async function downloadSelection(db: string, table: string, keys: unknown[][], format: ExportFormat): Promise<void> {
-  const res = await fetch(`/api/databases/${encodeURIComponent(db)}/tables/${encodeURIComponent(table)}/rows/export`, {
+export async function downloadSelection(db: string, table: string, keys: unknown[][], format: ExportFormat, schema?: string): Promise<void> {
+  const res = await fetch(`${tablePath(db, table, schema)}/rows/export`, {
     method: 'POST',
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken() },

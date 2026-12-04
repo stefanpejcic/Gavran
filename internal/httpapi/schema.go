@@ -163,6 +163,9 @@ type appInfo struct {
 // serverInfo answers the start page: the server, this connection, and the limits Gavran applies.
 func (d *dataAPI) serverInfo(w http.ResponseWriter, r *http.Request, c conn) {
 	info, err := schema.Info(r.Context(), c.db)
+	if c.srv.IsPostgres() {
+		info, err = pg.Info(r.Context(), c.db)
+	}
 	if err != nil {
 		writeQueryError(w, err)
 		return

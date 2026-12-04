@@ -729,5 +729,6 @@
   "qbe.remove_table": "Ukloni {name} iz upita",
   "qbe.drag_to_join": "Prevucite do kolone druge tabele da ih spojite",
   "qbe.joins": "Spojevi",
-  "qbe.join_kind": "Vrsta spoja"
+  "qbe.join_kind": "Vrsta spoja",
+  "errors.db.error_pg": "PostgreSQL greška {code}: {message}"
 }

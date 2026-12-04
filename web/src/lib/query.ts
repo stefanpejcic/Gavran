@@ -12,7 +12,7 @@ export interface QueryResult {
   insertId?: number;
   warnings?: number;
   ms: number;
-  error?: { number: number; message: string };
+  error?: { number?: number; sqlstate?: string; message: string };
 }
 
 export interface QueryResponse {

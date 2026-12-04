@@ -19,6 +19,8 @@ export interface Route {
   dbtab?: string;
   // table tabs other than Browse live at /db/<name>/table/<name>/<tab>
   tabletab?: string;
+  // a PostgreSQL table's schema travels in ?schema=
+  schema?: string;
 }
 
 // BASE is the folder the app is served from, without the trailing slash: empty for the app itself,
@@ -65,6 +67,8 @@ export function parseRoute(path: string, search = ''): Route {
       const params = new URLSearchParams(search);
       const r: Route = { db, table };
       if (parts.length === 5 && /^[a-z]+$/.test(parts[4])) r.tabletab = parts[4];
+      const schema = params.get('schema');
+      if (schema) r.schema = schema;
       const filters = parseFilters(params.get('f'));
       if (filters) r.filters = filters;
       const q = params.get('q');
@@ -101,6 +105,7 @@ export function routePath(r: Route): string {
   if (r.table === undefined) return db;
   const path = `${db}/table/${encodeURIComponent(r.table)}${r.tabletab ? `/${r.tabletab}` : ''}`;
   const params = new URLSearchParams();
+  if (r.schema) params.set('schema', r.schema);
   if (r.filters?.length) params.set('f', JSON.stringify(r.filters));
   if (r.search) params.set('q', r.search);
   const qs = params.toString();

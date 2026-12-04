@@ -5,12 +5,14 @@ import type { Route } from './route';
 export interface Tab {
   id: string;
   route: Route;
+  // pg marks the tabs that work on PostgreSQL so far
+  pg?: boolean;
 }
 
 // The server tabs, in the order phpMyAdmin users know them.
 export const SERVER_TABS: Tab[] = [
-  { id: 'databases', route: { server: 'databases' } },
-  { id: 'sql', route: { sql: true } },
+  { id: 'databases', route: { server: 'databases' }, pg: true },
+  { id: 'sql', route: { sql: true }, pg: true },
   { id: 'status', route: { server: 'overview' } },
   { id: 'users', route: { server: 'users' } },
   { id: 'export', route: { server: 'export' } },
@@ -36,11 +38,11 @@ export function activeServerTab(r: Route): string | null {
 }
 
 // dbTabs are the database tabs, in phpMyAdmin's order; Structure is the database page itself.
-export function dbTabs(db: string): Tab[] {
+export function dbTabs(db: string, postgres = false): Tab[] {
   const at = (dbtab: string): Route => ({ db, dbtab });
-  return [
-    { id: 'structure', route: { db } },
-    { id: 'sql', route: { sql: true, db } },
+  const all: Tab[] = [
+    { id: 'structure', route: { db }, pg: true },
+    { id: 'sql', route: { sql: true, db }, pg: true },
     { id: 'search', route: at('search') },
     { id: 'query', route: at('query') },
     { id: 'export', route: at('export') },
@@ -52,6 +54,7 @@ export function dbTabs(db: string): Tab[] {
     { id: 'triggers', route: at('triggers') },
     { id: 'designer', route: { db, designer: true } },
   ];
+  return postgres ? all.filter((t) => t.pg) : all;
 }
 
 // activeDbTab names the database tab a route sits under; null outside a database or inside a table.
@@ -63,20 +66,22 @@ export function activeDbTab(r: Route): string | null {
 }
 
 // tableTabs are the table tabs, in phpMyAdmin's order; Browse is the table page itself.
-export function tableTabs(db: string, table: string): Tab[] {
-  const at = (tabletab: string): Route => ({ db, table, tabletab });
-  return [
-    { id: 'browse', route: { db, table } },
-    { id: 'structure', route: at('structure') },
-    { id: 'sql', route: { sql: true, db } },
-    { id: 'search', route: at('search') },
-    { id: 'insert', route: at('insert') },
-    { id: 'export', route: at('export') },
+export function tableTabs(db: string, table: string, postgres = false, schema?: string): Tab[] {
+  const with_ = (r: Route): Route => (schema ? { ...r, schema } : r);
+  const at = (tabletab: string): Route => with_({ db, table, tabletab });
+  const all: Tab[] = [
+    { id: 'browse', route: with_({ db, table }), pg: true },
+    { id: 'structure', route: at('structure'), pg: true },
+    { id: 'sql', route: { sql: true, db }, pg: true },
+    { id: 'search', route: at('search'), pg: true },
+    { id: 'insert', route: at('insert'), pg: true },
+    { id: 'export', route: at('export'), pg: true },
     { id: 'import', route: at('import') },
     { id: 'privileges', route: at('privileges') },
     { id: 'operations', route: at('operations') },
     { id: 'triggers', route: at('triggers') },
   ];
+  return postgres ? all.filter((t) => t.pg) : all;
 }
 
 export function activeTableTab(r: Route): string | null {

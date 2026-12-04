@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest';
-import { dropDatabaseSQL, quoteIdent } from './sql';
+import { deleteRowSQL, dropDatabaseSQL, quoteIdent } from './sql';
 
 describe('quoteIdent', () => {
   it('doubles backticks like the server does', () => {
@@ -11,5 +11,18 @@ describe('quoteIdent', () => {
   });
   it('builds the drop statement', () => {
     expect(dropDatabaseSQL('a`b')).toBe('DROP DATABASE `a``b`');
+  });
+});
+
+describe('delete statements shown before they run', () => {
+  it('match the server in both dialects', () => {
+    const key = [{ column: 'id', value: '1' }, { column: 'na`me"', value: "it's \\ x" }];
+    expect(deleteRowSQL({ db: 'shop', table: 't' }, key)).toBe("DELETE FROM `shop`.`t` WHERE `id` = '1' AND `na``me\"` = 'it\\'s \\\\ x' LIMIT 1");
+    expect(deleteRowSQL({ db: 'shop', table: 't', schema: 'public', postgres: true }, key)).toBe(
+      `DELETE FROM "public"."t" WHERE "id" = '1' AND "na\`me""" = 'it''s \\ x'`,
+    );
+    expect(deleteRowSQL({ db: 'd', table: 't', postgres: true }, [{ column: 'b', value: { hex: '00ff', size: 2 } }, { column: 'n', value: null }])).toBe(
+      `DELETE FROM "public"."t" WHERE "b" = '\\x00ff'::bytea AND "n" = NULL`,
+    );
   });
 });

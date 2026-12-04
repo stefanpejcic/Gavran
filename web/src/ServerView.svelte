@@ -53,7 +53,9 @@
   <div class="head">
     <h1>{t('db.list_title')}</h1>
     {#if !creating}
-      <button class="btn btn-primary" type="button" onclick={startCreate} data-testid="db-create">{t('db.create')}</button>
+      {#if !nav.postgres}
+        <button class="btn btn-primary" type="button" onclick={startCreate} data-testid="db-create">{t('db.create')}</button>
+      {/if}
     {/if}
   </div>
 
