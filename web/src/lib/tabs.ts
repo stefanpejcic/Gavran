@@ -7,22 +7,24 @@ export interface Tab {
   route: Route;
   // pg marks the tabs that work on PostgreSQL so far
   pg?: boolean;
+  // pgLabel names the tab on PostgreSQL where it shows that server's counterpart
+  pgLabel?: string;
 }
 
 // The server tabs, in the order phpMyAdmin users know them.
 export const SERVER_TABS: Tab[] = [
   { id: 'databases', route: { server: 'databases' }, pg: true },
   { id: 'sql', route: { sql: true }, pg: true },
-  { id: 'status', route: { server: 'overview' } },
+  { id: 'status', route: { server: 'overview' }, pg: true },
   { id: 'users', route: { server: 'users' } },
   { id: 'export', route: { server: 'export' } },
   { id: 'import', route: { server: 'import' } },
-  { id: 'settings', route: { server: 'settings' } },
-  { id: 'replication', route: { server: 'replication' } },
-  { id: 'variables', route: { server: 'variables' } },
-  { id: 'charsets', route: { server: 'charsets' } },
+  { id: 'settings', route: { server: 'settings' }, pg: true },
+  { id: 'replication', route: { server: 'replication' }, pg: true },
+  { id: 'variables', route: { server: 'variables' }, pg: true, pgLabel: 'pg_settings' },
+  { id: 'charsets', route: { server: 'charsets' }, pg: true, pgLabel: 'collations' },
   { id: 'engines', route: { server: 'engines' } },
-  { id: 'plugins', route: { server: 'plugins' } },
+  { id: 'plugins', route: { server: 'plugins' }, pg: true, pgLabel: 'extensions' },
 ];
 
 // the pages under the Status tab

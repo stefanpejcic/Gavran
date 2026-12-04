@@ -18,7 +18,7 @@ test('PostgreSQL: databases, schemas, browsing and the tabs that work so far', a
   await expect(page.getByTestId('nav-databases')).toContainText('shop');
   await expect(page.getByTestId('nav-databases')).toContainText('edge_cases');
   await page.goto('/server/databases');
-  await expect(page.getByTestId('top-tabs').locator('a')).toHaveText(['Databases', 'SQL']);
+  await expect(page.getByTestId('top-tabs').locator('a')).toHaveCount(8);
   await expect(page.getByTestId('db-create')).toBeVisible();
 
   await page.goto('/db/shop');
@@ -270,4 +270,28 @@ test('PostgreSQL: search a database and create and edit a view', async ({ page }
   } finally {
     await runSQL(page, `DROP DATABASE IF EXISTS ${db} WITH (FORCE)`);
   }
+});
+
+test('PostgreSQL: the server pages show sessions, settings, statistics and extensions', async ({ page }) => {
+  await login(page, 'alice', 'PostgreSQL 17');
+  await page.goto('/server/overview');
+  await expect(page.getByTestId('top-tabs').locator('a')).toHaveText(['Databases', 'SQL', 'Status', 'Settings', 'Replication', 'Settings (pg_settings)', 'Collations', 'Extensions']);
+  await expect(page.getByTestId('server-overview')).toContainText('PostgreSQL 17');
+  await expect(page.getByTestId('overview-connections')).toContainText('/');
+
+  await page.goto('/server/processes');
+  await page.getByTestId('processes-hide-sleeping').uncheck();
+  await expect(page.getByTestId('processes')).toContainText('alice');
+  await page.getByTestId('process-kill-query').first().click();
+  await expect(page.getByTestId('dialog-sql')).toContainText('SELECT pg_cancel_backend(');
+  await page.getByTestId('dialog').getByRole('button', { name: 'Cancel' }).click();
+
+  await page.goto('/server/variables');
+  await expect(page.getByTestId('listing-variables')).toContainText('max_connections');
+  await page.goto('/server/plugins');
+  await expect(page.getByTestId('listing-plugins')).toContainText('plpgsql');
+  await page.goto('/server/charsets');
+  await expect(page.getByTestId('listing-collations')).toContainText('C.utf8');
+  await page.goto('/server/replication');
+  await expect(page.getByText('No standby servers are connected.')).toBeVisible();
 });

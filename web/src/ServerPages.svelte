@@ -9,7 +9,8 @@
   import { notice } from './lib/notice.svelte';
   import { router } from './lib/router.svelte';
   import { href } from './lib/route';
-  import { overview, type Listing } from './lib/serverinfo';
+  import { overview, pgOverview, type Listing } from './lib/serverinfo';
+  import { nav } from './lib/nav.svelte';
   import ListingTable from './ListingTable.svelte';
   import UsersView from './UsersView.svelte';
   import ServerView from './ServerView.svelte';
@@ -37,15 +38,18 @@
     }
   }
 
+  // PostgreSQL has no binary logs or character set list, and its overview is one listing of its own
+  const pg = $derived(nav.postgres);
+
   function need(): string[] {
     switch (current) {
       case 'overview':
-        return ['status', 'variables'];
+        return pg ? ['overview'] : ['status', 'variables'];
       case 'replication':
-        return ['primary', 'replica', 'binlogs'];
+        return pg ? ['primary', 'replica'] : ['primary', 'replica', 'binlogs'];
       case 'charsets':
       case 'collations':
-        return ['charsets', 'collations'];
+        return pg ? ['collations'] : ['charsets', 'collations'];
       case 'users':
       case 'databases':
       case 'export':
@@ -77,17 +81,19 @@
     return l && 'error' in l ? l.error : null;
   };
 
-  const ov = $derived(ok('status') && ok('variables') ? overview(ok('status')!, ok('variables')!) : null);
+  const ov = $derived(!pg && ok('status') && ok('variables') ? overview(ok('status')!, ok('variables')!) : null);
+  const pov = $derived(pg && ok('overview') ? pgOverview(ok('overview')!) : null);
 
   const processes = $derived.by(() => {
     const l = ok('processes');
     if (!l) return null;
     const cmd = l.columns.indexOf('Command');
-    return { columns: l.columns, rows: hideSleeping ? l.rows.filter((r) => r[cmd] !== 'Sleep' && r[cmd] !== 'Daemon') : l.rows };
+    // a PostgreSQL session waiting for its next statement is idle, as a MySQL one sleeps
+    return { columns: l.columns, rows: hideSleeping ? l.rows.filter((r) => r[cmd] !== 'Sleep' && r[cmd] !== 'Daemon' && r[cmd] !== 'idle') : l.rows };
   });
 
   async function kill(id: string, query: boolean) {
-    const sql = `${query ? 'KILL QUERY' : 'KILL CONNECTION'} ${id}`;
+    const sql = pg ? `SELECT ${query ? 'pg_cancel_backend' : 'pg_terminate_backend'}(${id})` : `${query ? 'KILL QUERY' : 'KILL CONNECTION'} ${id}`;
     const yes = await dialog.confirm({ title: query ? t('server.kill_query_title', { id }) : t('server.kill_title', { id }), sql, confirm: t('server.kill'), danger: true });
     if (!yes) return;
     try {
@@ -128,7 +134,61 @@
     {#if failure(w)}<p class="error" role="alert" data-testid="server-error-{w}">{errorMessage(t, failure(w))}</p>{/if}
   {/snippet}
 
-  {#if current === 'overview'}
+  {#if current === 'overview' && pg}
+    {@render failed('overview')}
+    {#if pov}
+      <div class="cards" data-testid="server-overview">
+        <section class="card">
+          <h2>{t('server.uptime')}</h2>
+          <p class="big" data-testid="overview-uptime">{formatUptime(pov.uptime, i18n.locale)}</p>
+          <dl>
+            <dt>{t('server.started')}</dt>
+            <dd>{new Intl.DateTimeFormat(i18n.locale, { dateStyle: 'medium', timeStyle: 'short' }).format(Date.now() - pov.uptime * 1000)}</dd>
+            <dt>{t('server.version')}</dt>
+            <dd>{pov.version}</dd>
+          </dl>
+        </section>
+        <section class="card">
+          <h2>{t('server.pg_sessions')}</h2>
+          <p class="big" data-testid="overview-connections">{formatCount(pov.connections, i18n.locale)} / {formatCount(pov.maxConnections, i18n.locale)}</p>
+          <dl>
+            <dt>{t('server.running')}</dt>
+            <dd>{formatCount(pov.active, i18n.locale)}</dd>
+          </dl>
+        </section>
+        <section class="card">
+          <h2>{t('server.pg_transactions')}</h2>
+          <p class="big">{t('server.per_second', { n: ((pov.commits + pov.rollbacks) / Math.max(pov.uptime, 1)).toLocaleString(i18n.locale, { maximumFractionDigits: 2 }) })}</p>
+          <dl>
+            <dt>{t('server.pg_commits')}</dt>
+            <dd>{formatCount(pov.commits, i18n.locale)}</dd>
+            <dt>{t('server.pg_rollbacks')}</dt>
+            <dd>{formatCount(pov.rollbacks, i18n.locale)}</dd>
+            <dt>{t('server.pg_deadlocks')}</dt>
+            <dd>{formatCount(pov.deadlocks, i18n.locale)}</dd>
+          </dl>
+        </section>
+        <section class="card">
+          <h2>{t('server.pg_rows')}</h2>
+          <p class="big">{formatCount(pov.fetched + pov.inserted + pov.updated + pov.deleted, i18n.locale)}</p>
+          <dl>
+            {#each [['SELECT', pov.fetched], ['INSERT', pov.inserted], ['UPDATE', pov.updated], ['DELETE', pov.deleted]] as [k, v] (k)}
+              <dt>{k}</dt>
+              <dd>{formatCount(Number(v), i18n.locale)}</dd>
+            {/each}
+          </dl>
+        </section>
+        <section class="card">
+          <h2>{t('server.pg_cache')}</h2>
+          <p class="big">{pov.hitRatio === null ? '–' : `${(pov.hitRatio * 100).toLocaleString(i18n.locale, { maximumFractionDigits: 2 })} %`}</p>
+          <dl>
+            <dt>{t('server.pg_temp')}</dt>
+            <dd>{formatBytes(pov.tempBytes, i18n.locale)}</dd>
+          </dl>
+        </section>
+      </div>
+    {/if}
+  {:else if current === 'overview'}
     {@render failed('status')}
     {#if ov}
       <div class="cards" data-testid="server-overview">
@@ -203,7 +263,7 @@
   {:else if current === 'settings'}
     <SettingsPanels />
   {:else if current === 'charsets' || current === 'collations'}
-    {#each ['charsets', 'collations'] as w (w)}
+    {#each pg ? ['collations'] : ['charsets', 'collations'] as w (w)}
       <h2>{t(`server.tab_${w}`)}</h2>
       {@render failed(w)}
       {#if ok(w)}
@@ -221,8 +281,8 @@
       <ListingTable columns={processes.columns} rows={processes.rows} testid="processes">
         {#snippet actions(r)}
           {#if r[0]}
-            <button class="btn" type="button" onclick={() => kill(r[0]!, true)} data-testid="process-kill-query">{t('server.kill_query')}</button>
-            <button class="btn btn-danger-outline" type="button" onclick={() => kill(r[0]!, false)} data-testid="process-kill">{t('server.kill')}</button>
+            <button class="btn" type="button" onclick={() => kill(r[0]!, true)} data-testid="process-kill-query">{pg ? t('server.pg_cancel') : t('server.kill_query')}</button>
+            <button class="btn btn-danger-outline" type="button" onclick={() => kill(r[0]!, false)} data-testid="process-kill">{pg ? t('server.pg_terminate') : t('server.kill')}</button>
           {/if}
         {/snippet}
       </ListingTable>
@@ -232,7 +292,7 @@
     {@render failed('primary')}
     {#if ok('primary')}
       {#if ok('primary')!.rows.length}<ListingTable columns={ok('primary')!.columns} rows={ok('primary')!.rows} testid="primary" filterable={false} />
-      {:else}<p class="muted">{t('server.no_binlog_status')}</p>{/if}
+      {:else}<p class="muted">{pg ? t('server.pg_no_standbys') : t('server.no_binlog_status')}</p>{/if}
     {/if}
     <h2>{t('server.replica')}</h2>
     {@render failed('replica')}
@@ -243,6 +303,7 @@
         </dl>
       {:else}<p class="muted" data-testid="replica-none">{t('server.not_replica')}</p>{/if}
     {/if}
+    {#if !pg}
     <h2>{t('server.binlogs')}</h2>
     {@render failed('binlogs')}
     {#if ok('binlogs')}
@@ -262,6 +323,7 @@
           <button class="btn" type="button" disabled={binlog.list.rows.length < 200} onclick={() => openBinlog(binlog.file, binlog.offset + 200)}>{t('rows.next')}</button>
         </div>
       {/if}
+    {/if}
     {/if}
   {:else}
     {@render failed(current)}

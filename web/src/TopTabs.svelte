@@ -27,7 +27,7 @@
 
 <nav class="tabs" aria-label={level === 'table' ? t('crumbs.table') : level === 'db' ? t('crumbs.database') : t('server.title')} data-testid="top-tabs">
   {#each tabs as x (x.id)}
-    <a href={href(x.route)} aria-current={x.id === active ? 'page' : undefined} onclick={(e) => go(e, x.route)} data-testid="{prefix}-tab-{x.id}">{t(`tabs.${x.id}`)}</a>
+    <a href={href(x.route)} aria-current={x.id === active ? 'page' : undefined} onclick={(e) => go(e, x.route)} data-testid="{prefix}-tab-{x.id}">{t(`tabs.${pg && x.pgLabel ? x.pgLabel : x.id}`)}</a>
   {/each}
 </nav>
 

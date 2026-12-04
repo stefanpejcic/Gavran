@@ -64,3 +64,48 @@ export function overview(status: Listing, variables: Listing): Overview {
     hitRatio: requests > 0 ? 1 - reads / requests : null,
   };
 }
+
+export interface PGOverview {
+  version: string;
+  uptime: number;
+  connections: number;
+  active: number;
+  maxConnections: number;
+  commits: number;
+  rollbacks: number;
+  fetched: number;
+  inserted: number;
+  updated: number;
+  deleted: number;
+  deadlocks: number;
+  tempBytes: number;
+  // the share of block reads served from shared buffers; null before any read
+  hitRatio: number | null;
+}
+
+// pgOverview reads the one row of PostgreSQL's overview listing, summed over all databases.
+export function pgOverview(l: Listing): PGOverview | null {
+  const row = l.rows[0];
+  if (!row) return null;
+  const get = (k: string) => row[l.columns.indexOf(k)] ?? '';
+  const n = (k: string) => Number(get(k)) || 0;
+  const hit = n('blks_hit');
+  const read = n('blks_read');
+  return {
+    // version() reads "PostgreSQL 17.2 (Debian ...) on x86_64 ..."; the part before " on " says enough
+    version: get('version').split(' on ')[0],
+    uptime: n('uptime'),
+    connections: n('connections'),
+    active: n('active'),
+    maxConnections: n('max_connections'),
+    commits: n('commits'),
+    rollbacks: n('rollbacks'),
+    fetched: n('tup_fetched'),
+    inserted: n('tup_inserted'),
+    updated: n('tup_updated'),
+    deleted: n('tup_deleted'),
+    deadlocks: n('deadlocks'),
+    tempBytes: n('temp_bytes'),
+    hitRatio: hit + read > 0 ? hit / (hit + read) : null,
+  };
+}
