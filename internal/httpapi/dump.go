@@ -120,6 +120,10 @@ func (d *dataAPI) importData(w http.ResponseWriter, r *http.Request, c conn) {
 		writeError(w, http.StatusBadRequest, "request.invalid")
 		return
 	}
+	if format == "sql" && c.srv.IsPostgres() {
+		writeError(w, http.StatusBadRequest, "import.postgres_sql")
+		return
+	}
 	limit := d.o.ImportMaxSize
 	if limit <= 0 {
 		limit = 512 << 20
@@ -130,25 +134,12 @@ func (d *dataAPI) importData(w http.ResponseWriter, r *http.Request, c conn) {
 	}
 	body := http.MaxBytesReader(w, r.Body, limit)
 
-	var cols []schema.Column
-	var key []string
+	var t browse.Table
 	if format != "sql" {
-		table := q.Get("table")
-		var err error
-		if cols, err = schema.Columns(r.Context(), c.db, database, table); err != nil {
-			writeQueryError(w, err)
+		var ok bool
+		if t, ok = d.importTarget(w, r, &c, database, q.Get("table")); !ok {
 			return
 		}
-		if len(cols) == 0 {
-			writeError(w, http.StatusNotFound, "schema.table_not_found")
-			return
-		}
-		idx, err := schema.Indexes(r.Context(), c.db, database, table)
-		if err != nil {
-			writeQueryError(w, err)
-			return
-		}
-		key = schema.RowKey(cols, idx)
 	}
 
 	w.Header().Set("Content-Type", "application/x-ndjson")
@@ -170,7 +161,7 @@ func (d *dataAPI) importData(w http.ResponseWriter, r *http.Request, c conn) {
 	var p dump.Progress
 	var err error
 	if format != "sql" {
-		p, err = dump.ImportTable(r.Context(), c.db, database, q.Get("table"), format, cols, key, body, report)
+		p, err = dump.ImportTable(r.Context(), c.db, t, format, body, report)
 	} else {
 		p, err = dump.ImportSQL(r.Context(), c.db, database, body, d.o.QueryTimeout, report)
 	}
@@ -188,6 +179,48 @@ func (d *dataAPI) importData(w http.ResponseWriter, r *http.Request, c conn) {
 		return
 	}
 	send(importEvent{Done: &p})
+}
+
+// importTarget reads the table a CSV, JSON or XLSX file goes into; on PostgreSQL it also points
+// c.db at the database's own pool.
+func (d *dataAPI) importTarget(w http.ResponseWriter, r *http.Request, c *conn, database, table string) (browse.Table, bool) {
+	if c.srv.IsPostgres() {
+		db, err := d.dbFor(r.Context(), *c, database)
+		if err != nil {
+			writeDBError(w, err)
+			return browse.Table{}, false
+		}
+		nsp := r.URL.Query().Get("schema")
+		if nsp == "" {
+			nsp = "public"
+		}
+		s, err := pg.ReadStructure(r.Context(), db, nsp, table)
+		if errors.Is(err, pg.ErrNotFound) {
+			writeError(w, http.StatusNotFound, "schema.table_not_found")
+			return browse.Table{}, false
+		}
+		if err != nil {
+			writeQueryError(w, err)
+			return browse.Table{}, false
+		}
+		c.db = db
+		return browse.Table{Database: database, Schema: nsp, Name: table, Columns: s.Columns, Key: s.Key, Postgres: true}, true
+	}
+	cols, err := schema.Columns(r.Context(), c.db, database, table)
+	if err != nil {
+		writeQueryError(w, err)
+		return browse.Table{}, false
+	}
+	if len(cols) == 0 {
+		writeError(w, http.StatusNotFound, "schema.table_not_found")
+		return browse.Table{}, false
+	}
+	idx, err := schema.Indexes(r.Context(), c.db, database, table)
+	if err != nil {
+		writeQueryError(w, err)
+		return browse.Table{}, false
+	}
+	return browse.Table{Database: database, Name: table, Columns: cols, Key: schema.RowKey(cols, idx)}, true
 }
 
 func (d *dataAPI) dumpRoutes(mux *http.ServeMux) {

@@ -31,6 +31,10 @@ type structure struct {
 	Triggers    []schema.Trigger    `json:"triggers"`
 	Key         []string            `json:"key"`
 	View        bool                `json:"view"`
+	// on PostgreSQL: the relation kind, its comment and the indexes that are constraints
+	Kind        string `json:"kind,omitempty"`
+	comment     string
+	constraints map[string]bool
 }
 
 func loadStructure(ctx context.Context, db *sql.DB, database, table string) (structure, error) {
@@ -85,7 +89,8 @@ func (d *dataAPI) withTable(next func(http.ResponseWriter, *http.Request, conn, 
 				writeQueryError(w, err)
 				return
 			}
-			s := structure{Columns: ps.Columns, Indexes: ps.Indexes, ForeignKeys: ps.ForeignKeys, Triggers: ps.Triggers, Key: ps.Key, View: ps.View}
+			s := structure{Columns: ps.Columns, Indexes: ps.Indexes, ForeignKeys: ps.ForeignKeys, Triggers: ps.Triggers, Key: ps.Key, View: ps.View,
+				Kind: ps.Kind, comment: ps.Comment, constraints: ps.Constraints}
 			c.db = db
 			next(w, r, c, browse.Table{Database: database, Schema: nsp, Name: table, Columns: s.Columns, Key: s.Key, Postgres: true}, s)
 			return

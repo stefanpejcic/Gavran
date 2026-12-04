@@ -19,6 +19,7 @@ import (
 	"github.com/stefanpejcic/gavran/internal/auth"
 	"github.com/stefanpejcic/gavran/internal/config"
 	"github.com/stefanpejcic/gavran/internal/dbx"
+	"github.com/stefanpejcic/gavran/internal/ddl"
 	"github.com/stefanpejcic/gavran/internal/dialect"
 	"github.com/stefanpejcic/gavran/internal/pg"
 	"github.com/stefanpejcic/gavran/internal/schema"
@@ -199,6 +200,15 @@ func (d *dataAPI) createDatabase(w http.ResponseWriter, r *http.Request, c conn)
 	if !decodeJSON(w, r, &req) {
 		return
 	}
+	if c.srv.IsPostgres() {
+		stmts, err := ddl.PGCreateDatabase(req.Name)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "schema.invalid_name")
+			return
+		}
+		d.exec(w, r, c, stmts[0], http.StatusCreated)
+		return
+	}
 	q, err := schema.CreateDatabaseSQL(req.Name, req.Collation)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "schema.invalid_name")
@@ -208,6 +218,18 @@ func (d *dataAPI) createDatabase(w http.ResponseWriter, r *http.Request, c conn)
 }
 
 func (d *dataAPI) dropDatabase(w http.ResponseWriter, r *http.Request, c conn) {
+	if c.srv.IsPostgres() {
+		name := r.PathValue("db")
+		stmts, err := ddl.PGDropDatabase(name, c.srv.AtLeast(13, 0))
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "schema.invalid_name")
+			return
+		}
+		// the session's own connections to the database would keep it from being dropped
+		d.o.Pool.Drop(dbx.DatabaseKey(c.key, name))
+		d.exec(w, r, c, stmts[0], http.StatusOK)
+		return
+	}
 	q, err := schema.DropDatabaseSQL(r.PathValue("db"))
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "schema.invalid_name")
@@ -242,6 +264,25 @@ func (d *dataAPI) tables(w http.ResponseWriter, r *http.Request, c conn) {
 		return
 	}
 	list, err := schema.Tables(r.Context(), c.db, c.srv, r.PathValue("db"))
+	if err != nil {
+		writeQueryError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, list)
+}
+
+// schemas lists a PostgreSQL database's schemas, for placing a table in one.
+func (d *dataAPI) schemas(w http.ResponseWriter, r *http.Request, c conn) {
+	if !c.srv.IsPostgres() {
+		writeJSON(w, http.StatusOK, []string{})
+		return
+	}
+	db, err := d.dbFor(r.Context(), c, r.PathValue("db"))
+	if err != nil {
+		writeDBError(w, err)
+		return
+	}
+	list, err := pg.Schemas(r.Context(), db)
 	if err != nil {
 		writeQueryError(w, err)
 		return
@@ -304,6 +345,7 @@ func (d *dataAPI) routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/databases", d.withDB(d.createDatabase))
 	mux.HandleFunc("DELETE /api/databases/{db}", d.withDB(d.dropDatabase))
 	mux.HandleFunc("GET /api/databases/{db}/tables", d.withDB(d.tables))
+	mux.HandleFunc("GET /api/databases/{db}/schemas", d.withDB(d.schemas))
 	mux.HandleFunc("GET /api/collations", d.withDB(d.collations))
 	mux.HandleFunc("GET /api/databases/{db}/columns", d.withDB(d.completions))
 	mux.HandleFunc("GET /api/databases/{db}/diagram", d.withDB(d.diagram))

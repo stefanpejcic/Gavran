@@ -55,3 +55,35 @@ func FromSchema(c schema.Column, mariadb bool) Column {
 	}
 	return out
 }
+
+var pgLiteralRe = regexp.MustCompile(`^'((?:[^']|'')*)'(?:::[a-zA-Z_][\w ."\[\]()]*)?$`)
+var pgNumberRe = regexp.MustCompile(`^\(?(-?\d+(\.\d+)?([eE][-+]?\d+)?)\)?(?:::[a-zA-Z_][\w ."\[\]()]*)?$`)
+
+// FromPG turns a PostgreSQL column into a definition. Its default comes as an expression, such as
+// 'x'::text or now(); quoted literals and numbers become values, the rest stays an expression.
+// Serial columns keep their nextval default rather than becoming identity columns.
+func FromPG(c schema.Column) Column {
+	out := Column{Name: c.Name, Type: c.Type, Nullable: c.Nullable, Collation: c.Collation, Comment: c.Comment}
+	if c.Generated {
+		out.Generated = &Generated{Expression: c.Expression, Stored: true}
+		return out
+	}
+	if c.Extra == "identity" {
+		out.AutoIncrement = true
+		return out
+	}
+	if c.Default == nil {
+		return out
+	}
+	d := *c.Default
+	if m := pgLiteralRe.FindStringSubmatch(d); m != nil {
+		out.Default = &Default{Kind: "value", Value: strings.ReplaceAll(m[1], "''", "'")}
+	} else if m := pgNumberRe.FindStringSubmatch(d); m != nil {
+		out.Default = &Default{Kind: "value", Value: m[1]}
+	} else if strings.HasPrefix(strings.ToUpper(d), "NULL::") {
+		out.Default = &Default{Kind: "null"}
+	} else {
+		out.Default = &Default{Kind: "expression", Value: d}
+	}
+	return out
+}

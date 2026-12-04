@@ -13,7 +13,7 @@ type schemaKey struct{}
 
 // a PostgreSQL table sits in a schema: /api/databases/{db}/schemas/{schema}/tables/... reaches the same handlers
 // as /api/databases/{db}/tables/..., with the schema carried in the request
-var schemaPath = regexp.MustCompile(`^(/api/databases/[^/]+)/schemas/([^/]+)(/tables/.*)$`)
+var schemaPath = regexp.MustCompile(`^(/api/databases/[^/]+)/schemas/([^/]+)(/tables(?:/.*)?)$`)
 
 func schemaPaths(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

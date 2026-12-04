@@ -3,6 +3,7 @@
 package httpapi
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strings"
@@ -57,9 +58,24 @@ func (d *dataAPI) runDDLIn(w http.ResponseWriter, r *http.Request, c conn, datab
 			return
 		}
 	}
+	// PostgreSQL changes structure in a transaction, so a failed step leaves nothing half done
+	pgTx := c.srv.IsPostgres() && len(stmts) > 1
+	if pgTx {
+		if _, err := cn.ExecContext(r.Context(), "BEGIN"); err != nil {
+			writeQueryError(w, err)
+			return
+		}
+		defer func() { _, _ = cn.ExecContext(context.WithoutCancel(r.Context()), "ROLLBACK") }()
+	}
 	for _, s := range stmts {
 		//nolint:gosec // statements come from the ddl package, which validates and quotes every part
 		if _, err := cn.ExecContext(r.Context(), s); err != nil {
+			writeQueryError(w, err)
+			return
+		}
+	}
+	if pgTx {
+		if _, err := cn.ExecContext(r.Context(), "COMMIT"); err != nil {
 			writeQueryError(w, err)
 			return
 		}
@@ -81,6 +97,21 @@ func (d *dataAPI) createTable(w http.ResponseWriter, r *http.Request, c conn) {
 	if !decodeJSONLimit(w, r, &req, 1<<20) {
 		return
 	}
+	if c.srv.IsPostgres() {
+		db, err := d.dbFor(r.Context(), c, r.PathValue("db"))
+		if err != nil {
+			writeDBError(w, err)
+			return
+		}
+		c.db = db
+		stmts, err := ddl.PGCreateTable(tableSchema(r), req.Name, req.Columns, req.Indexes, req.ForeignKeys, req.Options.Comment)
+		if err != nil {
+			writeDDLError(w, err)
+			return
+		}
+		d.runDDL(w, r, c, stmts, req.Preview, http.StatusCreated)
+		return
+	}
 	s, err := ddl.CreateTable(r.PathValue("db"), req.Name, req.Columns, req.Indexes, req.ForeignKeys, req.Options)
 	if err != nil {
 		writeDDLError(w, err)
@@ -89,12 +120,25 @@ func (d *dataAPI) createTable(w http.ResponseWriter, r *http.Request, c conn) {
 	d.runDDL(w, r, c, []string{s}, req.Preview, http.StatusCreated)
 }
 
-func (d *dataAPI) alterTable(w http.ResponseWriter, r *http.Request, c conn, t browse.Table, _ structure) {
+func (d *dataAPI) alterTable(w http.ResponseWriter, r *http.Request, c conn, t browse.Table, st structure) {
 	var req struct {
 		Ops     []ddl.Op `json:"ops"`
 		Preview bool     `json:"preview"`
 	}
 	if !decodeJSONLimit(w, r, &req, 1<<20) {
+		return
+	}
+	if t.Postgres {
+		old := map[string]ddl.Column{}
+		for _, col := range st.Columns {
+			old[col.Name] = ddl.FromPG(col)
+		}
+		stmts, err := ddl.PGAlterTable(t.Schema, t.Name, req.Ops, old, st.constraints)
+		if err != nil {
+			writeDDLError(w, err)
+			return
+		}
+		d.runDDL(w, r, c, stmts, req.Preview, http.StatusOK)
 		return
 	}
 	s, err := ddl.AlterTable(t.Database, t.Name, req.Ops)
@@ -108,13 +152,27 @@ func (d *dataAPI) alterTable(w http.ResponseWriter, r *http.Request, c conn, t b
 type moveRequest struct {
 	Database string `json:"database"`
 	Name     string `json:"name"`
-	Data     bool   `json:"data"`
-	Preview  bool   `json:"preview"`
+	// Schema is where a PostgreSQL table goes; it cannot move to another database
+	Schema  string `json:"schema"`
+	Data    bool   `json:"data"`
+	Preview bool   `json:"preview"`
 }
 
 func (d *dataAPI) renameTable(w http.ResponseWriter, r *http.Request, c conn, t browse.Table, _ structure) {
 	var req moveRequest
 	if !decodeJSON(w, r, &req) {
+		return
+	}
+	if t.Postgres {
+		if !samePGDatabase(w, t, req) {
+			return
+		}
+		stmts, err := ddl.PGRenameTable(t.Schema, t.Name, req.Schema, req.Name)
+		if err != nil {
+			writeDDLError(w, err)
+			return
+		}
+		d.runDDL(w, r, c, stmts, req.Preview, http.StatusOK)
 		return
 	}
 	s, err := ddl.RenameTable(t.Database, t.Name, req.Database, req.Name)
@@ -140,6 +198,18 @@ func (d *dataAPI) copyTable(w http.ResponseWriter, r *http.Request, c conn, t br
 			cols = append(cols, col.Name)
 		}
 	}
+	if t.Postgres {
+		if !samePGDatabase(w, t, req) {
+			return
+		}
+		stmts, err := ddl.PGCopyTable(t.Schema, t.Name, req.Schema, req.Name, req.Data, cols)
+		if err != nil {
+			writeDDLError(w, err)
+			return
+		}
+		d.runDDL(w, r, c, stmts, req.Preview, http.StatusCreated)
+		return
+	}
 	stmts, err := ddl.CopyTable(t.Database, t.Name, req.Database, req.Name, req.Data, cols)
 	if err != nil {
 		writeDDLError(w, err)
@@ -159,6 +229,15 @@ func (d *dataAPI) truncateTable(w http.ResponseWriter, r *http.Request, c conn, 
 		writeError(w, http.StatusConflict, "ddl.view")
 		return
 	}
+	if t.Postgres {
+		stmts, err := ddl.PGTruncateTable(t.Schema, t.Name)
+		if err != nil {
+			writeDDLError(w, err)
+			return
+		}
+		d.runDDL(w, r, c, stmts, req.Preview, http.StatusOK)
+		return
+	}
 	q, err := ddl.TruncateTable(t.Database, t.Name)
 	if err != nil {
 		writeDDLError(w, err)
@@ -172,6 +251,15 @@ func (d *dataAPI) dropTable(w http.ResponseWriter, r *http.Request, c conn, t br
 		Preview bool `json:"preview"`
 	}
 	if !decodeJSON(w, r, &req) {
+		return
+	}
+	if t.Postgres {
+		stmts, err := ddl.PGDropTable(t.Schema, t.Name, s.Kind)
+		if err != nil {
+			writeDDLError(w, err)
+			return
+		}
+		d.runDDL(w, r, c, stmts, req.Preview, http.StatusOK)
 		return
 	}
 	q, err := ddl.DropTable(t.Database, t.Name, s.View)
@@ -188,11 +276,23 @@ type editableStructure struct {
 	Options     schema.TableOptions `json:"options"`
 }
 
+// samePGDatabase refuses moving or copying a PostgreSQL table to another database, which takes an export.
+func samePGDatabase(w http.ResponseWriter, t browse.Table, req moveRequest) bool {
+	if req.Database != "" && req.Database != t.Database {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "ddl.invalid", "message": "a PostgreSQL table can move to another schema, not to another database"})
+		return false
+	}
+	return true
+}
+
 // structure answers with the table's parts and, for editing, each column as a definition.
 func (d *dataAPI) structure(w http.ResponseWriter, r *http.Request, c conn, t browse.Table, s structure) {
-	// structure editing on PostgreSQL comes later; without definitions the interface shows it read-only
 	if t.Postgres {
-		writeJSON(w, http.StatusOK, editableStructure{structure: s})
+		out := editableStructure{structure: s, Definitions: make([]ddl.Column, len(s.Columns)), Options: schema.TableOptions{Comment: s.comment}}
+		for i, col := range s.Columns {
+			out.Definitions[i] = ddl.FromPG(col)
+		}
+		writeJSON(w, http.StatusOK, out)
 		return
 	}
 	out := editableStructure{structure: s, Definitions: make([]ddl.Column, len(s.Columns))}

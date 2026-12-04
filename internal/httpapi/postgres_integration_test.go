@@ -396,3 +396,145 @@ func TestIntegrationPostgresExport(t *testing.T) {
 		})
 	}
 }
+
+func TestIntegrationPostgresImport(t *testing.T) {
+	o, names := itPGServer(t)
+	for _, name := range names {
+		t.Run(name, func(t *testing.T) {
+			pgExec(t, o, name, "", "DROP DATABASE IF EXISTS alice_pg_import WITH (FORCE)", "CREATE DATABASE alice_pg_import")
+			defer pgExec(t, o, name, "", "DROP DATABASE IF EXISTS alice_pg_import WITH (FORCE)")
+			pgExec(t, o, name, "alice_pg_import", "CREATE SCHEMA crm", "CREATE TABLE crm.people (id integer PRIMARY KEY, name text NOT NULL, tags text[], seen timestamptz)")
+			c := pgLogin(t, o, name, "alice")
+			csv := "id,name,tags,seen\n1,Ana,\"{a,b}\",2025-01-01 10:00:00+00\n2,Marko,\\N,\\N\n"
+			if res := c.importFile("/api/databases/alice_pg_import/import?format=csv&schema=crm&table=people", []byte(csv)); res.Done == nil || res.Done.Statements != 2 {
+				t.Fatalf("csv import %+v", res.Error)
+			}
+			js := `[{"id": 3, "name": "Jelena", "tags": "{x}"}]`
+			if res := c.importFile("/api/databases/alice_pg_import/import?format=json&schema=crm&table=people", []byte(js)); res.Done == nil || res.Done.Statements != 1 {
+				t.Fatalf("json import %+v", res.Error)
+			}
+			var p struct{ Rows [][]any }
+			c.do("POST", "/api/databases/alice_pg_import/schemas/crm/tables/people/rows/query", `{"sort":{"column":"id"}}`, &p)
+			if len(p.Rows) != 3 || p.Rows[0][2] != "{a,b}" || p.Rows[1][2] != nil || p.Rows[2][1] != "Jelena" {
+				t.Errorf("rows %+v", p.Rows)
+			}
+			// a bad row names its line
+			if res := c.importFile("/api/databases/alice_pg_import/import?format=csv&schema=crm&table=people", []byte("id,name\n1,Again\n")); res.Error == nil || res.Error.Line != 2 {
+				t.Errorf("duplicate key %+v", res)
+			}
+		})
+	}
+}
+
+func TestIntegrationPostgresDDL(t *testing.T) {
+	o, names := itPGServer(t)
+	for _, name := range names {
+		t.Run(name, func(t *testing.T) {
+			pgExec(t, o, name, "", "DROP DATABASE IF EXISTS alice_pg_ddl WITH (FORCE)")
+			defer pgExec(t, o, name, "", "DROP DATABASE IF EXISTS alice_pg_ddl WITH (FORCE)")
+			c := pgLogin(t, o, name, "alice")
+			var res struct{ SQL, Error, Message string }
+			if code := c.do("POST", "/api/databases", `{"name":"alice_pg_ddl"}`, &res); code != 201 || res.SQL != `CREATE DATABASE "alice_pg_ddl"` {
+				t.Fatalf("create database %d %+v", code, res)
+			}
+			pgExec(t, o, name, "alice_pg_ddl", "CREATE SCHEMA crm", "CREATE SCHEMA empty", "CREATE TABLE crm.cities (name text PRIMARY KEY)", "INSERT INTO crm.cities VALUES ('Niš')")
+			var schemas []string
+			if c.do("GET", "/api/databases/alice_pg_ddl/schemas", "", &schemas); strings.Join(schemas, ",") != "crm,empty,public" {
+				t.Errorf("schemas %v", schemas)
+			}
+
+			db := "/api/databases/alice_pg_ddl/schemas/crm/tables"
+			create := `{"name":"people","columns":[
+				{"name":"id","type":"integer","autoIncrement":true},
+				{"name":"name","type":"text","default":{"kind":"value","value":"nobody"},"comment":"Full name"},
+				{"name":"city","type":"text","nullable":true}],
+				"indexes":[{"kind":"primary","columns":[{"column":"id"}]},{"name":"people_name","kind":"index","columns":[{"column":"name"}]}],
+				"foreignKeys":[{"name":"people_city","columns":["city"],"refTable":"cities","refColumns":["name"],"onDelete":"set null"}],
+				"options":{"comment":"People"}}`
+			if code := c.do("POST", db, create, &res); code != 201 || !strings.Contains(res.SQL, `CREATE TABLE "crm"."people"`) {
+				t.Fatalf("create table %d %+v", code, res)
+			}
+			pgExec(t, o, name, "alice_pg_ddl", "INSERT INTO crm.people (name, city) VALUES ('Ana', 'Niš'), (DEFAULT, NULL)")
+
+			var st struct {
+				Definitions []struct {
+					Name, Type, Comment string
+					AutoIncrement       bool
+					Default             *struct{ Kind, Value string }
+				}
+				Indexes []struct{ Name string }
+				Options struct{ Comment string }
+				Kind    string
+			}
+			if code := c.do("GET", db+"/people/structure", "", &st); code != 200 || len(st.Definitions) != 3 || !st.Definitions[0].AutoIncrement ||
+				st.Definitions[1].Default == nil || st.Definitions[1].Default.Value != "nobody" || st.Definitions[1].Comment != "Full name" || st.Options.Comment != "People" || st.Kind != "r" {
+				t.Fatalf("structure %d %+v", code, st)
+			}
+
+			alter := `{"ops":[
+				{"op":"change_column","name":"name","column":{"name":"full_name","type":"varchar(100)","nullable":true}},
+				{"op":"add_column","column":{"name":"age","type":"smallint","nullable":true,"default":{"kind":"value","value":"0"}}},
+				{"op":"add_index","index":{"name":"people_age","kind":"unique","columns":[{"column":"age"},{"column":"full_name"}]}},
+				{"op":"drop_index","name":"people_name"},
+				{"op":"drop_foreign_key","name":"people_city"},
+				{"op":"options","options":{"comment":"Everyone"}}]}`
+			if code := c.do("POST", db+"/people/alter", alter, &res); code != 200 || !strings.Contains(res.SQL, `RENAME COLUMN "name" TO "full_name"`) {
+				t.Fatalf("alter %d %+v", code, res)
+			}
+			c.do("GET", db+"/people/structure", "", &st)
+			if st.Definitions[1].Name != "full_name" || st.Definitions[1].Type != "character varying(100)" || st.Definitions[1].Comment != "" || len(st.Definitions) != 4 || st.Options.Comment != "Everyone" {
+				t.Errorf("after alter %+v", st)
+			}
+			// a failing step rolls back the steps before it
+			bad := `{"ops":[{"op":"add_column","column":{"name":"x","type":"integer","nullable":true}},{"op":"drop_column","name":"nope"}]}`
+			if code := c.do("POST", db+"/people/alter", bad, &res); code != 422 {
+				t.Errorf("bad alter %d %+v", code, res)
+			}
+			c.do("GET", db+"/people/structure", "", &st)
+			if len(st.Definitions) != 4 {
+				t.Errorf("the failed alter left a column: %+v", st.Definitions)
+			}
+			if code := c.do("POST", db+"/people/alter", `{"ops":[{"op":"options","options":{"engine":"InnoDB"}}]}`, &res); code != 400 || res.Error != "ddl.invalid" {
+				t.Errorf("engine %d %+v", code, res)
+			}
+
+			if code := c.do("POST", db+"/people/copy", `{"name":"people2","data":true}`, &res); code != 201 {
+				t.Fatalf("copy %d %+v", code, res)
+			}
+			var p struct{ Rows [][]any }
+			c.do("POST", db+"/people2/rows/query", `{}`, &p)
+			if len(p.Rows) != 2 {
+				t.Errorf("copied rows %+v", p.Rows)
+			}
+			if code := c.do("POST", db+"/people2/rename", `{"name":"moved","schema":"public"}`, &res); code != 200 {
+				t.Fatalf("rename %d %+v", code, res)
+			}
+			if code := c.do("POST", "/api/databases/alice_pg_ddl/schemas/public/tables/moved/truncate", `{}`, &res); code != 200 {
+				t.Fatalf("truncate %d %+v", code, res)
+			}
+			c.do("POST", "/api/databases/alice_pg_ddl/schemas/public/tables/moved/rows/query", `{}`, &p)
+			if len(p.Rows) != 0 {
+				t.Errorf("after truncate %+v", p.Rows)
+			}
+			if code := c.do("POST", db+"/people/rename", `{"name":"x","database":"shop"}`, &res); code != 400 {
+				t.Errorf("move to another database %d", code)
+			}
+			pgExec(t, o, name, "alice_pg_ddl", "CREATE VIEW crm.v AS SELECT 1 AS one")
+			if code := c.do("POST", db+"/v/drop", `{}`, &res); code != 200 || res.SQL != `DROP VIEW "crm"."v"` {
+				t.Errorf("drop view %d %+v", code, res)
+			}
+			if code := c.do("POST", "/api/databases/alice_pg_ddl/schemas/public/tables/moved/drop", `{}`, &res); code != 200 {
+				t.Errorf("drop %d %+v", code, res)
+			}
+			var tables []struct{ Name string }
+			c.do("GET", "/api/databases/alice_pg_ddl/tables", "", &tables)
+			if len(tables) != 2 {
+				t.Errorf("tables left %+v", tables)
+			}
+			// dropping the database closes this session's own connections to it first
+			if code := c.do("DELETE", "/api/databases/alice_pg_ddl", "", &res); code != 200 {
+				t.Fatalf("drop database %d %+v", code, res)
+			}
+		})
+	}
+}

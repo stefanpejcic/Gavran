@@ -12,6 +12,7 @@ import (
 	"io"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/stefanpejcic/gavran/internal/browse"
 	"github.com/stefanpejcic/gavran/internal/dialect"
 	"github.com/stefanpejcic/gavran/internal/query"
@@ -30,7 +31,19 @@ type Failure struct {
 	Line      int    `json:"line"`
 	SQL       string `json:"sql"`
 	Number    uint16 `json:"number,omitempty"`
+	SQLState  string `json:"sqlstate,omitempty"`
 	Message   string `json:"message"`
+}
+
+// fromDB takes the server's error number or SQLSTATE and its bare message.
+func (f *Failure) fromDB(err error) {
+	if me := asMySQL(err); me != nil {
+		f.Number, f.Message = me.Number, me.Message
+	}
+	var pe *pgconn.PgError
+	if errors.As(err, &pe) {
+		f.SQLState, f.Message = pe.Code, pe.Message
+	}
 }
 
 func (f *Failure) Error() string {
@@ -100,9 +113,7 @@ func ImportSQL(ctx context.Context, db *sql.DB, database string, r io.Reader, ti
 		cancel()
 		if err != nil {
 			f := &Failure{Statement: p.Statements + 1, Line: st.Line, SQL: preview(st.SQL), Message: err.Error()}
-			if me := asMySQL(err); me != nil {
-				f.Number, f.Message = me.Number, me.Message
-			}
+			f.fromDB(err)
 			return p, f
 		}
 		p.Statements++
@@ -127,7 +138,7 @@ var ImportFormats = map[string]bool{"csv": true, "json": true, "xlsx": true}
 // ImportTable inserts the rows of a CSV, JSON or XLSX file into a table; the header row, or each
 // object's keys, name the columns. Generated columns are skipped. Rows are committed in batches,
 // so a failure keeps earlier batches.
-func ImportTable(ctx context.Context, db *sql.DB, database, table, format string, cols []schema.Column, key []string, r io.Reader, report func(Progress)) (Progress, error) {
+func ImportTable(ctx context.Context, db *sql.DB, t browse.Table, format string, r io.Reader, report func(Progress)) (Progress, error) {
 	var p Progress
 	cr := &countingReader{r: r}
 	in, err := Decompress(cr)
@@ -153,10 +164,9 @@ func ImportTable(ctx context.Context, db *sql.DB, database, table, format string
 		return p, &Failure{Statement: 1, Line: 1, Message: err.Error()}
 	}
 	byName := map[string]schema.Column{}
-	for _, c := range cols {
+	for _, c := range t.Columns {
 		byName[c.Name] = c
 	}
-	t := browse.Table{Database: database, Name: table, Columns: cols, Key: key}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return p, err
@@ -195,9 +205,7 @@ func ImportTable(ctx context.Context, db *sql.DB, database, table, format string
 		}
 		if _, err := tx.ExecContext(ctx, q.Exec(), q.Args...); err != nil {
 			f := &Failure{Statement: p.Statements + 1, Line: line, SQL: preview(q.Display()), Message: err.Error()}
-			if me := asMySQL(err); me != nil {
-				f.Number, f.Message = me.Number, me.Message
-			}
+			f.fromDB(err)
 			return p, f
 		}
 		p.Statements++

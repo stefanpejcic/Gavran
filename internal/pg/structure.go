@@ -23,14 +23,19 @@ type Structure struct {
 	Triggers    []schema.Trigger
 	Key         []string
 	View        bool
+	// Kind is the relkind: r or p a table, v a view, m a materialized view, f a foreign table
+	Kind    string
+	Comment string
+	// Constraints names the indexes behind primary key, unique and exclusion constraints
+	Constraints map[string]bool
 }
 
 // ReadStructure reads a table, view or materialized view of a schema.
 func ReadStructure(ctx context.Context, db *sql.DB, nsp, table string) (Structure, error) {
 	var s Structure
 	var kind string
-	err := db.QueryRowContext(ctx, `SELECT c.relkind FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-		WHERE n.nspname = $1 AND c.relname = $2 AND c.relkind IN ('r', 'p', 'v', 'm', 'f')`, nsp, table).Scan(&kind)
+	err := db.QueryRowContext(ctx, `SELECT c.relkind, COALESCE(obj_description(c.oid, 'pg_class'), '') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+		WHERE n.nspname = $1 AND c.relname = $2 AND c.relkind IN ('r', 'p', 'v', 'm', 'f')`, nsp, table).Scan(&kind, &s.Comment)
 	if errors.Is(err, sql.ErrNoRows) {
 		return s, ErrNotFound
 	}
@@ -38,6 +43,10 @@ func ReadStructure(ctx context.Context, db *sql.DB, nsp, table string) (Structur
 		return s, err
 	}
 	s.View = kind == "v" || kind == "m"
+	s.Kind = kind
+	if s.Constraints, err = constraintIndexes(ctx, db, nsp, table); err != nil {
+		return s, err
+	}
 	if s.Columns, err = columns(ctx, db, nsp, table); err != nil {
 		return s, err
 	}
@@ -269,6 +278,26 @@ func ColumnNames(ctx context.Context, db *sql.DB) (map[string][]string, error) {
 			table = nsp + "." + table
 		}
 		out[table] = append(out[table], col)
+	}
+	return out, rows.Err()
+}
+
+func constraintIndexes(ctx context.Context, db *sql.DB, nsp, table string) (map[string]bool, error) {
+	rows, err := db.QueryContext(ctx, `SELECT i.relname FROM pg_constraint con
+		JOIN pg_class c ON c.oid = con.conrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+		JOIN pg_class i ON i.oid = con.conindid
+		WHERE n.nspname = $1 AND c.relname = $2 AND con.contype IN ('p', 'u', 'x')`, nsp, table)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]bool{}
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		out[name] = true
 	}
 	return out, rows.Err()
 }

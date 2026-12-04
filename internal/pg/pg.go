@@ -40,6 +40,26 @@ func Databases(ctx context.Context, db *sql.DB) ([]schema.Database, error) {
 	return out, rows.Err()
 }
 
+// Schemas lists the schemas the user may use, system schemas left out.
+func Schemas(ctx context.Context, db *sql.DB) ([]string, error) {
+	rows, err := db.QueryContext(ctx, `SELECT nspname FROM pg_namespace
+		WHERE nspname NOT LIKE 'pg\_%' AND nspname <> 'information_schema' AND has_schema_privilege(oid, 'USAGE')
+		ORDER BY nspname`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []string{}
+	for rows.Next() {
+		var n string
+		if err := rows.Scan(&n); err != nil {
+			return nil, err
+		}
+		out = append(out, n)
+	}
+	return out, rows.Err()
+}
+
 // Tables lists tables, views and materialized views in every schema the user may use, system schemas left out.
 // Row counts are the planner's estimates, unknown until the table was first analyzed.
 func Tables(ctx context.Context, db *sql.DB) ([]schema.Table, error) {
