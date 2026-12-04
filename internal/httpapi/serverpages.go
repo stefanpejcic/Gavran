@@ -41,6 +41,26 @@ func (d *dataAPI) killProcess(w http.ResponseWriter, r *http.Request, c conn) {
 		writeError(w, http.StatusBadRequest, "request.invalid")
 		return
 	}
+	if c.srv.IsPostgres() {
+		// cancel stops the running statement, terminate ends the session; false means no such session
+		fn := "pg_terminate_backend"
+		if req.Query {
+			fn = "pg_cancel_backend"
+		}
+		stmt := "SELECT " + fn + "(" + strconv.FormatUint(id, 10) + ")"
+		var done bool
+		//nolint:gosec // the id is a parsed number
+		if err := c.db.QueryRowContext(r.Context(), stmt).Scan(&done); err != nil {
+			writeQueryError(w, err)
+			return
+		}
+		if !done {
+			writeError(w, http.StatusNotFound, "server.no_process")
+			return
+		}
+		writeJSON(w, http.StatusOK, ddlResponse{SQL: stmt})
+		return
+	}
 	verb := "KILL CONNECTION "
 	if req.Query {
 		verb = "KILL QUERY "

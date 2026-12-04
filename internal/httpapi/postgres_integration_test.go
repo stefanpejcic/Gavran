@@ -717,3 +717,61 @@ func TestIntegrationPostgresViews(t *testing.T) {
 		})
 	}
 }
+
+func TestIntegrationPostgresServerPages(t *testing.T) {
+	o, names := itPGServer(t)
+	for _, name := range names {
+		t.Run(name, func(t *testing.T) {
+			c := pgLogin(t, o, name, "alice")
+			var l struct {
+				SQL     string
+				Columns []string
+				Rows    [][]*string
+			}
+			for what, want := range map[string]string{"processes": "Id", "variables": "Variable_name", "status": "Variable_name", "overview": "started", "collations": "Collation", "plugins": "Name", "primary": "pid", "replica": "status"} {
+				if code := c.do("GET", "/api/server/show/"+what, "", &l); code != 200 || len(l.Columns) == 0 || l.Columns[0] != want {
+					t.Errorf("%s %d %v", what, code, l.Columns)
+				}
+			}
+			if code := c.do("GET", "/api/server/show/engines", "", nil); code != 404 {
+				t.Errorf("engines %d", code)
+			}
+			c.do("GET", "/api/server/show/variables", "", &l)
+			found := false
+			for _, r := range l.Rows {
+				found = found || *r[0] == "max_connections"
+			}
+			if !found {
+				t.Error("no max_connections")
+			}
+
+			// another session of alice's, ended from the page
+			var target dbx.Target
+			for _, s := range o.Servers {
+				if s.Name == name {
+					target = dbx.Target{Host: s.Host, Port: s.Port, Engine: config.EnginePostgres}
+				}
+			}
+			other, err := o.Opener.Open(context.Background(), target, "alice", itPassword())
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer other.Close()
+			other.SetMaxOpenConns(1)
+			var pid string
+			if err := other.QueryRow("SELECT pg_backend_pid()").Scan(&pid); err != nil {
+				t.Fatal(err)
+			}
+			var res struct{ SQL, Error string }
+			if code := c.do("POST", "/api/server/processes/"+pid+"/kill", `{"query":true}`, &res); code != 200 || res.SQL != "SELECT pg_cancel_backend("+pid+")" {
+				t.Errorf("cancel %d %+v", code, res)
+			}
+			if code := c.do("POST", "/api/server/processes/"+pid+"/kill", `{}`, &res); code != 200 {
+				t.Errorf("terminate %d %+v", code, res)
+			}
+			if code := c.do("POST", "/api/server/processes/999999/kill", `{}`, &res); code != 404 || res.Error != "server.no_process" {
+				t.Errorf("no such session %d %+v", code, res)
+			}
+		})
+	}
+}
