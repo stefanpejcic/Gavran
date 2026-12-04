@@ -116,7 +116,7 @@ The name is Serbian for *raven*. Gavran is a sister project of [Golub](https://g
 - [x] Visual query builder: tables dragged onto a canvas, columns picked by clicking, joins drawn between columns
 - [x] Import from XLSX and JSON into a table
 - [ ] PostgreSQL support, in three steps:
-  - [ ] Basics: login in every connection mode, databases, schemas and tables, browse and edit rows by primary key, SQL editor with cancel, read-only structure, export to CSV, JSON and XLSX; MySQL-only pages hidden
+  - [x] Basics: login in every connection mode, databases, schemas and tables, browse and edit rows by primary key, SQL editor with cancel, read-only structure, export to CSV, JSON and XLSX; MySQL-only pages hidden
   - [ ] Changes: structure editing (columns, indexes, keys), import of CSV, JSON and XLSX, SQL export
   - [ ] Admin: roles and privileges, server pages (activity, settings), SSO with temporary roles
 
@@ -182,8 +182,9 @@ Everything is set with environment variables, checked at startup: a wrong or con
 | `GAVRAN_TLS_CERT`, `GAVRAN_TLS_KEY` | | Serve HTTPS with these PEM files; reloaded on change and on `SIGHUP` |
 | `GAVRAN_TRUST_PROXY` | | Comma-separated CIDRs of proxies whose `X-Forwarded-For` is believed |
 | `GAVRAN_DB_MODE` | `fixed` | `fixed`: one server; `list`: named servers to pick from; `any`: the user types host and port |
-| `GAVRAN_DB_HOST`, `GAVRAN_DB_PORT` | port `3306` | The server, in `fixed` mode |
-| `GAVRAN_DB_HOSTS` | | `name=host:port,...`, in `list` mode |
+| `GAVRAN_DB_ENGINE` | `mysql` | `mysql` (MySQL and MariaDB) or `postgres`, in `fixed`, `any` and `socket` modes; see [PostgreSQL](#postgresql) |
+| `GAVRAN_DB_HOST`, `GAVRAN_DB_PORT` | port `3306`, `5432` for PostgreSQL | The server, in `fixed` mode |
+| `GAVRAN_DB_HOSTS` | | `name=host:port,...`, in `list` mode; `name=postgres://host:port` adds a PostgreSQL server |
 | `GAVRAN_DB_ALLOW_PRIVATE` | `false` | In `any` mode, allow private and loopback addresses |
 | `GAVRAN_DB_TLS` | `preferred` | `preferred`, `required` or `none` (`none` only for private hosts, never in `any` mode) |
 | `GAVRAN_TLS_CA` | | PEM file with the CA that signed the database server's certificate |
@@ -195,6 +196,21 @@ Everything is set with environment variables, checked at startup: a wrong or con
 | `GAVRAN_DEFAULT_LOCALE` | `en` | `en` or `sr-Latn`, until the browser or user picks |
 | `GAVRAN_DEFAULT_THEME` | `system` | `system`, `light` or `dark` |
 | `GAVRAN_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
+
+## PostgreSQL
+
+PostgreSQL 16 and 17 are tested. Add a server with a scheme in the list, `PostgreSQL=postgres://db.example.internal:5432`, or set `GAVRAN_DB_ENGINE=postgres` in the other modes. In `socket` mode the pattern names PostgreSQL's socket file, such as `/home/*/run/.s.PGSQL.5432`.
+
+What works so far:
+
+- Signing in with a PostgreSQL role, in every connection mode, and single sign-on that sends the credentials
+- The databases the role may connect to, and in each the tables, views and materialized views of every schema it may use
+- Browsing, sorting, filtering and searching rows; inserting, editing and deleting rows by their key; find and replace in text columns; foreign key values as links
+- The SQL editor: several statements at once, `$$` function bodies, `RETURNING`, errors with their SQLSTATE, cancelling a running statement, and the time limit
+- Table structure, read only: columns, indexes, foreign keys and triggers
+- Export of a table, or chosen rows, as CSV, JSON, Markdown or XLSX
+
+Structure editing, imports, SQL dumps, roles and privileges, server pages and single sign-on with temporary roles come next; until then those pages are hidden on PostgreSQL. A connection to PostgreSQL belongs to one database, so Gavran keeps a small pool per database a user opens.
 
 ## Keyboard shortcuts
 

@@ -324,6 +324,8 @@ func TestPostgresServers(t *testing.T) {
 		with("GAVRAN_DB_MODE", "list", "GAVRAN_DB_HOST", "", "GAVRAN_DB_HOSTS", "x=sqlite://file"),
 		with("GAVRAN_DB_MODE", "list", "GAVRAN_DB_HOST", "", "GAVRAN_DB_HOSTS", "x=postgres://h/db"),
 		with("GAVRAN_DB_MODE", "list", "GAVRAN_DB_HOST", "", "GAVRAN_DB_HOSTS", "x=db", "GAVRAN_DB_ENGINE", "postgres"),
+		// temporary users are MySQL accounts so far
+		with("GAVRAN_DB_ENGINE", "postgres", "GAVRAN_SSO_SECRET", strings.Repeat("s", 32), "GAVRAN_SSO_ADMIN_USER", "a", "GAVRAN_SSO_ADMIN_PASSWORD", "p"),
 	} {
 		if _, err := Load(env(bad), publicLookup); err == nil {
 			t.Errorf("accepted %v", bad)

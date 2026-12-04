@@ -75,3 +75,22 @@ func TestDriverConfig(t *testing.T) {
 		t.Errorf("socket cfg = %+v", cfg)
 	}
 }
+
+func TestPostgresSocket(t *testing.T) {
+	c := &Connector{TLS: config.TLSRequired}
+	cfg, err := c.postgresConfig(Target{Socket: "/home/alice/run/.s.PGSQL.5433", Engine: config.EnginePostgres, Database: "shop"}, "alice", "pw")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// a socket stays on the host: no TLS, and the folder and port come from the file name
+	if cfg.Host != "/home/alice/run" || cfg.Port != 5433 || cfg.TLSConfig != nil || cfg.Database != "shop" {
+		t.Errorf("config %s %d %v %s", cfg.Host, cfg.Port, cfg.TLSConfig, cfg.Database)
+	}
+	if _, err := c.postgresConfig(Target{Socket: "/home/alice/run/mysqld.sock", Engine: config.EnginePostgres}, "alice", "pw"); err == nil {
+		t.Error("a socket not named .s.PGSQL.<port> was accepted")
+	}
+	tcp, err := c.postgresConfig(Target{Host: "db", Port: 5432, Engine: config.EnginePostgres}, "alice", "pw")
+	if err != nil || tcp.Database != "postgres" || tcp.TLSConfig == nil || len(tcp.Fallbacks) != 0 {
+		t.Errorf("tcp %+v %v", tcp, err)
+	}
+}
