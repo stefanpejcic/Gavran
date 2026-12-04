@@ -12,3 +12,8 @@ export async function loadSchemas(db: string, known: string[] = []): Promise<str
   }
   return [...new Set([...list, ...known, 'public'])].sort();
 }
+
+// tableId names a table in lists that span schemas: schema.table outside public, the bare name in it.
+export function tableId(tb: { name: string; schema?: string }): string {
+  return tb.schema && tb.schema !== 'public' ? `${tb.schema}.${tb.name}` : tb.name;
+}

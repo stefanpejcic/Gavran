@@ -279,9 +279,7 @@
         </button>
         {#if selected.size > 0}
           <button class="btn" type="button" onclick={() => exportSelected('csv')} data-testid="rows-export-csv">{t('rows.export_csv')}</button>
-          {#if !nav.postgres}
-            <button class="btn" type="button" onclick={() => exportSelected('sql')} data-testid="rows-export-sql">{t('rows.export_sql')}</button>
-          {/if}
+          <button class="btn" type="button" onclick={() => exportSelected('sql')} data-testid="rows-export-sql">{t('rows.export_sql')}</button>
           <select
             class="input more"
             aria-label={t('rows.export_as')}

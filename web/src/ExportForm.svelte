@@ -3,6 +3,8 @@
   import { i18n } from './lib/locale.svelte';
   import { nav } from './lib/nav.svelte';
   import { exportURL, TABLE_FORMATS, type ExportFormat, type ExportOptions } from './lib/dump';
+  import { tableId } from './lib/schemas';
+  import { splitRef } from './lib/ddl';
   import Modal from './Modal.svelte';
 
   let { db, table = '', onclose, schema }: { db: string; table?: string; onclose: () => void; schema?: string } = $props();
@@ -11,10 +13,9 @@
   const all = $derived(nav.tablesOf(db) ?? []);
   // every table starts ticked; keeping the unticked ones lets tables that load late arrive ticked too
   let unticked = $state<string[]>([]);
-  const selected = $derived(table ? [table] : all.map((x) => x.name).filter((n) => !unticked.includes(n)));
+  const selected = $derived(table ? [table] : all.map(tableId).filter((n) => !unticked.includes(n)));
   const everything = $derived(!table && unticked.length === 0);
-  // PostgreSQL tables export as CSV, JSON, Markdown and XLSX so far; SQL dumps come later
-  let format = $state<ExportFormat>(nav.postgres ? 'csv' : 'sql');
+  let format = $state<ExportFormat>('sql');
   let structure = $state(true);
   let data = $state(true);
   let drop = $state(true);
@@ -32,6 +33,12 @@
   function start() {
     // no table list means the whole database, routines and events included
     const o: ExportOptions = { format: csvOK ? format : 'sql', tables: everything ? [] : selected, structure, data, drop, gzip, routines, schema };
+    // one PostgreSQL table picked from the list goes by its schema and bare name, as the table page sends it
+    if (nav.postgres && !table && o.format !== 'sql' && selected.length === 1) {
+      const ref = splitRef(selected[0]);
+      o.tables = [ref.table];
+      o.schema = ref.schema;
+    }
     // a plain link lets the browser stream the file to disk and show its own progress
     const a = document.createElement('a');
     a.href = exportURL(db, o);
@@ -49,13 +56,14 @@
       <span>{t('dump.tables')}</span>
       <div class="tables">
         <label class="form-check">
-          <input type="checkbox" checked={everything} onchange={(e) => (unticked = e.currentTarget.checked ? [] : all.map((x) => x.name))} data-testid="export-all" />
+          <input type="checkbox" checked={everything} onchange={(e) => (unticked = e.currentTarget.checked ? [] : all.map(tableId))} data-testid="export-all" />
           {t('dump.all_tables')}
         </label>
-        {#each all as tb (tb.name)}
+        {#each all as tb (tableId(tb))}
+          {@const id = tableId(tb)}
           <label class="form-check">
-            <input type="checkbox" checked={selected.includes(tb.name)} onchange={(e) => toggle(tb.name, e.currentTarget.checked)} data-testid="export-table-{tb.name}" />
-            {tb.name}
+            <input type="checkbox" checked={selected.includes(id)} onchange={(e) => toggle(id, e.currentTarget.checked)} data-testid="export-table-{id}" />
+            {id}
           </label>
         {/each}
       </div>
@@ -64,9 +72,7 @@
   <div class="form-field">
     <span>{t('dump.format')}</span>
     <div class="form-row">
-      {#if !nav.postgres}
-        <label class="form-check"><input type="radio" bind:group={format} value="sql" data-testid="export-sql" /> {t('dump.format_sql')}</label>
-      {/if}
+      <label class="form-check"><input type="radio" bind:group={format} value="sql" data-testid="export-sql" /> {t('dump.format_sql')}</label>
       {#each TABLE_FORMATS as f (f)}
         <label class="form-check" title={csvOK ? '' : t('dump.csv_one_table')}>
           <input type="radio" bind:group={format} value={f} disabled={!csvOK} data-testid="export-{f}" />

@@ -23,7 +23,7 @@ test('PostgreSQL: databases, schemas, browsing and the tabs that work so far', a
 
   await page.goto('/db/shop');
   await expect(page.getByTestId('nav-tables')).toContainText('reports.daily_sales');
-  await expect(page.getByTestId('top-tabs').locator('a')).toHaveText(['Structure', 'SQL', 'Operations']);
+  await expect(page.getByTestId('top-tabs').locator('a')).toHaveText(['Structure', 'SQL', 'Export', 'Import', 'Operations']);
   await expect(page.getByTestId('view-create')).toHaveCount(0);
 
   await page.getByTestId('nav-tables').getByText('customers', { exact: true }).click();
@@ -78,7 +78,7 @@ test('PostgreSQL: insert, edit and delete rows, and export a table', async ({ pa
     await expect(page.getByTestId('notice')).toContainText('UPDATE "public"."notes"');
 
     await page.getByTestId('table-tab-export').click();
-    await expect(page.getByTestId('export-sql')).toHaveCount(0);
+    await page.getByTestId('export-csv').check();
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-form-submit').click()]);
     const csv = (await readFile(await download.path())).toString();
     expect(csv.trim().split('\n')).toEqual(['id,title,body', '1,edited,\\N']);
@@ -204,6 +204,31 @@ test('PostgreSQL: create a database and a table, change its structure, move, cop
     await page.getByTestId('db-drop').click();
     await confirm(page, `DROP DATABASE "${db}" WITH (FORCE)`);
     await expect(page).toHaveURL(/\/server\/databases$/);
+  } finally {
+    await runSQL(page, `DROP DATABASE IF EXISTS ${db} WITH (FORCE)`);
+  }
+});
+
+test('PostgreSQL: export a database as SQL and import it into another', async ({ page }) => {
+  const db = `alice_pg_dump_${Date.now()}`;
+  await login(page, 'alice', 'PostgreSQL 17');
+  await runSQL(page, `CREATE DATABASE ${db}`);
+  try {
+    await page.goto('/db/shop/export');
+    await expect(page.getByTestId('export-table-reports.daily_sales')).toBeChecked();
+    await expect(page.getByTestId('export-sql')).toBeChecked();
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-form-submit').click()]);
+    const dump = await readFile(await download.path());
+    expect(dump.toString()).toContain('CREATE SCHEMA IF NOT EXISTS "reports"');
+
+    await page.goto(`/db/${db}/import`);
+    await page.getByTestId('import-file').setInputFiles({ name: 'shop.sql', mimeType: 'application/sql', buffer: dump });
+    await page.getByTestId('import-form-submit').click();
+    await expect(page.getByTestId('notice')).toContainText('statements');
+    await page.goto(`/db/${db}`);
+    await expect(page.getByTestId('tables-table')).toContainText('daily_sales');
+    await page.goto(`/db/${db}/table/order_totals`);
+    await expect(page.getByTestId('rows-grid').locator('tbody tr')).not.toHaveCount(0);
   } finally {
     await runSQL(page, `DROP DATABASE IF EXISTS ${db} WITH (FORCE)`);
   }

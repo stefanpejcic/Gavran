@@ -50,7 +50,7 @@ describe('table tabs', () => {
 describe('PostgreSQL tabs', () => {
   it('offers only what works on PostgreSQL so far', () => {
     expect(SERVER_TABS.filter((t) => t.pg).map((t) => t.id)).toEqual(['databases', 'sql']);
-    expect(dbTabs('shop', true).map((t) => t.id)).toEqual(['structure', 'sql', 'operations']);
+    expect(dbTabs('shop', true).map((t) => t.id)).toEqual(['structure', 'sql', 'export', 'import', 'operations']);
     const tabs = tableTabs('shop', 'daily_sales', true, 'reports');
     expect(tabs.map((t) => t.id)).toEqual(['browse', 'structure', 'sql', 'search', 'insert', 'export', 'import', 'operations']);
     expect(tabs[1].route).toEqual({ db: 'shop', table: 'daily_sales', tabletab: 'structure', schema: 'reports' });

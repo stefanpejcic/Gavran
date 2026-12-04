@@ -272,8 +272,6 @@
   "dump.failed_at": "Zaustavljeno na naredbi {statement}, red {line}.",
   "dump.failed_note": "Naredbe pre ove su već primenjene.",
   "errors.import.too_large": "Fajl je veći od dozvoljenog za uvoz.",
-  "errors.import.postgres_sql": "SQL fajlovi se još ne mogu uvesti u PostgreSQL. Pokrenite ih u SQL editoru ili uvezite CSV, JSON ili XLSX u tabelu.",
-  "errors.export.postgres_sql": "SQL izvoz PostgreSQL baza još nije dostupan; izvezite tabele kao CSV, JSON, Markdown ili XLSX.",
   "dump.imported": {
     "one": "Uvoz završen: {count} naredba",
     "few": "Uvoz završen: {count} naredbe",

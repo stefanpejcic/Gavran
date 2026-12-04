@@ -5,6 +5,8 @@
   import { notice } from './lib/notice.svelte';
   import { formatBytes, formatCount } from './lib/format';
   import { formatOf, runImport, type ImportFailure, type ImportProgress } from './lib/dump';
+  import { tableId } from './lib/schemas';
+  import { splitRef } from './lib/ddl';
   import Modal from './Modal.svelte';
 
   let {
@@ -39,17 +41,19 @@
     running = true;
     controller = new AbortController();
     try {
+      // a PostgreSQL table picked from the list names its schema
+      const ref = nav.postgres && !table ? splitRef(target) : { schema, table: target };
       const last = await runImport(
         db,
         file,
         format,
-        target,
+        ref.table,
         (e) => {
           if (e.progress) progress = e.progress;
           if (e.done) progress = e.done;
         },
         controller.signal,
-        schema,
+        ref.schema,
       );
       if (last.error) {
         failure = last.error;
@@ -93,7 +97,7 @@
       <span>{t('dump.into_table')}</span>
       <select class="input" bind:value={target} required data-testid="import-table">
         <option value=""></option>
-        {#each tables as tb (tb.name)}<option value={tb.name}>{tb.name}</option>{/each}
+        {#each tables as tb (tableId(tb))}<option value={tableId(tb)}>{tableId(tb)}</option>{/each}
       </select>
     </label>
   {/if}

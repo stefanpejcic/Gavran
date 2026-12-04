@@ -264,8 +264,6 @@
   "dump.failed_at": "Stopped at statement {statement}, line {line}.",
   "dump.failed_note": "Statements before this one have been applied.",
   "errors.import.too_large": "The file is larger than the import limit.",
-  "errors.import.postgres_sql": "SQL files cannot be imported into PostgreSQL yet. Run them in the SQL editor, or import CSV, JSON or XLSX into a table.",
-  "errors.export.postgres_sql": "SQL export of PostgreSQL databases is not available yet; export tables as CSV, JSON, Markdown or XLSX.",
   "dump.imported": {
     "one": "Import finished: {count} statement",
     "other": "Import finished: {count} statements"
