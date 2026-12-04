@@ -85,3 +85,61 @@ func TestIntegrationOpen(t *testing.T) {
 		})
 	}
 }
+
+// itPGTargets reads GAVRAN_IT_PG_SERVERS, a comma list of host:port of the e2e PostgreSQL servers.
+func itPGTargets(t *testing.T) []Target {
+	t.Helper()
+	v := os.Getenv("GAVRAN_IT_PG_SERVERS")
+	if v == "" {
+		t.Skip("GAVRAN_IT_PG_SERVERS not set")
+	}
+	var out []Target
+	for _, a := range strings.Split(v, ",") {
+		h, p, err := net.SplitHostPort(strings.TrimSpace(a))
+		if err != nil {
+			t.Fatal(err)
+		}
+		port, _ := strconv.Atoi(p)
+		out = append(out, Target{Host: h, Port: port, Engine: config.EnginePostgres})
+	}
+	return out
+}
+
+func TestIntegrationOpenPostgres(t *testing.T) {
+	for _, target := range itPGTargets(t) {
+		t.Run(target.Addr(), func(t *testing.T) {
+			ctx := context.Background()
+			c := &Connector{TLS: config.TLSNone}
+			shop := target
+			shop.Database = "shop"
+			db, err := c.Open(ctx, shop, "alice", itPassword())
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer db.Close()
+			var current string
+			if err := db.QueryRowContext(ctx, "SELECT current_database()").Scan(&current); err != nil || current != "shop" {
+				t.Fatalf("database %q %v", current, err)
+			}
+			// values arrive as text, like MySQL's, so the grid and the exports treat them the same
+			var raw []byte
+			if err := db.QueryRowContext(ctx, "SELECT price FROM products WHERE sku = $1", "MN-27").Scan(&raw); err != nil || string(raw) != "279.00" {
+				t.Fatalf("price %q %v", raw, err)
+			}
+
+			if _, err := c.Open(ctx, target, "alice", "wrong"); !errors.Is(err, ErrInvalidCredentials) {
+				t.Errorf("wrong password: %v", err)
+			}
+			edge := target
+			edge.Database = "edge_cases"
+			if _, err := c.Open(ctx, edge, "bob", itPassword()); err == nil || errors.Is(err, ErrUnreachable) {
+				t.Errorf("bob on edge_cases: %v", err)
+			}
+			closed := target
+			closed.Port = 1
+			if _, err := c.Open(ctx, closed, "alice", itPassword()); !errors.Is(err, ErrUnreachable) {
+				t.Errorf("closed port: %v", err)
+			}
+		})
+	}
+}
