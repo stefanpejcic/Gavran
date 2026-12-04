@@ -9,7 +9,8 @@ set -a
 . ./test.env
 set +a
 COMPOSE=${COMPOSE:-docker compose}
-SERVERS=${SERVERS:-mysql80 mysql84 mariadb1011 mariadb114}
+# an empty list seeds none of that kind, an unset one all of them
+SERVERS=${SERVERS-mysql80 mysql84 mariadb1011 mariadb114}
 
 sql() {
   $COMPOSE -f docker-compose.yml exec -T -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" "$1" \
@@ -38,6 +39,46 @@ GRANT ALL PRIVILEGES ON *.* TO 'carol'@'%' WITH GRANT OPTION;
 SQL
 }
 
+# PostgreSQL: alice owns shop and edge_cases and may create her own databases, bob may only read shop,
+# carol may create roles and databases for the user pages
+PG_SERVERS=${PG_SERVERS-postgres16 postgres17}
+
+psql() { # server [database] [role]
+  $COMPOSE -f docker-compose.yml exec -T -e PGPASSWORD="${3:+$E2E_PASSWORD}" -e PGPASSWORD_ADMIN="$POSTGRES_PASSWORD" "$1" \
+    sh -c "PGPASSWORD=\${PGPASSWORD:-\$PGPASSWORD_ADMIN} exec psql -v ON_ERROR_STOP=1 -q -h 127.0.0.1 -U ${3:-postgres} -d ${2:-postgres}"
+}
+
+pg_accounts() {
+  cat <<SQL
+SELECT format('DROP DATABASE IF EXISTS %I WITH (FORCE)', datname) FROM pg_database WHERE datname IN ('shop', 'edge_cases') OR datname LIKE 'alice\_%' \gexec
+DROP ROLE IF EXISTS alice;
+DROP ROLE IF EXISTS bob;
+DROP ROLE IF EXISTS carol;
+CREATE ROLE alice LOGIN CREATEDB PASSWORD '${E2E_PASSWORD}';
+CREATE ROLE bob LOGIN PASSWORD '${E2E_PASSWORD}';
+CREATE ROLE carol LOGIN CREATEDB CREATEROLE PASSWORD '${E2E_PASSWORD}';
+CREATE DATABASE shop OWNER alice;
+CREATE DATABASE edge_cases OWNER alice;
+REVOKE CONNECT ON DATABASE shop, edge_cases FROM PUBLIC;
+GRANT CONNECT ON DATABASE shop TO bob;
+SQL
+}
+
+for s in $PG_SERVERS; do
+  echo "waiting for $s"
+  for i in $(seq 1 60); do
+    if echo 'SELECT 1' | psql "$s" >/dev/null 2>&1; then break; fi
+    [ "$i" = 60 ] && { echo "$s never accepted connections" >&2; exit 1; }
+    sleep 2
+  done
+  echo "seeding $s"
+  pg_accounts | psql "$s"
+  # alice loads her own databases, so she owns every object in them
+  psql "$s" shop alice < ../testdata/pg/01-shop.sql
+  echo 'GRANT USAGE ON SCHEMA public, reports TO bob; GRANT SELECT ON ALL TABLES IN SCHEMA public, reports TO bob;' | psql "$s" shop alice
+  psql "$s" edge_cases alice < ../testdata/pg/02-edge.sql
+done
+
 for s in $SERVERS; do
   echo "waiting for $s"
   for i in $(seq 1 60); do
@@ -49,4 +90,4 @@ for s in $SERVERS; do
   cat ../testdata/sql/*.sql | sql "$s"
   accounts | sql "$s"
 done
-echo "seeded: $SERVERS"
+echo "seeded: $SERVERS $PG_SERVERS"

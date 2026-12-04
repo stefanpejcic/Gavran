@@ -121,6 +121,7 @@ jobs:
       - name: integration tests
         env:
           GAVRAN_IT_SERVERS: 127.0.0.1:13306,127.0.0.1:13307,127.0.0.1:13308,127.0.0.1:13309
+          GAVRAN_IT_PG_SERVERS: 127.0.0.1:13310,127.0.0.1:13311
         run: go test -run Integration -v ./...
       - uses: actions/setup-node@v7
         with:
@@ -149,7 +150,7 @@ jobs:
       - name: start MySQL 8.4
         run: docker compose -f e2e/docker-compose.yml up -d --wait mysql84
       - name: seed
-        run: SERVERS=mysql84 ./e2e/seed.sh
+        run: SERVERS=mysql84 PG_SERVERS= ./e2e/seed.sh
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
