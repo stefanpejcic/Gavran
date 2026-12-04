@@ -151,6 +151,8 @@ Conventional style, English, short subject: `feat(auth): add SSO temporary users
 
 ## Working state (update this section when you stop)
 
+**PostgreSQL (2026-12-04): all three steps done and pushed** (basics, changes, admin, SSO with temporary roles). Code: `internal/pg` (catalog reads, roles), `internal/ddl/postgres.go` and `pgroles.go`, `internal/dump/pgdump.go`, `internal/query/split_pg*.go`, `internal/auth/temprole_pg.go`; handlers branch on `c.srv.IsPostgres()`, tables carry their schema (`?schema=` in the UI, `/schemas/{s}/tables/` in the API). Test stack: PostgreSQL 16 and 17 on 13310/13311, `GAVRAN_IT_PG_SERVERS`; seed adds `panel_owner`, `panel_site` and PG `gavran_sso` for SSO. Last full Playwright run 80 passed before the SSO commit; the SSO commit was checked with check.sh and all Go integration tests. Not done on PG: designer, query builder, routines/triggers pages, server transfer, a Playwright test for PG SSO, demo stand-ins (the demo is SQLite as MySQL). **Next:** benchmark PostgreSQL against pgAdmin and Adminer or pgweb; then the cPanel plugin (waiting on WHM access) and the OpenPanel plugin.
+
 Last updated 2026-12-03 (afternoon). CI was green up to the demo test fix (7079276); the commits after it may still be local, check `git log origin/main..`.
 
 **Done:** all of v0 (0.1) and, beyond it:

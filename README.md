@@ -115,10 +115,10 @@ The name is Serbian for *raven*. Gavran is a sister project of [Golub](https://g
 - [x] Query by example: columns, criteria and sorting, joined along foreign keys
 - [x] Visual query builder: tables dragged onto a canvas, columns picked by clicking, joins drawn between columns
 - [x] Import from XLSX and JSON into a table
-- [ ] PostgreSQL support, in three steps:
+- [x] PostgreSQL support, in three steps:
   - [x] Basics: login in every connection mode, databases, schemas and tables, browse and edit rows by primary key, SQL editor with cancel, read-only structure, export to CSV, JSON and XLSX; MySQL-only pages hidden
-  - [ ] Changes: structure editing (columns, indexes, keys), import of CSV, JSON and XLSX, SQL export
-  - [ ] Admin: roles and privileges, server pages (activity, settings), SSO with temporary roles
+  - [x] Changes: structure editing (columns, indexes, keys), import of CSV, JSON and XLSX, SQL export
+  - [x] Admin: roles and privileges, server pages (activity, settings), SSO with temporary roles
 
 ### Not planned
 
@@ -201,16 +201,20 @@ Everything is set with environment variables, checked at startup: a wrong or con
 
 PostgreSQL 16 and 17 are tested. Add a server with a scheme in the list, `PostgreSQL=postgres://db.example.internal:5432`, or set `GAVRAN_DB_ENGINE=postgres` in the other modes. In `socket` mode the pattern names PostgreSQL's socket file, such as `/home/*/run/.s.PGSQL.5432`.
 
-What works so far:
+What works:
 
-- Signing in with a PostgreSQL role, in every connection mode, and single sign-on that sends the credentials
+- Signing in with a PostgreSQL role in every connection mode, and both kinds of single sign-on
 - The databases the role may connect to, and in each the tables, views and materialized views of every schema it may use
-- Browsing, sorting, filtering and searching rows; inserting, editing and deleting rows by their key; find and replace in text columns; foreign key values as links
-- The SQL editor: several statements at once, `$$` function bodies, `RETURNING`, errors with their SQLSTATE, cancelling a running statement, and the time limit
-- Table structure, read only: columns, indexes, foreign keys and triggers
-- Export of a table, or chosen rows, as CSV, JSON, Markdown or XLSX
+- Browsing, sorting, filtering and searching rows, one table or the whole database; editing rows by their key; find and replace; foreign key values as links
+- The SQL editor: several statements at once, `$$` function bodies, `RETURNING`, errors with their SQLSTATE, cancel and the time limit
+- Creating and dropping databases; creating, changing, copying, moving between schemas, emptying and dropping tables, each change in one transaction; creating and changing views
+- Import of SQL, CSV, JSON and XLSX; export as SQL (restorable with `psql` or Gavran), CSV, JSON, Markdown and XLSX. SQL files from `pg_dump` need `--inserts`
+- Roles: create, rename, lock and drop them; attributes, memberships, and grants on databases, schemas, tables and columns
+- Server pages: sessions with cancel and terminate, settings, statistics, collations, extensions and replication
 
-Structure editing, imports, SQL dumps, roles and privileges, server pages and single sign-on with temporary roles come next; until then those pages are hidden on PostgreSQL. A connection to PostgreSQL belongs to one database, so Gavran keeps a small pool per database a user opens.
+Single sign-on with temporary roles: the temporary role becomes a member of the role that owns the token's databases and acts as it, so what it creates belongs to the owner. The token must list every database of that owner, and only one owner; otherwise sign-on is refused. The admin role needs `CREATEROLE` and, on PostgreSQL 16 and later, `ADMIN OPTION` on the owner roles (`GRANT owner TO gavran_sso WITH ADMIN OPTION`). `GAVRAN_SSO_GRANTS` does not apply.
+
+Not on PostgreSQL yet: the designer, the query builder, routines and triggers pages, and server-to-server transfer. A connection to PostgreSQL belongs to one database, so Gavran keeps a small pool per database a user opens.
 
 ## Keyboard shortcuts
 
