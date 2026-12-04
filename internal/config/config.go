@@ -366,9 +366,9 @@ func Load(getenv func(string) string, lookup LookupFunc) (*Config, error) {
 			if c.DBMode != ModeFixed {
 				bad("GAVRAN_DB_MODE", "SSO with temporary users needs GAVRAN_DB_MODE=fixed")
 			}
-			// temporary users are MySQL accounts; PostgreSQL roles for them come later
-			if c.DBEngine == EnginePostgres {
-				bad("GAVRAN_DB_ENGINE", "SSO with temporary users works with MySQL and MariaDB so far; send credentials instead")
+			// a temporary PostgreSQL role works as the databases' owner, so grants do not apply
+			if c.DBEngine == EnginePostgres && grants != "" {
+				bad("GAVRAN_SSO_GRANTS", "does not apply to PostgreSQL, where temporary roles act as the databases' owner")
 			}
 			g, err := parseGrants(grants)
 			if err != nil {

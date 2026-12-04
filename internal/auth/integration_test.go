@@ -164,3 +164,82 @@ func contains(list []string, s string) bool {
 	}
 	return false
 }
+
+func TestIntegrationTempRolePG(t *testing.T) {
+	v := os.Getenv("GAVRAN_IT_PG_SERVERS")
+	if v == "" {
+		t.Skip("GAVRAN_IT_PG_SERVERS not set")
+	}
+	for _, a := range strings.Split(v, ",") {
+		h, p, _ := net.SplitHostPort(strings.TrimSpace(a))
+		port, _ := strconv.Atoi(p)
+		target := dbx.Target{Host: h, Port: port, Engine: config.EnginePostgres}
+		t.Run(a, func(t *testing.T) {
+			ctx := context.Background()
+			c := &dbx.Connector{TLS: config.TLSNone}
+			pw := envOr("E2E_PASSWORD", "user-e2e-only")
+			admin, err := c.Open(ctx, target, "gavran_sso", pw)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer admin.Close()
+
+			// the owner's databases must all be listed, and share one owner
+			for _, dbs := range [][]string{{"shop"}, {"panel_site", "shop"}, {}} {
+				if _, _, err := CreateTempRolePG(ctx, admin, dbs, time.Now().Add(time.Hour)); !errors.Is(err, ErrSSOScope) {
+					t.Errorf("%v: %v", dbs, err)
+				}
+			}
+			user, tpw, err := CreateTempRolePG(ctx, admin, []string{"panel_site"}, time.Now().Add(time.Hour))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = DropTempRolePG(ctx, admin, user) }()
+
+			in := target
+			in.Database = "panel_site"
+			db, err := c.Open(ctx, in, user, tpw)
+			if err != nil {
+				t.Fatalf("temp login: %v", err)
+			}
+			var who string
+			if err := db.QueryRowContext(ctx, "SELECT current_user").Scan(&who); err != nil || who != "panel_owner" {
+				t.Errorf("acts as %q %v", who, err)
+			}
+			// what it creates belongs to the owner, so dropping the role leaves it behind
+			if _, err := db.ExecContext(ctx, "CREATE TABLE IF NOT EXISTS notes (id int)"); err != nil {
+				t.Errorf("create in scope: %v", err)
+			}
+			out := target
+			out.Database = "shop"
+			if o, err := c.Open(ctx, out, user, tpw); err == nil {
+				if err := o.PingContext(ctx); err == nil {
+					t.Error("reached shop")
+				}
+				o.Close()
+			}
+			db.Close()
+
+			if err := DropTempRolePG(ctx, admin, user); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := c.Open(ctx, in, user, tpw); !errors.Is(err, dbx.ErrInvalidCredentials) {
+				t.Errorf("login after drop: %v", err)
+			}
+
+			// an expired role is swept
+			old, _, err := CreateTempRolePG(ctx, admin, []string{"panel_site"}, time.Now().Add(-time.Minute))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if n, err := SweepTempRolesPG(ctx, admin, time.Now()); err != nil || n < 1 {
+				t.Errorf("sweep %d %v", n, err)
+			}
+			var left int
+			_ = admin.QueryRowContext(ctx, "SELECT count(*) FROM pg_roles WHERE rolname = $1", old).Scan(&left)
+			if left != 0 {
+				t.Error("expired role left")
+			}
+		})
+	}
+}

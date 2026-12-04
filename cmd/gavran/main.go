@@ -93,10 +93,11 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		opts.SSO = auth.NewSSOVerifier(cfg.SSOSecret)
 	} else if cfg.SSOEnabled() {
 		srv := cfg.DBHosts[0]
-		target := dbx.Target{Host: srv.Host, Port: srv.Port}
+		target := dbx.Target{Host: srv.Host, Port: srv.Port, Engine: srv.Engine}
 		adminKey := dbx.Key(srv.Name, cfg.SSOAdminUser, cfg.SSOAdminPassword)
 		temp := &auth.TempUsers{
-			Grants: cfg.SSOGrants,
+			Grants:   cfg.SSOGrants,
+			Postgres: srv.Engine == config.EnginePostgres,
 			Admin: func(ctx context.Context) (*sql.DB, error) {
 				return pool.Get(ctx, adminKey, func(ctx context.Context) (*sql.DB, error) {
 					return connector.Open(ctx, target, cfg.SSOAdminUser, cfg.SSOAdminPassword)

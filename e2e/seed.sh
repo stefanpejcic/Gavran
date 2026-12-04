@@ -50,7 +50,10 @@ psql() { # server [database] [role]
 
 pg_accounts() {
   cat <<SQL
-SELECT format('DROP DATABASE IF EXISTS %I WITH (FORCE)', datname) FROM pg_database WHERE datname IN ('shop', 'edge_cases') OR datname LIKE 'alice\_%' \gexec
+SELECT format('DROP DATABASE IF EXISTS %I WITH (FORCE)', datname) FROM pg_database WHERE datname IN ('shop', 'edge_cases', 'panel_site') OR datname LIKE 'alice\_%' \gexec
+SELECT format('DROP ROLE %I', rolname) FROM pg_roles WHERE rolname LIKE 'gv\_%' \gexec
+DROP ROLE IF EXISTS gavran_sso;
+DROP ROLE IF EXISTS panel_owner;
 DROP ROLE IF EXISTS alice;
 DROP ROLE IF EXISTS bob;
 DROP ROLE IF EXISTS carol;
@@ -61,6 +64,11 @@ CREATE DATABASE shop OWNER alice;
 CREATE DATABASE edge_cases OWNER alice;
 REVOKE CONNECT ON DATABASE shop, edge_cases FROM PUBLIC;
 GRANT CONNECT ON DATABASE shop TO bob;
+-- single sign-on: temporary roles act as the owner of a panel user's databases
+CREATE ROLE panel_owner NOLOGIN;
+CREATE DATABASE panel_site OWNER panel_owner;
+CREATE ROLE gavran_sso LOGIN CREATEROLE PASSWORD '${E2E_PASSWORD}';
+GRANT panel_owner TO gavran_sso WITH ADMIN OPTION;
 SQL
 }
 

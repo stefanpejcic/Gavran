@@ -183,6 +183,8 @@ type TempUsers struct {
 	// Admin returns the SSO admin connection; it never runs user SQL.
 	Admin  func(ctx context.Context) (*sql.DB, error)
 	Grants string
+	// Postgres makes temporary roles that act as the databases' owner; Grants does not apply
+	Postgres bool
 }
 
 // Create makes a temporary user for dbs that expires at exp.
@@ -190,6 +192,9 @@ func (m *TempUsers) Create(ctx context.Context, dbs []string, exp time.Time) (st
 	admin, err := m.Admin(ctx)
 	if err != nil {
 		return "", "", err
+	}
+	if m.Postgres {
+		return CreateTempRolePG(ctx, admin, dbs, exp)
 	}
 	return CreateTempUser(ctx, admin, dbs, m.Grants, exp)
 }
@@ -200,6 +205,9 @@ func (m *TempUsers) Drop(ctx context.Context, user string) error {
 	if err != nil {
 		return err
 	}
+	if m.Postgres {
+		return DropTempRolePG(ctx, admin, user)
+	}
 	return DropTempUser(ctx, admin, user)
 }
 
@@ -208,6 +216,9 @@ func (m *TempUsers) Sweep(ctx context.Context, now time.Time) (int, error) {
 	admin, err := m.Admin(ctx)
 	if err != nil {
 		return 0, err
+	}
+	if m.Postgres {
+		return SweepTempRolesPG(ctx, admin, now)
 	}
 	return SweepTempUsers(ctx, admin, now)
 }

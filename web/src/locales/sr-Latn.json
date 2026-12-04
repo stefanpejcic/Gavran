@@ -31,6 +31,7 @@
   "errors.network": "Nema veze sa Gavranom. Proverite mrežu.",
   "errors.unknown": "Nešto nije u redu. Pokušajte ponovo.",
   "errors.auth.sso_invalid": "Link za prijavu nije ispravan ili je istekao. Otvorite bazu ponovo iz kontrolnog panela.",
+  "errors.auth.sso_scope": "Jedinstvena prijava traži sve baze njihovog vlasnika i samo jednog vlasnika. Obratite se provajderu.",
   "errors.auth.sso_failed": "Jedinstvena prijava nije mogla da podesi pristup bazi. Pokušajte ponovo ili se obratite provajderu.",
   "nav.label": "Baze i tabele",
   "nav.menu": "Meni",

@@ -275,10 +275,14 @@ func (a *authAPI) sso(w http.ResponseWriter, r *http.Request) {
 	user, password, err := a.o.TempUsers.Create(r.Context(), claims.Databases, exp)
 	if err != nil {
 		slog.Error("sso temporary user failed", "err", err, "sso_user", claims.User)
+		if errors.Is(err, auth.ErrSSOScope) {
+			fail("auth.sso_scope")
+			return
+		}
 		fail("auth.sso_failed")
 		return
 	}
-	target := dbx.Target{Host: srv.Host, Port: srv.Port}
+	target := dbx.Target{Host: srv.Host, Port: srv.Port, Engine: srv.Engine}
 	if _, err := a.o.Pool.Get(r.Context(), dbx.Key(srv.Name, user, password), func(ctx context.Context) (*sql.DB, error) {
 		return a.o.Opener.Open(ctx, target, user, password)
 	}); err != nil {

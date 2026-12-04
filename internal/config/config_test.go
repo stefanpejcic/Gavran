@@ -315,6 +315,9 @@ func TestPostgresServers(t *testing.T) {
 	if s := c.DBHosts[0]; s.Engine != EnginePostgres || s.Port != PostgresPort {
 		t.Errorf("fixed postgres = %+v", s)
 	}
+	if _, err := Load(env(with("GAVRAN_DB_ENGINE", "postgres", "GAVRAN_SSO_SECRET", strings.Repeat("s", 32), "GAVRAN_SSO_ADMIN_USER", "a", "GAVRAN_SSO_ADMIN_PASSWORD", "p")), publicLookup); err != nil {
+		t.Errorf("sso with temporary roles on postgres: %v", err)
+	}
 	if s := c.DBHosts[0]; s.Engine.Name() != "PostgreSQL" {
 		t.Errorf("name %q", s.Engine.Name())
 	}
@@ -324,8 +327,8 @@ func TestPostgresServers(t *testing.T) {
 		with("GAVRAN_DB_MODE", "list", "GAVRAN_DB_HOST", "", "GAVRAN_DB_HOSTS", "x=sqlite://file"),
 		with("GAVRAN_DB_MODE", "list", "GAVRAN_DB_HOST", "", "GAVRAN_DB_HOSTS", "x=postgres://h/db"),
 		with("GAVRAN_DB_MODE", "list", "GAVRAN_DB_HOST", "", "GAVRAN_DB_HOSTS", "x=db", "GAVRAN_DB_ENGINE", "postgres"),
-		// temporary users are MySQL accounts so far
-		with("GAVRAN_DB_ENGINE", "postgres", "GAVRAN_SSO_SECRET", strings.Repeat("s", 32), "GAVRAN_SSO_ADMIN_USER", "a", "GAVRAN_SSO_ADMIN_PASSWORD", "p"),
+		// a temporary PostgreSQL role acts as the owner, so grants do not apply
+		with("GAVRAN_DB_ENGINE", "postgres", "GAVRAN_SSO_SECRET", strings.Repeat("s", 32), "GAVRAN_SSO_ADMIN_USER", "a", "GAVRAN_SSO_ADMIN_PASSWORD", "p", "GAVRAN_SSO_GRANTS", "SELECT"),
 	} {
 		if _, err := Load(env(bad), publicLookup); err == nil {
 			t.Errorf("accepted %v", bad)
