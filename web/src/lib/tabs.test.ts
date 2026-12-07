@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest';
-import { SERVER_TABS, STATUS_TABS, activeDbTab, activeServerTab, activeTableTab, dbTabs, tableTabs } from './tabs';
+import { SERVER_TABS, STATUS_TABS, activeDbTab, activeServerTab, activeTableTab, dbTabs, serverTabs, tableTabs } from './tabs';
 
 describe('server tabs', () => {
   it('come in the order people know', () => {
@@ -54,5 +54,13 @@ describe('PostgreSQL tabs', () => {
     const tabs = tableTabs('shop', 'daily_sales', true, 'reports');
     expect(tabs.map((t) => t.id)).toEqual(['browse', 'structure', 'sql', 'search', 'insert', 'export', 'import', 'privileges', 'operations']);
     expect(tabs[1].route).toEqual({ db: 'shop', table: 'daily_sales', tabletab: 'structure', schema: 'reports' });
+  });
+});
+
+describe('serverTabs', () => {
+  it('leaves user accounts to the panel that embeds Gavran', () => {
+    expect(serverTabs(false, false).map((t) => t.id)).toContain('users');
+    expect(serverTabs(false, true).map((t) => t.id)).not.toContain('users');
+    expect(serverTabs(true, true).map((t) => t.id)).toEqual(['databases', 'sql', 'status', 'settings', 'replication', 'variables', 'charsets', 'plugins']);
   });
 });

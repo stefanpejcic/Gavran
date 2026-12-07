@@ -6,7 +6,7 @@
   import { notice } from './lib/notice.svelte';
   import { dialog } from './lib/dialog.svelte';
   import { router } from './lib/router.svelte';
-  import { href } from './lib/route';
+  import { apiURL, href } from './lib/route';
   import { errorMessage } from './lib/errors';
   import { formatCount } from './lib/format';
   import { deleteRowSQL } from './lib/sql';
@@ -202,7 +202,7 @@
 
   function valueURL(row: number, col: number): string {
     const c = structure!.columns[col];
-    return `${base}/rows/value?column=${encodeURIComponent(c.name)}&key=${encodeURIComponent(JSON.stringify(page!.keys[row]))}`;
+    return apiURL(`${base}/rows/value?column=${encodeURIComponent(c.name)}&key=${encodeURIComponent(JSON.stringify(page!.keys[row]))}`);
   }
 
   function toggleRow(i: number) {

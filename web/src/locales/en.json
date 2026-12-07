@@ -17,6 +17,7 @@
   "login.submit": "Sign in",
   "login.signing_in": "Signing in…",
   "session.logout": "Sign out",
+  "session.exit": "Back to the control panel",
   "errors.auth.invalid_credentials": "Wrong user name or password.",
   "errors.auth.rate_limited": "Too many failed attempts. Wait a few minutes and try again.",
   "errors.auth.unknown_server": "Choose a server from the list.",

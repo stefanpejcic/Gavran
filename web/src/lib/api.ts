@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import { apiURL } from './route';
+
 export class ApiError extends Error {
   constructor(
     readonly code: string,
@@ -45,7 +47,7 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
   }
   let res: Response;
   try {
-    res = await fetch(path, init);
+    res = await fetch(apiURL(path), init);
   } catch {
     throw new ApiError('network', 0);
   }

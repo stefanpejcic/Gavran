@@ -23,9 +23,23 @@ export interface Route {
   schema?: string;
 }
 
-// BASE is the folder the app is served from, without the trailing slash: empty for the app itself,
-// set for a demo published under a folder of a static host.
-export const BASE = (import.meta.env.BASE_URL ?? '/').replace(/\/$/, '');
+// readBase finds the path the app is served under: one a panel's proxy writes into the page, or a folder
+// the build was made for, such as a demo on a static host; the app's own relative build has none.
+export function readBase(fromPage: string | null | undefined, fromBuild: string): string {
+  if (fromPage) return fromPage.replace(/\/$/, '');
+  return fromBuild.startsWith('/') ? fromBuild.replace(/\/$/, '') : '';
+}
+
+// BASE is that path without the trailing slash, empty when the app is served at the root.
+export const BASE = readBase(
+  typeof document === 'undefined' ? null : document.querySelector('meta[name="gavran-base"]')?.getAttribute('content'),
+  import.meta.env.BASE_URL ?? '/',
+);
+
+// apiURL is an API path as the page must ask for it.
+export function apiURL(path: string): string {
+  return withBase(path);
+}
 
 export function withBase(path: string, base = BASE): string {
   return base + path;

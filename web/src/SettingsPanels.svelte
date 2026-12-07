@@ -13,7 +13,7 @@
 <div class="panels">
   <section class="panel" data-testid="home-general">
     <h2>{t('home.general')}</h2>
-    {#if !session.info?.temp}
+    {#if !session.info?.temp && !session.info?.embedded}
       <button class="btn" type="button" onclick={() => (changingPassword = true)} data-testid="home-password">{t('users.own_password')}</button>
     {:else}
       <p class="muted">{t('errors.account.temporary')}</p>

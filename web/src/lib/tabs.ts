@@ -27,6 +27,12 @@ export const SERVER_TABS: Tab[] = [
   { id: 'plugins', route: { server: 'plugins' }, pg: true, pgLabel: 'extensions' },
 ];
 
+// serverTabs are the server tabs for this session: PostgreSQL's so far, and none for accounts when a panel
+// that manages them embeds Gavran.
+export function serverTabs(postgres: boolean, embedded: boolean): Tab[] {
+  return SERVER_TABS.filter((t) => (!postgres || t.pg) && !(embedded && t.id === 'users'));
+}
+
 // the pages under the Status tab
 export const STATUS_TABS = ['overview', 'processes', 'status'];
 

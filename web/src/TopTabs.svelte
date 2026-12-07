@@ -3,7 +3,8 @@
   import { i18n } from './lib/locale.svelte';
   import { router } from './lib/router.svelte';
   import { type Route, href } from './lib/route';
-  import { SERVER_TABS, activeDbTab, activeServerTab, activeTableTab, dbTabs, tableTabs } from './lib/tabs';
+  import { session } from './lib/session.svelte';
+  import { activeDbTab, activeServerTab, activeTableTab, dbTabs, serverTabs, tableTabs } from './lib/tabs';
   import { nav } from './lib/nav.svelte';
 
   let { route }: { route: Route } = $props();
@@ -13,7 +14,7 @@
   const level = $derived(route.table !== undefined && !route.sql ? 'table' : route.db !== undefined ? 'db' : 'top');
   const pg = $derived(nav.postgres);
   const tabs = $derived(
-    level === 'table' ? tableTabs(route.db!, route.table!, pg, route.schema) : level === 'db' ? dbTabs(route.db!, pg) : SERVER_TABS.filter((x) => !pg || x.pg),
+    level === 'table' ? tableTabs(route.db!, route.table!, pg, route.schema) : level === 'db' ? dbTabs(route.db!, pg) : serverTabs(pg, !!session.info?.embedded),
   );
   const active = $derived(level === 'table' ? activeTableTab(route) : level === 'db' ? activeDbTab(route) : activeServerTab(route));
   const prefix = $derived(level);

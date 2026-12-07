@@ -6,6 +6,7 @@
   import { notice } from './lib/notice.svelte';
   import { errorMessage } from './lib/errors';
   import { editText, isBinary, isTruncated, type Cell } from './lib/cells';
+  import { apiURL } from './lib/route';
   import { enumValues, fkTargets, tablePath, type Change, type Column, type Structure } from './lib/table';
   import FkPicker from './FkPicker.svelte';
 
@@ -77,7 +78,7 @@
       const cell = row[i];
       if (isTruncated(cell)) {
         const url = `${tablePath(db, table, schema)}/rows/value?column=${encodeURIComponent(f.column.name)}&key=${encodeURIComponent(JSON.stringify(rowKey))}`;
-        void fetch(url, { credentials: 'same-origin' })
+        void fetch(apiURL(url), { credentials: 'same-origin' })
           .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
           .then((full) => {
             f.value = full;

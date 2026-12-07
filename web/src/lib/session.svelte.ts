@@ -14,6 +14,9 @@ export interface SessionInfo {
   server: string;
   csrf: string;
   temp?: boolean;
+  // a panel hands the login over on every request; leaving goes back to exit
+  embedded?: boolean;
+  exit?: string;
 }
 
 export interface LoginForm {
@@ -74,6 +77,10 @@ export const session = {
   },
   async logout() {
     await api('POST', '/api/logout').catch(() => undefined);
+    if (state.info?.embedded) {
+      if (state.info.exit) location.assign(state.info.exit);
+      return;
+    }
     forget();
     history.replaceState(null, '', withBase('/'));
   },

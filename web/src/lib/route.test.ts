@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest';
-import { parseRoute, routePath } from './route';
+import { parseRoute, readBase, routePath } from './route';
 
 describe('routes', () => {
   it('round-trips odd names', () => {
@@ -60,5 +60,16 @@ describe('PostgreSQL schemas', () => {
     expect(routePath({ db: 'shop', table: 'customers', schema: 'public', filters: [{ column: 'id', op: 'eq', value: '1' }] })).toBe(
       '/db/shop/table/customers?schema=public&f=' + encodeURIComponent(JSON.stringify([{ column: 'id', op: 'eq', value: '1' }])),
     );
+  });
+});
+
+describe('readBase', () => {
+  it('prefers the base a panel writes into the page', () => {
+    expect(readBase('/cpsess1/3rdparty/gavran/index.php', './')).toBe('/cpsess1/3rdparty/gavran/index.php');
+  });
+  it('takes a folder from the build, and nothing from a relative build', () => {
+    expect(readBase(null, '/Gavran/demo/')).toBe('/Gavran/demo');
+    expect(readBase(null, './')).toBe('');
+    expect(readBase(null, '/')).toBe('');
   });
 });

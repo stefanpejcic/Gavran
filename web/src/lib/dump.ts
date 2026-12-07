@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import { ApiError, csrfToken } from './api';
+import { apiURL } from './route';
 import { tablePath } from './table';
 
 // the formats besides SQL hold one table's rows
@@ -30,7 +31,7 @@ export function exportURL(db: string, o: ExportOptions): string {
     q.set('drop', o.drop ? '1' : '0');
     if (!o.tables.length) q.set('routines', o.routines === false ? '0' : '1');
   }
-  return `/api/databases/${encodeURIComponent(db)}/export?${q}`;
+  return apiURL(`/api/databases/${encodeURIComponent(db)}/export?${q}`);
 }
 
 export interface ImportProgress {
@@ -85,7 +86,7 @@ export async function runImport(
   if (format !== 'sql' && schema) q.set('schema', schema);
   let res: Response;
   try {
-    res = await fetch(`/api/databases/${encodeURIComponent(db)}/import?${q}`, {
+    res = await fetch(apiURL(`/api/databases/${encodeURIComponent(db)}/import?${q}`), {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/octet-stream', 'X-CSRF-Token': csrfToken() },
@@ -121,7 +122,7 @@ export async function runImport(
 
 // downloadSelection fetches the selected rows and saves them through a temporary link.
 export async function downloadSelection(db: string, table: string, keys: unknown[][], format: ExportFormat, schema?: string): Promise<void> {
-  const res = await fetch(`${tablePath(db, table, schema)}/rows/export`, {
+  const res = await fetch(apiURL(`${tablePath(db, table, schema)}/rows/export`), {
     method: 'POST',
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken() },

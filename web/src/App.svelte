@@ -106,10 +106,14 @@
         </span>
         <LanguageSelect />
         <ThemeSwitch />
-        {#if !session.info.temp}
+        {#if !session.info.temp && !session.info.embedded}
           <button type="button" class="btn" onclick={() => (changingPassword = true)} data-testid="own-password-open">{t('users.own_password')}</button>
         {/if}
-        <button type="button" class="btn" onclick={logout} data-testid="logout">{t('session.logout')}</button>
+        {#if !session.info.embedded}
+          <button type="button" class="btn" onclick={logout} data-testid="logout">{t('session.logout')}</button>
+        {:else if session.info.exit}
+          <button type="button" class="btn" onclick={logout} data-testid="logout">{t('session.exit')}</button>
+        {/if}
       </div>
     </header>
     <Sidebar />

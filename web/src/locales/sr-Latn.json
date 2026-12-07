@@ -17,6 +17,7 @@
   "login.submit": "Prijava",
   "login.signing_in": "Prijavljivanje…",
   "session.logout": "Odjava",
+  "session.exit": "Nazad na kontrolni panel",
   "errors.auth.invalid_credentials": "Pogrešno korisničko ime ili lozinka.",
   "errors.auth.rate_limited": "Previše neuspelih pokušaja. Sačekajte nekoliko minuta i pokušajte ponovo.",
   "errors.auth.unknown_server": "Izaberite server sa liste.",

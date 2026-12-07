@@ -29,7 +29,9 @@ const demoWorker = defineConfig({
   },
 });
 
+// relative links, so the server can root them at whatever path a panel serves Gavran under
 const app = defineConfig({
+  base: './',
   plugins: [
     svelte(),
     {
