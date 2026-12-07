@@ -119,6 +119,7 @@ The name is Serbian for *raven*. Gavran is a sister project of [Golub](https://g
   - [x] Basics: login in every connection mode, databases, schemas and tables, browse and edit rows by primary key, SQL editor with cancel, read-only structure, export to CSV, JSON and XLSX; MySQL-only pages hidden
   - [x] Changes: structure editing (columns, indexes, keys), import of CSV, JSON and XLSX, SQL export
   - [x] Admin: roles and privileges, server pages (activity, settings), SSO with temporary roles
+  - [x] Published benchmarks against pgAdmin, Adminer and pgweb ([Benchmarks](#gavran-pgadmin-adminer-and-pgweb-on-postgresql))
 
 ### Not planned
 
@@ -159,6 +160,38 @@ All three clients read the same MySQL 8.4 on the same server: a table of 10,000,
 Gavran **streams exports and page results** instead of building them in memory, so a dump of any size takes the same few megabytes, and it **keeps no PHP process per request**, so memory stays flat as users are added.
 
 How it was measured, on 3 December 2026: a 4-core VPS with 9 GB of RAM that also runs other services, MySQL 8.4.13, and each client's official image with its defaults: phpMyAdmin on Apache with mod_php, Adminer on PHP's own web server. Gavran connects without TLS, as the other two do. The load rows come from ten sessions per client, each sending 200 requests one after another with ApacheBench; every client asks for the same page of 50 rows, and peak RAM is the cgroup peak of the client's container (MySQL is the same for all and not counted). The export row is one session using each client's own SQL export, structure and data. The page rows are medians of five runs in Chromium from a workstation to the server, so they include the network. The setup and scripts are in [`e2e/bench`](e2e/bench).
+
+### Gavran, pgAdmin, Adminer and pgweb on PostgreSQL
+
+**Smallest image, least memory, and an SQL export of 10 million rows in 18 MB of RAM. pgweb, which only browses and runs SQL, serves pages more than three times as fast as Gavran**; Gavran serves them 30 times as fast as pgAdmin and 20 times as fast as Adminer.
+
+All four clients read the same PostgreSQL 17 on the same server: a table of 10,000,000 rows (1.4 GB on disk) and a small table of 5 rows. Gavran has no release with PostgreSQL yet; it is built from `main` at fa73d29. The best value in each row is in bold.
+
+| | Gavran (main) | pgAdmin 9.19 | Adminer 6.3.1 | pgweb 0.17.0 |
+|---|---|---|---|---|
+| Image download (amd64) | **6.8 MB** | 160 MB | 54.3 MB | 68.7 MB |
+| Image unpacked | **18.4 MB** | 423 MB | 175 MB | 182 MB |
+| RAM at idle | **3.3 MB** | 266 MB | 22 MB | 7.8 MB |
+| Peak RAM, 10 users | **10 MB** | 316 MB | 39 MB | 15 MB |
+| First 50 rows of the 10M-row table, 10 users | 418 pages/s, 24 ms | 14 pages/s, 716 ms¹ | 20 pages/s, 510 ms | **1,425 pages/s, 7 ms** |
+| Small table, 10 users | 441 pages/s, 22 ms | 15 pages/s, 689 ms¹ | 23 pages/s, 431 ms | **1,480 pages/s, 7 ms** |
+| SQL export of the 10M-row table | 31 s, **18 MB RAM** | **12 s**, 808 MB RAM² | 102 s, 2.2 GB RAM³ | 20 s, 44 MB RAM² |
+| Login page download | 229 KB, 8 requests | 2.7 MB, 13 requests | **23 KB, 6 requests** | 784 KB, 19 requests |
+| Sign in to the start page | 152 ms | 1,850 ms | 154 ms | **150 ms** |
+| Open the 10M-row table | 130 ms | 1,474 ms⁴ | 104 ms | **72 ms**⁴ |
+| Whole session download | 246 KB, 25 requests | 4.4 MB, 170 requests | **79 KB, 19 requests** | 861 KB, 26 requests |
+
+¹ pgAdmin has no 50-row view; its "View/Edit Data, First 100 Rows" opens a query tool session, runs the query, polls for the result and closes it, four requests per page.
+
+² pgAdmin and pgweb run `pg_dump`, which writes `COPY` blocks; Gavran and Adminer write `INSERT` statements. pgAdmin's backup runs as a background job into its own storage: the time is until the job ends, and the file is still to be downloaded; its peak includes the page cache of the 1 GB file it writes. pgweb compresses the dump as it sends it: 103 MB on the wire, 1,036 MB unpacked.
+
+³ Adminer reads the whole result into memory before writing it.
+
+⁴ pgweb and pgAdmin have no address for a table, so the time starts at the click: in pgweb's table list, and in pgAdmin's object tree, which is opened beforehand (pgAdmin's sign-in does not reach the database; the role's password is asked in the tree). pgweb shows 100 rows, pgAdmin 100.
+
+pgweb is the fastest because a page is one query. Gavran also reads the table's columns and keys, so every page can be edited in place, and the row count; Adminer and pgAdmin pay for a PHP or Python request on top. Measuring this found that Gavran read the foreign keys and triggers of a table for every page as well; reading only what a page needs doubled its rate (fa73d29).
+
+How it was measured, on 7 December 2026: the same server as above, PostgreSQL 17.12, and each client's official image with its defaults: pgAdmin in server mode with its own sign-in, Adminer on PHP's own web server, pgweb with `--sessions` so that each user signs in with their own role. The load rows come from ten sessions per client, each opening the page 200 times one after another, where a page is every request the client's own table view makes, from a small Python driver (pgAdmin needs several requests per page, which ApacheBench cannot do). The other rows were measured as for MySQL. The setup and scripts are in [`e2e/bench`](e2e/bench): `compose-pg.yml`, `pg-big.sql`, `pg-bench.py` and `pg-pages.mjs`.
 
 ## Quick start
 
