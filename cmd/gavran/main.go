@@ -105,6 +105,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		Sockets:       cfg.DBSockets,
 		SessionTTL:    cfg.SessionTTL,
 		EmbedSecret:   cfg.EmbedSecret,
+		EmbedFrom:     cfg.EmbedFrom,
 		QueryTimeout:  cfg.QueryTimeout,
 		MaxRows:       cfg.MaxRows,
 		ImportMaxSize: cfg.ImportMaxSize,

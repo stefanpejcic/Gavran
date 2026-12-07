@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"net"
 	"net/netip"
+	"path"
 	"regexp"
 	"slices"
 	"strconv"
@@ -121,7 +122,9 @@ type Config struct {
 	SSOSecret      string
 	// EmbedSecret admits a panel proxying requests over loopback with the user's login
 	EmbedSecret string
-	SSOMode     SSOMode
+	// EmbedFrom are the panel addresses besides loopback that may send embedded requests, for a panel in another container
+	EmbedFrom []netip.Prefix
+	SSOMode   SSOMode
 	// DBSockets is the socket path pattern of socket mode, with one * for the server name
 	DBSockets        string
 	SSOAdminUser     string
@@ -353,6 +356,19 @@ func Load(getenv func(string) string, lookup LookupFunc) (*Config, error) {
 			bad("GAVRAN_EMBED_SECRET", "not allowed when GAVRAN_DB_MODE=any, the panel names a configured server")
 		}
 	}
+	if from := get("GAVRAN_EMBED_FROM", ""); from != "" {
+		if c.EmbedSecret == "" {
+			bad("GAVRAN_EMBED_FROM", "only used with GAVRAN_EMBED_SECRET")
+		}
+		for _, s := range strings.Split(from, ",") {
+			p, err := netip.ParsePrefix(strings.TrimSpace(s))
+			if err != nil {
+				bad("GAVRAN_EMBED_FROM", "invalid CIDR %q", strings.TrimSpace(s))
+				continue
+			}
+			c.EmbedFrom = append(c.EmbedFrom, p.Masked())
+		}
+	}
 	if c.SSOSecret != "" {
 		if len(c.SSOSecret) < minSSOSecret {
 			bad("GAVRAN_SSO_SECRET", "must be at least %d characters", minSSOSecret)
@@ -581,11 +597,37 @@ func requirePrivate(host string, lookup LookupFunc) error {
 	return nil
 }
 
-// checkSocketPattern accepts an absolute path with exactly one * standing for a whole path segment's name.
+// checkSocketPattern accepts one absolute path with exactly one * standing for a whole path segment's name,
+// or a list of them named like MySQL=/home/*/mysqld.sock,PostgreSQL=/home/*/.s.PGSQL.5432.
 func checkSocketPattern(p string) error {
-	switch {
-	case p == "":
+	if p == "" {
 		return fmt.Errorf("required when GAVRAN_DB_MODE=socket, for example /home/*/mysqld.sock")
+	}
+	if !strings.Contains(p, "=") {
+		if strings.Contains(p, ",") {
+			return fmt.Errorf("several sockets need a name each, like MySQL=/home/*/mysqld.sock,PostgreSQL=/home/*/.s.PGSQL.5432")
+		}
+		return checkOneSocket(p)
+	}
+	seen := map[string]bool{}
+	for _, item := range strings.Split(p, ",") {
+		label, path, ok := strings.Cut(strings.TrimSpace(item), "=")
+		if !ok || !socketLabelRe.MatchString(label) {
+			return fmt.Errorf("%q: each socket is name=path, the name in letters, digits, _ and -", item)
+		}
+		if seen[label] {
+			return fmt.Errorf("%q is named twice", label)
+		}
+		seen[label] = true
+		if err := checkOneSocket(path); err != nil {
+			return fmt.Errorf("%s: %w", label, err)
+		}
+	}
+	return nil
+}
+
+func checkOneSocket(p string) error {
+	switch {
 	case !strings.HasPrefix(p, "/"):
 		return fmt.Errorf("must be an absolute path")
 	case strings.Count(p, "*") != 1:
@@ -595,6 +637,8 @@ func checkSocketPattern(p string) error {
 	}
 	return nil
 }
+
+var socketLabelRe = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]{0,31}$`)
 
 // socketNameRe limits socket server names, so a name can never step out of its path segment.
 var socketNameRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$`)
@@ -606,8 +650,37 @@ func (c *Config) SocketPath(name string) (string, bool) {
 
 // SocketPath fills the pattern's * with name, refusing names with slashes, dots only or other surprises.
 func SocketPath(pattern, name string) (string, bool) {
-	if !socketNameRe.MatchString(name) || strings.Contains(name, "..") {
-		return "", false
+	p, _, ok := SocketTarget(pattern, EngineMySQL, name)
+	return p, ok
+}
+
+// SocketTarget returns the socket and engine of a server in socket mode. With one pattern the server is the
+// name in place of *, on the configured engine; with a named list it is "Name:name", and a socket called
+// .s.PGSQL.<port> is PostgreSQL's.
+func SocketTarget(pattern string, engine Engine, server string) (string, Engine, bool) {
+	name := server
+	if strings.Contains(pattern, "=") {
+		label, rest, ok := strings.Cut(server, ":")
+		if !ok {
+			return "", "", false
+		}
+		list := pattern
+		pattern, name = "", rest
+		for _, item := range strings.Split(list, ",") {
+			if l, p, _ := strings.Cut(strings.TrimSpace(item), "="); l == label {
+				pattern = p
+			}
+		}
+		if pattern == "" {
+			return "", "", false
+		}
+		engine = EngineMySQL
+		if strings.HasPrefix(path.Base(pattern), ".s.PGSQL.") {
+			engine = EnginePostgres
+		}
 	}
-	return strings.Replace(pattern, "*", name, 1), true
+	if !socketNameRe.MatchString(name) || strings.Contains(name, "..") {
+		return "", "", false
+	}
+	return strings.Replace(pattern, "*", name, 1), engine, true
 }

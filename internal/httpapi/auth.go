@@ -163,11 +163,11 @@ func (a *authAPI) resolveServer(req loginRequest) (string, dbx.Target, string) {
 		return t.Addr(), t, ""
 	case config.ModeSocket:
 		name := strings.TrimSpace(req.Server)
-		path, ok := config.SocketPath(a.o.Sockets, name)
+		path, engine, ok := config.SocketTarget(a.o.Sockets, a.o.Engine, name)
 		if !ok {
 			return "", dbx.Target{}, "auth.unknown_server"
 		}
-		return name, dbx.Target{Socket: path, Engine: a.o.Engine}, ""
+		return name, dbx.Target{Socket: path, Engine: engine}, ""
 	case config.ModeList:
 		for _, s := range a.o.Servers {
 			if s.Name == req.Server {

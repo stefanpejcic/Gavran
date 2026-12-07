@@ -239,6 +239,7 @@ Everything is set with environment variables, checked at startup: a wrong or con
 | `GAVRAN_TLS_CA` | | PEM file with the CA that signed the database server's certificate |
 | `GAVRAN_SSO_SECRET`, `GAVRAN_SSO_ADMIN_USER`, `GAVRAN_SSO_ADMIN_PASSWORD`, `GAVRAN_SSO_GRANTS` | | Single sign-on, see below |
 | `GAVRAN_EMBED_SECRET` | | Lets a panel on this machine serve Gavran under its own session, as the [cPanel plugin](#control-panels) does; at least 32 characters, not in `any` mode |
+| `GAVRAN_EMBED_FROM` | | Comma-separated CIDRs besides loopback that may send embedded requests, for a panel in another container |
 | `GAVRAN_SESSION_TTL` | `12h` | How long a sign-in lasts |
 | `GAVRAN_QUERY_TIMEOUT` | `5m` | Longest a statement may run |
 | `GAVRAN_MAX_ROWS` | `1000` | Most rows one page or one result shows |
@@ -323,7 +324,7 @@ where `server` is a server name from the current mode (in `socket` mode, the nam
 
 ### Socket mode
 
-`GAVRAN_DB_MODE=socket` with `GAVRAN_DB_SOCKETS=/home/*/sockets/mysqld/mysqld.sock` reaches one server per account through unix sockets, for hosts that give every account its own MySQL or MariaDB. The name in place of `*` is the server name: letters, digits, `.`, `_` and `-`, never a path. Mount the socket directories into the container read-only.
+`GAVRAN_DB_MODE=socket` with `GAVRAN_DB_SOCKETS=/home/*/sockets/mysqld/mysqld.sock` reaches one server per account through unix sockets, for hosts that give every account its own MySQL or MariaDB. The name in place of `*` is the server name: letters, digits, `.`, `_` and `-`, never a path. Mount the socket directories into the container read-only. For accounts with both MySQL and PostgreSQL, name each socket: `GAVRAN_DB_SOCKETS=MySQL=/home/*/sockets/mysqld/mysqld.sock,PostgreSQL=/home/*/sockets/postgres/.s.PGSQL.5432`. The server is then `MySQL:alice` or `PostgreSQL:alice`, and a socket named `.s.PGSQL.<port>` is PostgreSQL's.
 
 ## License
 

@@ -50,6 +50,8 @@ type Options struct {
 	TrustProxy    []netip.Prefix
 	// EmbedSecret admits a panel that proxies requests over loopback with the user's login
 	EmbedSecret string
+	// EmbedFrom are panel addresses besides loopback allowed to send embedded requests
+	EmbedFrom []netip.Prefix
 }
 
 const appCSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; " +

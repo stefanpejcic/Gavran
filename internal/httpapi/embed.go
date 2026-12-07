@@ -10,6 +10,7 @@ import (
 	"encoding/base64"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"regexp"
 	"strings"
 	"unicode"
@@ -64,7 +65,7 @@ func embedMiddleware(o Options, next http.Handler) http.Handler {
 			return
 		}
 		peer, ok := peerAddr(r)
-		if !ok || !peer.IsLoopback() || subtle.ConstantTimeCompare([]byte(got), []byte(o.EmbedSecret)) != 1 {
+		if !ok || !embedPeer(o, peer) || subtle.ConstantTimeCompare([]byte(got), []byte(o.EmbedSecret)) != 1 {
 			slog.Warn("embedded request refused", "ip", r.RemoteAddr)
 			writeError(w, http.StatusForbidden, "auth.required")
 			return
@@ -76,6 +77,19 @@ func embedMiddleware(o Options, next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), embedKey{}, e)))
 	})
+}
+
+// embedPeer admits loopback, and the panel addresses the admin listed for a panel in another container.
+func embedPeer(o Options, peer netip.Addr) bool {
+	if peer.IsLoopback() {
+		return true
+	}
+	for _, p := range o.EmbedFrom {
+		if p.Contains(peer.Unmap()) {
+			return true
+		}
+	}
+	return false
 }
 
 func parseEmbed(o Options, r *http.Request) (*embedInfo, bool) {
@@ -99,7 +113,7 @@ func parseEmbed(o Options, r *http.Request) (*embedInfo, bool) {
 			return nil, false
 		}
 	case config.ModeSocket:
-		if _, ok := config.SocketPath(o.Sockets, server); !ok {
+		if _, _, ok := config.SocketTarget(o.Sockets, o.Engine, server); !ok {
 			return nil, false
 		}
 	case config.ModeFixed:

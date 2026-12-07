@@ -284,6 +284,41 @@ func TestSocketMode(t *testing.T) {
 	}
 }
 
+func TestSocketList(t *testing.T) {
+	pattern := "MySQL=/home/*/sockets/mysqld/mysqld.sock,PostgreSQL=/home/*/sockets/postgres/.s.PGSQL.5432"
+	c, err := Load(env(with("GAVRAN_DB_MODE", "socket", "GAVRAN_DB_HOST", "", "GAVRAN_DB_SOCKETS", pattern, "GAVRAN_SSO_SECRET", strings.Repeat("s", 32))), publicLookup)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		server, path string
+		engine       Engine
+	}{
+		{"MySQL:alice", "/home/alice/sockets/mysqld/mysqld.sock", EngineMySQL},
+		{"PostgreSQL:alice", "/home/alice/sockets/postgres/.s.PGSQL.5432", EnginePostgres},
+	}
+	for _, tc := range cases {
+		p, e, ok := SocketTarget(c.DBSockets, c.DBEngine, tc.server)
+		if !ok || p != tc.path || e != tc.engine {
+			t.Errorf("%s: %q %q %v", tc.server, p, e, ok)
+		}
+	}
+	for _, server := range []string{"alice", "Other:alice", "MySQL:", "MySQL:../x", ":alice", "MySQL:a:b"} {
+		if _, _, ok := SocketTarget(c.DBSockets, c.DBEngine, server); ok {
+			t.Errorf("%q accepted", server)
+		}
+	}
+	// one pattern without a label keeps plain names and the configured engine
+	if p, e, ok := SocketTarget("/run/*/.s.PGSQL.5432", EnginePostgres, "bob"); !ok || p != "/run/bob/.s.PGSQL.5432" || e != EnginePostgres {
+		t.Errorf("%q %q %v", p, e, ok)
+	}
+	for _, bad := range []string{"MySQL=/a/*/x.sock,MySQL=/b/*/y.sock", "My SQL=/a/*/x.sock", "MySQL=a/*/x.sock", "/a/*/x.sock,/b/*/y.sock", "MySQL=/a/x.sock"} {
+		if _, err := Load(env(with("GAVRAN_DB_MODE", "socket", "GAVRAN_DB_HOST", "", "GAVRAN_DB_SOCKETS", bad)), publicLookup); err == nil {
+			t.Errorf("%q accepted", bad)
+		}
+	}
+}
+
 func TestPostgresServers(t *testing.T) {
 	c, err := Load(env(with(
 		"GAVRAN_DB_MODE", "list",
@@ -369,6 +404,21 @@ func TestEmbedSecret(t *testing.T) {
 		with("GAVRAN_DB_MODE", "any", "GAVRAN_DB_HOST", "", "GAVRAN_EMBED_SECRET", strings.Repeat("e", 32)),
 	} {
 		if _, err := Load(env(bad), publicLookup); err == nil || !strings.Contains(err.Error(), "GAVRAN_EMBED_SECRET") {
+			t.Errorf("accepted %v: %v", bad, err)
+		}
+	}
+}
+
+func TestEmbedFrom(t *testing.T) {
+	c, err := Load(env(with("GAVRAN_EMBED_SECRET", strings.Repeat("e", 32), "GAVRAN_EMBED_FROM", "172.20.0.5/32, 10.0.0.0/8")), publicLookup)
+	if err != nil || len(c.EmbedFrom) != 2 || c.EmbedFrom[0] != netip.MustParsePrefix("172.20.0.5/32") {
+		t.Fatalf("%v %v", c.EmbedFrom, err)
+	}
+	for _, bad := range []map[string]string{
+		with("GAVRAN_EMBED_SECRET", strings.Repeat("e", 32), "GAVRAN_EMBED_FROM", "nonsense"),
+		with("GAVRAN_EMBED_FROM", "172.20.0.5/32"),
+	} {
+		if _, err := Load(env(bad), publicLookup); err == nil || !strings.Contains(err.Error(), "GAVRAN_EMBED_FROM") {
 			t.Errorf("accepted %v: %v", bad, err)
 		}
 	}

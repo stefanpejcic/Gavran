@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -158,4 +159,23 @@ func TestEmbedIndex(t *testing.T) {
 
 func mapFS(index string) fstest.MapFS {
 	return fstest.MapFS{"index.html": {Data: []byte(index)}, "assets/app.js": {Data: []byte("1")}}
+}
+
+func TestEmbedFromPanelAddress(t *testing.T) {
+	h, _ := newAuthServer(t, func(o *Options) {
+		o.Mode = config.ModeList
+		o.Servers = []config.Server{{Name: "MySQL", Host: "127.0.0.1", Port: 3306}}
+		o.EmbedSecret = testEmbedSecret
+		o.EmbedFrom = []netip.Prefix{netip.MustParsePrefix("172.20.0.5/32")}
+	})
+	panel := embedReq("GET", "/api/session", "", nil)
+	panel.RemoteAddr = "172.20.0.5:41000"
+	if rec := serve(h, panel); rec.Code != http.StatusOK {
+		t.Errorf("panel address: %d %s", rec.Code, rec.Body)
+	}
+	other := embedReq("GET", "/api/session", "", nil)
+	other.RemoteAddr = "172.20.0.9:41000"
+	if rec := serve(h, other); rec.Code != http.StatusForbidden {
+		t.Errorf("other address: %d", rec.Code)
+	}
 }

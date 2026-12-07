@@ -101,3 +101,26 @@ func TestSocketModeLogin(t *testing.T) {
 		t.Errorf("escape %d %s", rec.Code, rec.Body)
 	}
 }
+
+func TestSSOCredentialsSocketList(t *testing.T) {
+	h, fo := newAuthServer(t, func(o *Options) {
+		o.Mode = config.ModeSocket
+		o.Sockets = "MySQL=/home/*/sockets/mysqld/mysqld.sock,PostgreSQL=/home/*/sockets/postgres/.s.PGSQL.5432"
+		o.Servers = nil
+		o.SSO = auth.NewSSOVerifier(testSSOSecret)
+		o.SSOMode = config.SSOCredentials
+		o.SSOEnabled = true
+	})
+	fo.users["root"] = "pa'ss"
+	rec := serve(h, httptest.NewRequest("GET", "/sso?token="+url.QueryEscape(credToken(t, "PostgreSQL:alice", "pa'ss", "")), nil))
+	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/" {
+		t.Fatalf("redirect %d %q %s", rec.Code, rec.Header().Get("Location"), rec.Body)
+	}
+	if len(fo.targets) != 1 || fo.targets[0].Socket != "/home/alice/sockets/postgres/.s.PGSQL.5432" || fo.targets[0].Engine != config.EnginePostgres {
+		t.Errorf("targets %+v", fo.targets)
+	}
+	rec = serve(h, httptest.NewRequest("GET", "/sso?token="+url.QueryEscape(credToken(t, "alice", "pa'ss", "")), nil))
+	if len(rec.Result().Cookies()) != 0 {
+		t.Errorf("a name without its socket's label signed in")
+	}
+}
