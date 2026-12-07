@@ -86,3 +86,14 @@ func TestRunServesHealthz(t *testing.T) {
 		t.Fatal("run did not stop")
 	}
 }
+
+func TestCheck(t *testing.T) {
+	var out strings.Builder
+	if err := check(envFrom(map[string]string{}), &out); err == nil || !strings.Contains(err.Error(), "GAVRAN_DB_HOST") {
+		t.Fatalf("bad config: %v", err)
+	}
+	good := envFrom(map[string]string{"GAVRAN_DB_HOST": "127.0.0.1", "GAVRAN_SECRET_KEY": base64.StdEncoding.EncodeToString(make([]byte, 32))})
+	if err := check(good, &out); err != nil || !strings.Contains(out.String(), "configuration ok") {
+		t.Fatalf("good config: %v %q", err, out.String())
+	}
+}

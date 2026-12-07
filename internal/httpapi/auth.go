@@ -64,6 +64,9 @@ type sessionView struct {
 	CSRF   string `json:"csrf"`
 	// Temp marks a temporary SSO account, which has no password of its own to change
 	Temp bool `json:"temp,omitempty"`
+	// Embedded marks a session a panel hands over on every request; Exit is where leaving leads
+	Embedded bool   `json:"embedded,omitempty"`
+	Exit     string `json:"exit,omitempty"`
 }
 
 func view(s auth.Session) sessionView {
@@ -83,6 +86,9 @@ func (a *authAPI) config(w http.ResponseWriter, _ *http.Request) {
 
 // current returns the session from the request cookie, if valid.
 func (a *authAPI) current(r *http.Request) (auth.Session, bool) {
+	if e := embedFrom(r); e != nil {
+		return e.session, true
+	}
 	c, err := r.Cookie(SessionCookie)
 	if err != nil {
 		return auth.Session{}, false
@@ -109,8 +115,12 @@ func (a *authAPI) withSession(next func(http.ResponseWriter, *http.Request, auth
 	}
 }
 
-func (a *authAPI) session(w http.ResponseWriter, _ *http.Request, s auth.Session) {
-	writeJSON(w, http.StatusOK, view(s))
+func (a *authAPI) session(w http.ResponseWriter, r *http.Request, s auth.Session) {
+	v := view(s)
+	if e := embedFrom(r); e != nil {
+		v.Embedded, v.Exit = true, e.exit
+	}
+	writeJSON(w, http.StatusOK, v)
 }
 
 type loginRequest struct {
@@ -161,13 +171,13 @@ func (a *authAPI) resolveServer(req loginRequest) (string, dbx.Target, string) {
 	case config.ModeList:
 		for _, s := range a.o.Servers {
 			if s.Name == req.Server {
-				return s.Name, dbx.Target{Host: s.Host, Port: s.Port, Engine: s.Engine}, ""
+				return s.Name, dbx.Target{Host: s.Host, Port: s.Port, Engine: s.Engine, Source: s.Source}, ""
 			}
 		}
 		return "", dbx.Target{}, "auth.unknown_server"
 	default:
 		s := a.o.Servers[0]
-		return s.Name, dbx.Target{Host: s.Host, Port: s.Port, Engine: s.Engine}, ""
+		return s.Name, dbx.Target{Host: s.Host, Port: s.Port, Engine: s.Engine, Source: s.Source}, ""
 	}
 }
 
@@ -239,6 +249,11 @@ func (a *authAPI) login(w http.ResponseWriter, r *http.Request) {
 
 func (a *authAPI) logout(w http.ResponseWriter, r *http.Request, s auth.Session) {
 	a.o.Pool.Drop(dbx.Key(s.Server, s.User, s.Password))
+	if e := embedFrom(r); e != nil {
+		// the panel owns the login: leaving Gavran goes back to it
+		writeJSON(w, http.StatusOK, map[string]string{"exit": e.exit})
+		return
+	}
 	if s.Temp && a.o.TempUsers != nil {
 		// a failed drop is not fatal: the sweep removes the user once it expires
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 10*time.Second)
@@ -282,7 +297,7 @@ func (a *authAPI) sso(w http.ResponseWriter, r *http.Request) {
 		fail("auth.sso_failed")
 		return
 	}
-	target := dbx.Target{Host: srv.Host, Port: srv.Port, Engine: srv.Engine}
+	target := dbx.Target{Host: srv.Host, Port: srv.Port, Engine: srv.Engine, Source: srv.Source}
 	if _, err := a.o.Pool.Get(r.Context(), dbx.Key(srv.Name, user, password), func(ctx context.Context) (*sql.DB, error) {
 		return a.o.Opener.Open(ctx, target, user, password)
 	}); err != nil {

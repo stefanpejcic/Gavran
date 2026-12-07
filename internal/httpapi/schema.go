@@ -59,7 +59,7 @@ type dataAPI struct {
 func (a *authAPI) target(s auth.Session) (dbx.Target, bool) {
 	if a.o.Mode == config.ModeSocket {
 		path, ok := config.SocketPath(a.o.Sockets, s.Server)
-		return dbx.Target{Socket: path, Engine: a.o.Engine}, ok
+		return dbx.Target{Socket: path, Engine: a.o.Engine, Database: s.Database}, ok
 	}
 	if a.o.Mode == config.ModeAny {
 		host, port, err := net.SplitHostPort(s.Server)
@@ -71,7 +71,7 @@ func (a *authAPI) target(s auth.Session) (dbx.Target, bool) {
 	}
 	for _, srv := range a.o.Servers {
 		if srv.Name == s.Server {
-			return dbx.Target{Host: srv.Host, Port: srv.Port, Engine: srv.Engine}, true
+			return dbx.Target{Host: srv.Host, Port: srv.Port, Engine: srv.Engine, Source: srv.Source, Database: s.Database}, true
 		}
 	}
 	return dbx.Target{}, false

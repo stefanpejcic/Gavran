@@ -25,9 +25,11 @@ type Session struct {
 	User     string `json:"u"`
 	Password string `json:"p,omitempty"`
 	// Temp marks an SSO temporary user, dropped on logout.
-	Temp    bool   `json:"t,omitempty"`
-	CSRF    string `json:"c"`
-	Expires int64  `json:"x"`
+	Temp bool `json:"t,omitempty"`
+	// Database is the PostgreSQL database to connect to first, for roles that may not open postgres
+	Database string `json:"d,omitempty"`
+	CSRF     string `json:"c"`
+	Expires  int64  `json:"x"`
 }
 
 // RandomToken returns 32 random bytes, URL-safe base64.

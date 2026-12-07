@@ -335,3 +335,41 @@ func TestPostgresServers(t *testing.T) {
 		}
 	}
 }
+
+func TestServerSource(t *testing.T) {
+	c, err := Load(env(with(
+		"GAVRAN_DB_MODE", "list",
+		"GAVRAN_DB_HOST", "",
+		"GAVRAN_DB_HOSTS", "MySQL=127.0.0.1:3306, PostgreSQL=postgres://127.0.0.200:5432?source=127.0.0.200",
+	)), publicLookup)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := c.DBHosts[1]; s.Host != "127.0.0.200" || s.Port != 5432 || s.Source != netip.MustParseAddr("127.0.0.200") {
+		t.Errorf("source = %+v", s)
+	}
+	if s := c.DBHosts[0]; s.Source.IsValid() {
+		t.Errorf("no source asked: %+v", s)
+	}
+	for _, v := range []string{"x=db?source=nope", "x=db?from=127.0.0.2", "x=db?source=127.0.0.2&source=127.0.0.3", "x=db?"} {
+		if _, err := Load(env(with("GAVRAN_DB_MODE", "list", "GAVRAN_DB_HOST", "", "GAVRAN_DB_HOSTS", v)), publicLookup); err == nil {
+			t.Errorf("accepted %q", v)
+		}
+	}
+}
+
+func TestEmbedSecret(t *testing.T) {
+	c, err := Load(env(with("GAVRAN_EMBED_SECRET", strings.Repeat("e", 32))), publicLookup)
+	if err != nil || c.EmbedSecret != strings.Repeat("e", 32) {
+		t.Fatalf("embed secret: %v %v", c, err)
+	}
+	for _, bad := range []map[string]string{
+		with("GAVRAN_EMBED_SECRET", "short"),
+		// a panel names a configured server; a typed host has no place here
+		with("GAVRAN_DB_MODE", "any", "GAVRAN_DB_HOST", "", "GAVRAN_EMBED_SECRET", strings.Repeat("e", 32)),
+	} {
+		if _, err := Load(env(bad), publicLookup); err == nil || !strings.Contains(err.Error(), "GAVRAN_EMBED_SECRET") {
+			t.Errorf("accepted %v: %v", bad, err)
+		}
+	}
+}

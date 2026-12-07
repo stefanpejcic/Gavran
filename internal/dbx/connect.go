@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/netip"
 	"path"
 	"strconv"
 	"strings"
@@ -39,6 +40,8 @@ type Target struct {
 	Engine config.Engine
 	// Database is the PostgreSQL database a connection belongs to; MySQL connections see every database
 	Database string
+	// Source is the local address to connect from, when the server admits clients by their address
+	Source netip.Addr
 }
 
 // Addr returns host:port, or the socket path.
@@ -87,8 +90,16 @@ func (c *Connector) driverConfig(t Target, user, password string) *mysql.Config 
 			lookup = systemLookup
 		}
 		cfg.DialFunc = guardedDial(lookup, c.AllowPrivate)
+	} else if t.Source.IsValid() {
+		cfg.DialFunc = sourceDial(t.Source)
 	}
 	return cfg
+}
+
+// sourceDial connects from a fixed local address; servers in user-typed modes never get one.
+func sourceDial(src netip.Addr) func(ctx context.Context, network, addr string) (net.Conn, error) {
+	d := &net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second, LocalAddr: net.TCPAddrFromAddrPort(netip.AddrPortFrom(src, 0))}
+	return d.DialContext
 }
 
 // Open connects as user and checks the credentials with a ping.
@@ -172,6 +183,8 @@ func (c *Connector) postgresConfig(t Target, user, password string) (*pgx.ConnCo
 			lookup = systemLookup
 		}
 		cfg.DialFunc = guardedDial(lookup, c.AllowPrivate)
+	} else if t.Source.IsValid() {
+		cfg.DialFunc = sourceDial(t.Source)
 	}
 	return cfg, nil
 }

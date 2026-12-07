@@ -32,12 +32,32 @@ func main() {
 		fmt.Println(version)
 		return
 	}
+	if len(os.Args) > 1 && (os.Args[1] == "-check" || os.Args[1] == "--check") {
+		if err := check(os.Getenv, os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, "gavran:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if err := run(ctx, os.Getenv, os.Stderr); err != nil {
 		fmt.Fprintln(os.Stderr, "gavran:", err)
 		os.Exit(1)
 	}
+}
+
+// check validates the configuration without serving, for installers that change it.
+func check(getenv func(string) string, out io.Writer) error {
+	cfg, err := config.Load(getenv, config.SystemLookup)
+	if err != nil {
+		return fmt.Errorf("invalid configuration:\n%w", err)
+	}
+	if _, err := tlsx.RootCAs(cfg.TLSCA); err != nil {
+		return err
+	}
+	_, err = fmt.Fprintln(out, "configuration ok")
+	return err
 }
 
 func run(ctx context.Context, getenv func(string) string, logOut io.Writer) error {
@@ -84,6 +104,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		SSOMode:       cfg.SSOMode,
 		Sockets:       cfg.DBSockets,
 		SessionTTL:    cfg.SessionTTL,
+		EmbedSecret:   cfg.EmbedSecret,
 		QueryTimeout:  cfg.QueryTimeout,
 		MaxRows:       cfg.MaxRows,
 		ImportMaxSize: cfg.ImportMaxSize,

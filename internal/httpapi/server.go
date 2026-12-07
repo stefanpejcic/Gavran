@@ -4,8 +4,10 @@
 package httpapi
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
+	"html"
 	"io/fs"
 	"mime"
 	"net/http"
@@ -46,6 +48,8 @@ type Options struct {
 	// ImportMaxSize caps an upload in bytes
 	ImportMaxSize int64
 	TrustProxy    []netip.Prefix
+	// EmbedSecret admits a panel that proxies requests over loopback with the user's login
+	EmbedSecret string
 }
 
 const appCSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; " +
@@ -70,7 +74,7 @@ func New(o Options) http.Handler {
 		}
 	}
 	mux.Handle("/", fallback(spa(o.Static)))
-	return securityHeaders(o.HTTPS, http.NewCrossOriginProtection().Handler(schemaPaths(mux)))
+	return securityHeaders(o.HTTPS, embedMiddleware(o, http.NewCrossOriginProtection().Handler(schemaPaths(mux))))
 }
 
 func securityHeaders(https bool, next http.Handler) http.Handler {
@@ -129,15 +133,21 @@ func spa(static fs.FS) http.Handler {
 	})
 }
 
+// serveIndex roots the build's relative asset links ("./assets/...") at the base path, since routes like /db/x sit deeper.
 func serveIndex(w http.ResponseWriter, r *http.Request, static fs.FS) {
 	b, err := fs.ReadFile(static, "index.html")
 	if err != nil {
 		http.NotFound(w, r)
 		return
 	}
+	base := html.EscapeString(basePath(r))
+	b = bytes.ReplaceAll(b, []byte(`="./`), []byte(`="`+base+`/`))
+	if base != "" {
+		b = bytes.Replace(b, []byte("<head>"), []byte(`<head><meta name="gavran-base" content="`+base+`">`), 1)
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
-	_, _ = w.Write(b)
+	_, _ = w.Write(b) //nolint:gosec // our own build output; the base path is a checked path, escaped above
 }
 
 // precompressed serves name.br or name.gz from the embedded build when the browser accepts it.

@@ -95,6 +95,8 @@ type Server struct {
 	Host   string
 	Port   int
 	Engine Engine
+	// Source is the local address connections leave from, for servers that admit by client address
+	Source netip.Addr
 }
 
 // Addr returns host:port.
@@ -117,7 +119,9 @@ type Config struct {
 	TLSCA          string
 	SecretKey      []byte
 	SSOSecret      string
-	SSOMode        SSOMode
+	// EmbedSecret admits a panel proxying requests over loopback with the user's login
+	EmbedSecret string
+	SSOMode     SSOMode
 	// DBSockets is the socket path pattern of socket mode, with one * for the server name
 	DBSockets        string
 	SSOAdminUser     string
@@ -200,6 +204,7 @@ func Load(getenv func(string) string, lookup LookupFunc) (*Config, error) {
 		DBTLS:            TLSMode(get("GAVRAN_DB_TLS", string(TLSPreferred))),
 		TLSCA:            get("GAVRAN_TLS_CA", ""),
 		SSOSecret:        getenv("GAVRAN_SSO_SECRET"),
+		EmbedSecret:      getenv("GAVRAN_EMBED_SECRET"),
 		SSOAdminUser:     get("GAVRAN_SSO_ADMIN_USER", ""),
 		SSOAdminPassword: getenv("GAVRAN_SSO_ADMIN_PASSWORD"),
 		DefaultLocale:    get("GAVRAN_DEFAULT_LOCALE", "en"),
@@ -340,6 +345,14 @@ func Load(getenv func(string) string, lookup LookupFunc) (*Config, error) {
 	}
 
 	grants := get("GAVRAN_SSO_GRANTS", "")
+	if c.EmbedSecret != "" {
+		if len(c.EmbedSecret) < minSSOSecret {
+			bad("GAVRAN_EMBED_SECRET", "must be at least %d characters", minSSOSecret)
+		}
+		if c.DBMode == ModeAny {
+			bad("GAVRAN_EMBED_SECRET", "not allowed when GAVRAN_DB_MODE=any, the panel names a configured server")
+		}
+	}
 	if c.SSOSecret != "" {
 		if len(c.SSOSecret) < minSSOSecret {
 			bad("GAVRAN_SSO_SECRET", "must be at least %d characters", minSSOSecret)
@@ -470,10 +483,20 @@ func parseHosts(v string) ([]Server, error) {
 			}
 			engine, addr = e, rest
 		}
+		addr, query, hasQuery := strings.Cut(addr, "?")
+		var source netip.Addr
+		if hasQuery {
+			v, ok := strings.CutPrefix(query, "source=")
+			a, err := netip.ParseAddr(v)
+			if !ok || err != nil || a.Zone() != "" {
+				return nil, fmt.Errorf("entry %q: the only option is source=<local IP address>", entry)
+			}
+			source = a
+		}
 		if strings.ContainsAny(addr, "/?@ ") {
 			return nil, fmt.Errorf("entry %q: only a host and port go here", entry)
 		}
-		s := Server{Name: name, Host: addr, Port: engine.Port(), Engine: engine}
+		s := Server{Name: name, Host: addr, Port: engine.Port(), Engine: engine, Source: source}
 		if h, p, err := net.SplitHostPort(addr); err == nil {
 			port, err := parsePort(p)
 			if err != nil {
