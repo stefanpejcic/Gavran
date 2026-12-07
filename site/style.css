@@ -987,6 +987,21 @@ a.card:hover{
 .prose > ul{
   padding-inline-start: 1.1rem;
 }
+.prose h3{
+  margin-block-start: 1.75rem;
+}
+/* screenshots in the docs, framed like the app's own cards */
+.prose .shot{
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  margin-block: 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+.prose > .code{
+  margin-block: 1rem;
+}
 
 .toc{
   position: sticky;

@@ -120,6 +120,7 @@ The name is Serbian for *raven*. Gavran is a sister project of [Golub](https://g
   - [x] Changes: structure editing (columns, indexes, keys), import of CSV, JSON and XLSX, SQL export
   - [x] Admin: roles and privileges, server pages (activity, settings), SSO with temporary roles
   - [x] Published benchmarks against pgAdmin, Adminer and pgweb ([Benchmarks](#gavran-pgadmin-adminer-and-pgweb-on-postgresql))
+- [x] cPanel plugin: next to phpMyAdmin and phpPgAdmin, signed in with the cPanel session, settings and updates in WHM ([Control panels](#control-panels))
 
 ### Not planned
 
@@ -204,6 +205,21 @@ docker run -d --name gavran -p 8080:8080 \
 
 Open `http://localhost:8080` and sign in with a MySQL or MariaDB account. Keep the same `GAVRAN_SECRET_KEY` across restarts and replicas, or everyone is signed out. Put Gavran behind HTTPS, either its own (`GAVRAN_TLS_CERT` and `GAVRAN_TLS_KEY`) or a reverse proxy.
 
+## Control panels
+
+**cPanel & WHM.** A plugin puts Gavran in cPanel's Databases section, next to phpMyAdmin and phpPgAdmin. Users open it the same way, already signed in with their cPanel session, on the cPanel port and without a separate login. It uses the temporary database login cPanel creates for the session, so it reaches only the account's own MySQL and PostgreSQL databases. Administrators change its settings and update it in WHM under Plugins > Gavran, and WHM's Service Manager keeps it running. Install it as root from the release archive:
+
+```sh
+curl -fsSLO https://github.com/stefanpejcic/Gavran/releases/latest/download/gavran-linux-amd64.tar.gz
+tar xzf gavran-linux-amd64.tar.gz && sh cpanel/install.sh
+```
+
+![Gavran next to phpMyAdmin and phpPgAdmin in cPanel's Databases section](site/screens/cpanel-databases.png)
+
+See [cPanel](https://gavrandb.com/docs/#cpanel) in the documentation and [integrations/cpanel](integrations/cpanel) for how it works.
+
+**Other panels** can sign their users in with [single sign-on](#single-sign-on), or embed Gavran under their own session with `GAVRAN_EMBED_SECRET`, as the cPanel plugin does.
+
 ## Configuration
 
 Everything is set with environment variables, checked at startup: a wrong or contradictory value stops Gavran with a message naming the variable.
@@ -217,11 +233,12 @@ Everything is set with environment variables, checked at startup: a wrong or con
 | `GAVRAN_DB_MODE` | `fixed` | `fixed`: one server; `list`: named servers to pick from; `any`: the user types host and port |
 | `GAVRAN_DB_ENGINE` | `mysql` | `mysql` (MySQL and MariaDB) or `postgres`, in `fixed`, `any` and `socket` modes; see [PostgreSQL](#postgresql) |
 | `GAVRAN_DB_HOST`, `GAVRAN_DB_PORT` | port `3306`, `5432` for PostgreSQL | The server, in `fixed` mode |
-| `GAVRAN_DB_HOSTS` | | `name=host:port,...`, in `list` mode; `name=postgres://host:port` adds a PostgreSQL server |
+| `GAVRAN_DB_HOSTS` | | `name=host:port,...`, in `list` mode; `name=postgres://host:port` adds a PostgreSQL server; `?source=IP` after a server sets the local address its connections leave from |
 | `GAVRAN_DB_ALLOW_PRIVATE` | `false` | In `any` mode, allow private and loopback addresses |
 | `GAVRAN_DB_TLS` | `preferred` | `preferred`, `required` or `none` (`none` only for private hosts, never in `any` mode) |
 | `GAVRAN_TLS_CA` | | PEM file with the CA that signed the database server's certificate |
 | `GAVRAN_SSO_SECRET`, `GAVRAN_SSO_ADMIN_USER`, `GAVRAN_SSO_ADMIN_PASSWORD`, `GAVRAN_SSO_GRANTS` | | Single sign-on, see below |
+| `GAVRAN_EMBED_SECRET` | | Lets a panel on this machine serve Gavran under its own session, as the [cPanel plugin](#control-panels) does; at least 32 characters, not in `any` mode |
 | `GAVRAN_SESSION_TTL` | `12h` | How long a sign-in lasts |
 | `GAVRAN_QUERY_TIMEOUT` | `5m` | Longest a statement may run |
 | `GAVRAN_MAX_ROWS` | `1000` | Most rows one page or one result shows |

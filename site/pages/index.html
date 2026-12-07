@@ -11,6 +11,7 @@
                 <div class="b-install">
                   <span>Install with</span>
                   <a href="/download/"><img src="/logos/docker.svg" alt="" width="18" height="18" />Docker</a>
+                  <a href="/docs/#cpanel"><img src="/logos/cpanel.svg" alt="" width="27" height="18" />cPanel</a>
                   <a href="/docs/#single-sign-on"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="7" width="11" height="7" rx="1" /><path d="M5 7V5a3 3 0 0 1 6 0v2" /></svg>Your panel, with SSO</a>
                 </div>
               </div>
@@ -292,6 +293,10 @@
             <details>
               <summary>Can a hosting panel log users in?</summary>
               <p>Yes. With single sign-on the panel sends a signed, single-use token, and Gavran creates a temporary MySQL user that can reach only the databases in that token. The user is dropped on logout and expired ones are swept automatically.</p>
+            </details>
+            <details>
+              <summary>Can I use Gavran on cPanel?</summary>
+              <p>Yes. On a cPanel &amp; WHM server Gavran installs as a plugin and shows up in cPanel's Databases section next to phpMyAdmin and phpPgAdmin, already signed in with the cPanel session. Administrators change its settings and update it in WHM. See <a href="/docs/#cpanel">Gavran on cPanel</a>.</p>
             </details>
             <details>
               <summary>Is Gavran free?</summary>

@@ -10,6 +10,7 @@
         <div class="wrap with-toc">
           <nav class="toc" aria-label="On this page">
             <a href="#install">Install</a>
+            <a href="#cpanel">cPanel</a>
             <a href="#servers">Servers and connection modes</a>
             <a href="#configuration">Configuration</a>
             <a href="#browse-and-edit">Browse and edit</a>
@@ -22,7 +23,34 @@
           </nav>
           <div class="prose">
             <h2 id="install">Install</h2>
-            <p>Gavran is one container. See <a href="/download/">Download</a> for Compose and <code>docker run</code>. It needs only <code>GAVRAN_SECRET_KEY</code> and a server to connect to.</p>
+            <p>Gavran is one container. See <a href="/download/">Download</a> for Compose and <code>docker run</code>. It needs only <code>GAVRAN_SECRET_KEY</code> and a server to connect to. On a cPanel server, install the plugin instead (next section).</p>
+
+            <h2 id="cpanel">cPanel</h2>
+            <p>On a cPanel &amp; WHM server, Gavran installs as a plugin and shows up in cPanel's Databases section, next to phpMyAdmin and phpPgAdmin. Users open it the same way, already signed in with their cPanel session. Administrators change its settings and update it in WHM.</p>
+            <img class="shot" src="/screens/cpanel-databases.png" alt="Gavran next to phpMyAdmin, and Gavran for PostgreSQL next to phpPgAdmin, in cPanel's Databases section" width="737" height="350" loading="lazy" />
+            <h3>How it works</h3>
+            <ul>
+              <li>Gavran opens at <code>https://your-server:2083/cpsess…/3rdparty/gavran/</code> on the cPanel port, inside the user's cPanel session, the way phpMyAdmin does. There is no extra port to open and no extra certificate.</li>
+              <li>It signs in with the temporary database login cPanel creates for that session, the same one phpMyAdmin and phpPgAdmin use. That login reaches only the account's own databases. There is no admin account and no stored password, and logging out of cPanel ends Gavran's session too.</li>
+              <li>The Gavran service listens only on <code>127.0.0.1</code>. A small PHP script, which cpsrvd runs as the cPanel user, passes each request on to it. Exports and imports stream through it without being held in memory.</li>
+              <li>PostgreSQL gets its own icon, <strong>Gavran for PostgreSQL</strong>, when cPanel's PostgreSQL is set up. The account needs at least one PostgreSQL database.</li>
+              <li>User accounts are managed in cPanel, so the User accounts tab is hidden.</li>
+            </ul>
+            <img class="shot" src="/screens/cpanel-gavran.jpg" alt="A table of the account's database, opened in Gavran from cPanel" width="1440" height="900" loading="lazy" />
+            <h3>Install</h3>
+            <p>As root, on cPanel &amp; WHM with the Jupiter theme:</p>
+            <div class="code">
+              <div class="code-bar"><span>shell</span><button class="btn" type="button" data-copy="cpanel-install">Copy</button></div>
+              <pre id="cpanel-install"><code>curl -fsSLO https://github.com/stefanpejcic/Gavran/releases/latest/download/gavran-linux-amd64.tar.gz
+tar xzf gavran-linux-amd64.tar.gz
+sh cpanel/install.sh</code></pre>
+            </div>
+            <p>The installer puts Gavran in <code>/usr/local/gavran</code>, creates the system user <code>gavran</code> and the systemd service <code>gavran</code>, and writes the settings to <code>/etc/gavran.env</code> with new random secrets. It finds MySQL or MariaDB, and PostgreSQL when it is set up. It adds the icons to cPanel, <strong>Plugins &gt; Gavran</strong> to WHM, and Gavran to WHM's Service Manager, which restarts it when it stops answering. Running it again upgrades Gavran and keeps the settings.</p>
+            <h3>Settings in WHM</h3>
+            <p><strong>WHM &gt; Plugins &gt; Gavran</strong> edits the database servers, limits, the internal address and the defaults for language and theme (see <a href="#configuration">Configuration</a>). <strong>Save and restart</strong> checks the settings with Gavran first. If Gavran refuses them, nothing changes. If Gavran doesn't start with the new settings, the old ones are restored. The page also shows whether the service is running, the installed and the latest version, and the service log.</p>
+            <img class="shot" src="/screens/cpanel-whm.png" alt="Gavran's settings page in WHM" width="852" height="916" loading="lazy" />
+            <h3>Update and uninstall</h3>
+            <p>When a newer release is out, the WHM page shows an <strong>Update</strong> button. It downloads the release, checks it against the release's <code>SHA256SUMS</code> and runs the installer from it. If any step fails, the installed version keeps running. From the shell, <code>/usr/local/gavran/cpanel/bin/gavran-update</code> does the same, and <code>--check</code> only compares versions. <code>sh /usr/local/gavran/cpanel/uninstall.sh</code> removes Gavran and keeps <code>/etc/gavran.env</code>; add <code>--purge</code> to remove the settings too.</p>
 
             <h2 id="servers">Servers and connection modes</h2>
             <p><code>GAVRAN_DB_MODE</code> decides how users reach a server:</p>
@@ -46,10 +74,11 @@
                   <tr><td><code>GAVRAN_TRUST_PROXY</code></td><td></td><td>CIDRs of proxies whose X-Forwarded-For is believed</td></tr>
                   <tr><td><code>GAVRAN_DB_MODE</code></td><td><code>fixed</code></td><td><code>fixed</code>, <code>list</code> or <code>any</code></td></tr>
                   <tr><td><code>GAVRAN_DB_HOST</code>, <code>GAVRAN_DB_PORT</code></td><td>port 3306</td><td>The server in <code>fixed</code> mode</td></tr>
-                  <tr><td><code>GAVRAN_DB_HOSTS</code></td><td></td><td>Named servers in <code>list</code> mode</td></tr>
+                  <tr><td><code>GAVRAN_DB_HOSTS</code></td><td></td><td>Named servers in <code>list</code> mode; <code>?source=IP</code> after one sets the local address its connections leave from</td></tr>
                   <tr><td><code>GAVRAN_DB_ALLOW_PRIVATE</code></td><td><code>false</code></td><td>Allow private addresses in <code>any</code> mode</td></tr>
                   <tr><td><code>GAVRAN_DB_TLS</code></td><td><code>preferred</code></td><td><code>preferred</code>, <code>required</code> or <code>none</code></td></tr>
                   <tr><td><code>GAVRAN_TLS_CA</code></td><td></td><td>CA file for the database server's certificate</td></tr>
+                  <tr><td><code>GAVRAN_EMBED_SECRET</code></td><td></td><td>Lets a panel on this machine serve Gavran under its own session, as the <a href="#cpanel">cPanel plugin</a> does; at least 32 characters</td></tr>
                   <tr><td><code>GAVRAN_SESSION_TTL</code></td><td><code>12h</code></td><td>How long a sign-in lasts</td></tr>
                   <tr><td><code>GAVRAN_QUERY_TIMEOUT</code></td><td><code>5m</code></td><td>Longest a statement may run</td></tr>
                   <tr><td><code>GAVRAN_MAX_ROWS</code></td><td><code>1000</code></td><td>Most rows a page or result shows</td></tr>
