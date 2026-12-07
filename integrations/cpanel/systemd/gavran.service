@@ -1,0 +1,29 @@
+[Unit]
+Description=Gavran database client
+Documentation=https://github.com/stefanpejcic/Gavran/tree/main/integrations/cpanel
+After=network-online.target mariadb.service mysqld.service postgresql.service
+Wants=network-online.target
+
+[Service]
+User=gavran
+Group=gavran
+EnvironmentFile=/etc/gavran.env
+ExecStart=/usr/local/gavran/gavran
+Restart=on-failure
+RestartSec=2
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+
+[Install]
+WantedBy=multi-user.target

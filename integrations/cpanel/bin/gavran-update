@@ -1,0 +1,41 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+#   gavran-update --check   prints the installed and the latest released version
+#   gavran-update           installs the latest release, binary and plugin, after checking its SHA-256
+set -eu
+repo=stefanpejcic/Gavran
+prefix=/usr/local/gavran
+
+latest() {
+	curl -fsSL --max-time 15 -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$repo/releases/latest" |
+		sed -n 's/.*"tag_name": *"v\{0,1\}\([^"]*\)".*/\1/p' | head -n 1
+}
+
+installed=$("$prefix/gavran" -version 2>/dev/null || echo none)
+if [ "${1:-}" = "--check" ]; then
+	echo "installed=$installed"
+	echo "latest=$(latest || true)"
+	exit 0
+fi
+
+version=$(latest)
+[ -n "$version" ] || { echo "Could not read the latest release from GitHub." >&2; exit 1; }
+case "$(uname -m)" in
+x86_64) arch=amd64 ;;
+aarch64 | arm64) arch=arm64 ;;
+*) echo "No Gavran build for $(uname -m)." >&2; exit 1 ;;
+esac
+asset=gavran-linux-$arch.tar.gz
+# cPanel mounts /tmp noexec (securetmp), so the new binary is unpacked where it can run.
+install -d -m 755 /usr/local/gavran
+tmp=$(mktemp -d /usr/local/gavran/.update.XXXXXX)
+trap 'rm -rf "$tmp"' EXIT
+base=https://github.com/$repo/releases/download/v$version
+echo "Downloading Gavran $version ($arch)..."
+curl -fsSL --max-time 300 -o "$tmp/$asset" "$base/$asset"
+curl -fsSL --max-time 30 -o "$tmp/SHA256SUMS" "$base/SHA256SUMS"
+(cd "$tmp" && grep " $asset\$" SHA256SUMS | sha256sum -c --quiet -) || { echo "Checksum mismatch: not installing." >&2; exit 1; }
+mkdir "$tmp/x"
+tar -xzf "$tmp/$asset" -C "$tmp/x"
+sh "$tmp/x/cpanel/install.sh"

@@ -1,0 +1,13 @@
+[
+  {
+    "name": "Gavran for PostgreSQL",
+    "type": "link",
+    "icon": "gavran.png",
+    "id": "gavran_pgsql",
+    "group_id": "databases",
+    "featuremanager": true,
+    "order": "4",
+    "uri": "../../3rdparty/gavran/pgsql.php",
+    "target": "_blank"
+  }
+]

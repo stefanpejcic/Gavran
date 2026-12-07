@@ -1,0 +1,10 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Runs a command with the GAVRAN_ settings from /etc/gavran.env (or $GAVRAN_ENV_FILE), as systemd would.
+set -eu
+file=${GAVRAN_ENV_FILE:-/etc/gavran.env}
+for v in $(env | sed -n 's/^\(GAVRAN_[A-Z_]*\)=.*/\1/p'); do unset "$v"; done
+while IFS= read -r line || [ -n "$line" ]; do
+	case "$line" in GAVRAN_*=*) export "$line" ;; esac
+done <"$file"
+exec "$@"

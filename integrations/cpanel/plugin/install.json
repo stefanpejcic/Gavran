@@ -1,0 +1,13 @@
+[
+  {
+    "name": "Gavran",
+    "type": "link",
+    "icon": "gavran.png",
+    "id": "gavran",
+    "group_id": "databases",
+    "featuremanager": true,
+    "order": "2",
+    "uri": "../../3rdparty/gavran/index.php",
+    "target": "_blank"
+  }
+]

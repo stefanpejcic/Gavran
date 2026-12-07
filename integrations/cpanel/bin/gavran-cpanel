@@ -1,0 +1,87 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Puts Gavran in cPanel's Databases section next to phpMyAdmin (and phpPgAdmin when PostgreSQL is set up),
+# served at /cpsess…/3rdparty/gavran/ under the user's cPanel session.
+# Run again after changing GAVRAN_LISTEN, GAVRAN_EMBED_SECRET or GAVRAN_DB_HOSTS in /etc/gavran.env.
+#   gavran-cpanel --remove   takes it out again
+set -eu
+here=$(cd "$(dirname "$0")/.." && pwd)
+app=/usr/local/cpanel/base/3rdparty/gavran
+conf=/etc/gavran/cpanel.json
+plugin=/usr/local/gavran/plugin.tar.gz
+chkserv=/etc/chkserv.d/gavran
+chkconf=/etc/chkserv.d/chkservd.conf
+
+restart_chkservd() {
+	if [ -x /usr/local/cpanel/scripts/restartsrv_chkservd ]; then
+		/usr/local/cpanel/scripts/restartsrv_chkservd >/dev/null 2>&1 || true
+	fi
+}
+
+remove_plugin() {
+	if [ -f "$plugin" ]; then
+		/usr/local/cpanel/scripts/uninstall_plugin "$plugin" --theme=jupiter >/dev/null 2>&1 || true
+		rm -f "$plugin"
+	fi
+}
+
+if [ "${1:-}" = "--remove" ]; then
+	remove_plugin
+	rm -rf "$app" "$conf"
+	if [ -f "$chkserv" ]; then
+		rm -f "$chkserv"
+		[ -f "$chkconf" ] && sed -i '/^gavran:/d' "$chkconf"
+		restart_chkservd
+	fi
+	exit 0
+fi
+
+setting() { sed -n "s/^$1=//p" /etc/gavran.env | tail -n 1; }
+secret=$(setting GAVRAN_EMBED_SECRET)
+listen=$(setting GAVRAN_LISTEN)
+hosts=$(setting GAVRAN_DB_HOSTS)
+[ "${#secret}" -ge 32 ] || { echo "gavran-cpanel: no GAVRAN_EMBED_SECRET in /etc/gavran.env" >&2; exit 1; }
+port=${listen##*:}
+case "$listen" in
+127.0.0.1:* | localhost:*) backend=http://127.0.0.1:$port ;;
+"[::1]:"*) backend=http://[::1]:$port ;;
+*) echo "gavran-cpanel: GAVRAN_LISTEN must be a loopback address like 127.0.0.1:8097, not \"$listen\"" >&2; exit 1 ;;
+esac
+
+umask 022
+install -d -m 755 "$app" /etc/gavran
+install -m 644 "$here/3rdparty/proxy.inc.php" "$here/3rdparty/index.php" "$here/3rdparty/pgsql.php" "$app/"
+install -m 644 "$here/3rdparty/user.ini" "$app/.user.ini"
+case ",$hosts" in *,PostgreSQL=*) ;; *) rm -f "$app/pgsql.php" ;; esac
+
+# Readable by every cPanel user on purpose: the proxy runs as them. The secret only lets someone hand
+# Gavran a database login they already hold.
+printf '{"backend": "%s", "secret": "%s"}\n' "$backend" "$secret" >"$conf.new"
+chmod 644 "$conf.new"
+mv -f "$conf.new" "$conf"
+
+# The icons: Gavran next to phpMyAdmin, and Gavran for PostgreSQL next to phpPgAdmin when that server is listed.
+remove_plugin
+tmp=$(mktemp -d /usr/local/gavran/.plugin.XXXXXX)
+trap 'rm -rf "$tmp"' EXIT
+cp "$here/plugin/gavran.png" "$tmp/"
+if [ -f "$app/pgsql.php" ]; then
+	# both entries in one install.json, the second one's array merged into the first
+	{ sed '$d' "$here/plugin/install.json" | sed '$s/}$/},/'; sed '1d' "$here/plugin/install-pgsql.json"; } >"$tmp/install.json"
+else
+	cp "$here/plugin/install.json" "$tmp/install.json"
+fi
+tar -C "$tmp" -czf "$plugin" install.json gavran.png
+/usr/local/cpanel/scripts/install_plugin "$plugin" --theme=jupiter >/dev/null
+
+# WHM's service monitor (Service Manager, chkservd) asks Gavran's health check every few minutes,
+# restarts Gavran when it does not answer, and lists it next to cPanel's own services.
+# An administrator who turned monitoring off in WHM keeps it off.
+line="service[gavran]=$port,GET /healthz HTTP/1.0,HTTP/1..,/usr/bin/systemctl restart gavran.service,gavran,gavran"
+if [ -d /etc/chkserv.d ] && { [ ! -f "$chkserv" ] || [ "$(cat "$chkserv")" != "$line" ] || ! grep -q '^gavran:' "$chkconf" 2>/dev/null; }; then
+	printf '%s\n' "$line" >"$chkserv"
+	chmod 644 "$chkserv"
+	grep -q '^gavran:' "$chkconf" 2>/dev/null || printf 'gavran:1\n' >>"$chkconf"
+	restart_chkservd
+fi
