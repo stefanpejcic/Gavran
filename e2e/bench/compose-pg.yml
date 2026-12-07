@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# PostgreSQL clients for the README benchmark, all reading postgres17 of the e2e stack on its private network.
+# Adminer comes from compose.yml, it serves both engines. Load the table with pg-big.sql first, then:
+# BENCH_GAVRAN_SECRET=$(openssl rand -base64 32) BENCH_PGADMIN_PASSWORD=... podman-compose -f bench/compose-pg.yml up -d
+# Gavran has no release with PostgreSQL yet: build the image from the commit named in the README.
+
+networks:
+  e2e:
+    external: true
+    name: gavran-e2e_default
+
+services:
+  gavran-pg:
+    image: localhost/gavran-bench:fa73d29
+    container_name: bench-gavran-pg
+    environment:
+      GAVRAN_DB_ENGINE: postgres
+      GAVRAN_DB_HOST: postgres17
+      GAVRAN_DB_TLS: none
+      GAVRAN_SECRET_KEY: ${BENCH_GAVRAN_SECRET:?set BENCH_GAVRAN_SECRET}
+    ports:
+      - "127.0.0.1:18113:8080"
+    networks: [e2e]
+
+  pgadmin:
+    # the default image: server mode with its own sign-in, gunicorn
+    image: docker.io/dpage/pgadmin4:9.19.0
+    container_name: bench-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: bench@example.com
+      PGADMIN_DEFAULT_PASSWORD: ${BENCH_PGADMIN_PASSWORD:?set BENCH_PGADMIN_PASSWORD}
+    ports:
+      - "127.0.0.1:18114:80"
+    networks: [e2e]
+
+  pgweb:
+    # sessions mode, so each user signs in with their own role; without it pgweb shares one connection
+    image: docker.io/sosedoff/pgweb:0.17.0
+    container_name: bench-pgweb
+    command: ["pgweb", "--bind=0.0.0.0", "--listen=8081", "--sessions"]
+    ports:
+      - "127.0.0.1:18115:8081"
+    networks: [e2e]
