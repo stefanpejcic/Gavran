@@ -32,6 +32,24 @@ type Structure struct {
 
 // ReadStructure reads a table, view or materialized view of a schema.
 func ReadStructure(ctx context.Context, db *sql.DB, nsp, table string) (Structure, error) {
+	s, err := ReadRowShape(ctx, db, nsp, table)
+	if err != nil {
+		return s, err
+	}
+	if s.Constraints, err = constraintIndexes(ctx, db, nsp, table); err != nil {
+		return s, err
+	}
+	if s.ForeignKeys, err = foreignKeys(ctx, db, nsp, table); err != nil {
+		return s, err
+	}
+	if s.Triggers, err = triggers(ctx, db, nsp, table); err != nil {
+		return s, err
+	}
+	return s, nil
+}
+
+// ReadRowShape reads only what browsing rows needs: the kind and comment, the columns and the indexes that give the row key.
+func ReadRowShape(ctx context.Context, db *sql.DB, nsp, table string) (Structure, error) {
 	var s Structure
 	var kind string
 	err := db.QueryRowContext(ctx, `SELECT c.relkind, COALESCE(obj_description(c.oid, 'pg_class'), '') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -44,19 +62,10 @@ func ReadStructure(ctx context.Context, db *sql.DB, nsp, table string) (Structur
 	}
 	s.View = kind == "v" || kind == "m"
 	s.Kind = kind
-	if s.Constraints, err = constraintIndexes(ctx, db, nsp, table); err != nil {
-		return s, err
-	}
 	if s.Columns, err = columns(ctx, db, nsp, table); err != nil {
 		return s, err
 	}
 	if s.Indexes, err = indexes(ctx, db, nsp, table); err != nil {
-		return s, err
-	}
-	if s.ForeignKeys, err = foreignKeys(ctx, db, nsp, table); err != nil {
-		return s, err
-	}
-	if s.Triggers, err = triggers(ctx, db, nsp, table); err != nil {
 		return s, err
 	}
 	s.Key = RowKey(s.Columns, s.Indexes)

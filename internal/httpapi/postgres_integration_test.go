@@ -7,11 +7,14 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -19,6 +22,7 @@ import (
 
 	"github.com/stefanpejcic/gavran/internal/config"
 	"github.com/stefanpejcic/gavran/internal/dbx"
+	"github.com/stefanpejcic/gavran/internal/pg"
 )
 
 // itPGServer serves the PostgreSQL servers of GAVRAN_IT_PG_SERVERS in list mode, named by host:port.
@@ -922,6 +926,55 @@ func TestIntegrationPostgresRoles(t *testing.T) {
 			}
 			if code := carol.do("POST", "/api/users/option", `{"user":"dave_pg","option":"lock"}`, &res); code != 200 || res.SQL != `ALTER ROLE "dave_pg" WITH NOLOGIN` {
 				t.Errorf("lock %d %+v", code, res)
+			}
+		})
+	}
+}
+
+func TestIntegrationPostgresRowShape(t *testing.T) {
+	o, names := itPGServer(t)
+	for _, name := range names {
+		t.Run(name, func(t *testing.T) {
+			pgExec(t, o, name, "", "DROP DATABASE IF EXISTS alice_pg_shape WITH (FORCE)", "CREATE DATABASE alice_pg_shape")
+			defer pgExec(t, o, name, "", "DROP DATABASE IF EXISTS alice_pg_shape WITH (FORCE)")
+			pgExec(t, o, name, "alice_pg_shape",
+				"CREATE TABLE parents (id int PRIMARY KEY)",
+				"CREATE TABLE kids (id int PRIMARY KEY, parent int REFERENCES parents (id), note text)",
+				"CREATE FUNCTION touch() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RETURN NEW; END$$",
+				"CREATE TRIGGER kids_touch BEFORE UPDATE ON kids FOR EACH ROW EXECUTE FUNCTION touch()",
+				"CREATE TABLE loose (a int, b text)",
+				"CREATE VIEW kid_notes AS SELECT id, note FROM kids")
+			var target dbx.Target
+			for _, s := range o.Servers {
+				if s.Name == name {
+					target = dbx.Target{Host: s.Host, Port: s.Port, Engine: config.EnginePostgres, Database: "alice_pg_shape"}
+				}
+			}
+			db, err := o.Opener.Open(context.Background(), target, "alice", itPassword())
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer db.Close()
+			ctx := context.Background()
+			for _, table := range []string{"kids", "loose", "kid_notes"} {
+				full, err := pg.ReadStructure(ctx, db, "public", table)
+				if err != nil {
+					t.Fatal(err)
+				}
+				shape, err := pg.ReadRowShape(ctx, db, "public", table)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !reflect.DeepEqual(shape.Columns, full.Columns) || !slices.Equal(shape.Key, full.Key) || shape.View != full.View || shape.Kind != full.Kind {
+					t.Errorf("%s: row shape %+v differs from the structure %+v", table, shape, full)
+				}
+				// browsing needs neither, so they are not read
+				if shape.ForeignKeys != nil || shape.Triggers != nil {
+					t.Errorf("%s: row shape read keys or triggers %+v", table, shape)
+				}
+			}
+			if _, err := pg.ReadRowShape(ctx, db, "public", "missing"); !errors.Is(err, pg.ErrNotFound) {
+				t.Errorf("missing table: %v", err)
 			}
 		})
 	}

@@ -37,7 +37,8 @@ type structure struct {
 	constraints map[string]bool
 }
 
-func loadStructure(ctx context.Context, db *sql.DB, database, table string) (structure, error) {
+// loadStructure reads the whole table; with full false only what browsing rows needs, without keys and triggers.
+func loadStructure(ctx context.Context, db *sql.DB, database, table string, full bool) (structure, error) {
 	var s structure
 	var err error
 	if s.Columns, err = schema.Columns(ctx, db, database, table); err != nil {
@@ -49,11 +50,13 @@ func loadStructure(ctx context.Context, db *sql.DB, database, table string) (str
 	if s.Indexes, err = schema.Indexes(ctx, db, database, table); err != nil {
 		return s, err
 	}
-	if s.ForeignKeys, err = schema.ForeignKeys(ctx, db, database, table); err != nil {
-		return s, err
-	}
-	if s.Triggers, err = schema.Triggers(ctx, db, database, table); err != nil {
-		return s, err
+	if full {
+		if s.ForeignKeys, err = schema.ForeignKeys(ctx, db, database, table); err != nil {
+			return s, err
+		}
+		if s.Triggers, err = schema.Triggers(ctx, db, database, table); err != nil {
+			return s, err
+		}
 	}
 	if s.View, err = schema.IsView(ctx, db, database, table); err != nil {
 		return s, err
@@ -68,6 +71,15 @@ var errNotFound = errors.New("not found")
 
 // withTable loads the table's structure for row handlers, under the query timeout.
 func (d *dataAPI) withTable(next func(http.ResponseWriter, *http.Request, conn, browse.Table, structure)) http.HandlerFunc {
+	return d.tableHandler(true, next)
+}
+
+// withRowShape is withTable for reading rows, which runs on every page, sort and filter and needs only columns and key.
+func (d *dataAPI) withRowShape(next func(http.ResponseWriter, *http.Request, conn, browse.Table, structure)) http.HandlerFunc {
+	return d.tableHandler(false, next)
+}
+
+func (d *dataAPI) tableHandler(full bool, next func(http.ResponseWriter, *http.Request, conn, browse.Table, structure)) http.HandlerFunc {
 	return d.withDB(func(w http.ResponseWriter, r *http.Request, c conn) {
 		ctx, cancel := d.timeout(r.Context())
 		defer cancel()
@@ -80,7 +92,11 @@ func (d *dataAPI) withTable(next func(http.ResponseWriter, *http.Request, conn, 
 				return
 			}
 			nsp := tableSchema(r)
-			ps, err := pg.ReadStructure(ctx, db, nsp, table)
+			read := pg.ReadStructure
+			if !full {
+				read = pg.ReadRowShape
+			}
+			ps, err := read(ctx, db, nsp, table)
 			if errors.Is(err, pg.ErrNotFound) {
 				writeError(w, http.StatusNotFound, "schema.table_not_found")
 				return
@@ -95,7 +111,7 @@ func (d *dataAPI) withTable(next func(http.ResponseWriter, *http.Request, conn, 
 			next(w, r, c, browse.Table{Database: database, Schema: nsp, Name: table, Columns: s.Columns, Key: s.Key, Postgres: true}, s)
 			return
 		}
-		s, err := loadStructure(ctx, c.db, database, table)
+		s, err := loadStructure(ctx, c.db, database, table, full)
 		if errors.Is(err, errNotFound) {
 			writeError(w, http.StatusNotFound, "schema.table_not_found")
 			return
@@ -376,7 +392,7 @@ func (d *dataAPI) downloadValue(w http.ResponseWriter, r *http.Request, c conn, 
 func (d *dataAPI) rowRoutes(mux *http.ServeMux) {
 	base := "/api/databases/{db}/tables/{table}"
 	mux.HandleFunc("GET "+base+"/structure", d.withTable(d.structure))
-	mux.HandleFunc("POST "+base+"/rows/query", d.withTable(d.queryRows))
+	mux.HandleFunc("POST "+base+"/rows/query", d.withRowShape(d.queryRows))
 	mux.HandleFunc("POST "+base+"/rows", d.withTable(d.insertRow))
 	mux.HandleFunc("POST "+base+"/rows/update", d.withTable(d.updateRow))
 	mux.HandleFunc("POST "+base+"/rows/delete", d.withTable(d.deleteRows))
