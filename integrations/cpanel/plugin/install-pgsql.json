@@ -6,7 +6,7 @@
     "id": "gavran_pgsql",
     "group_id": "databases",
     "featuremanager": true,
-    "order": "4",
+    "order": "8",
     "uri": "../../3rdparty/gavran/pgsql.php",
     "target": "_blank"
   }
