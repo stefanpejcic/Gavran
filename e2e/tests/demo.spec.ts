@@ -2,11 +2,16 @@
 
 import { expect, test, type Page } from '@playwright/test';
 
-// the service worker answers deep links only once the start page has installed it
-async function start(page: Page, path: string) {
+// the service worker answers deep links only once the start page has installed it; MySQL comes first in the list
+async function signIn(page: Page) {
   await page.goto('/');
   await expect(page.getByTestId('demo-banner')).toBeVisible();
+  await page.getByTestId('login-submit').click();
   await expect(page.getByTestId('nav-databases')).toContainText('shop');
+}
+
+async function start(page: Page, path: string) {
+  await signIn(page);
   await page.goto(path);
 }
 
@@ -20,8 +25,7 @@ async function editor(page: Page, sql: string) {
 test('the demo runs the real interface on a database in the browser', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/');
-  await expect(page.getByTestId('demo-banner')).toBeVisible();
+  await signIn(page);
   await page.getByTestId('top-tab-databases').click();
   await expect(page.getByTestId('db-table')).toContainText('shop');
   await expect(page.getByTestId('db-table')).toContainText('library');
@@ -68,10 +72,7 @@ test('the demo runs the real interface on a database in the browser', async ({ p
 });
 
 test('the demo exports a database', async ({ page }) => {
-  // a plain static host has no page at /db/shop until the service worker is in place
-  await page.goto('/');
-  await expect(page.getByTestId('demo-banner')).toBeVisible();
-  await page.goto('/db/shop');
+  await start(page, '/db/shop');
   await page.getByTestId('db-tab-export').click();
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-form-submit').click()]);
   expect(download.suggestedFilename()).toMatch(/^shop-.*\.sql$/);

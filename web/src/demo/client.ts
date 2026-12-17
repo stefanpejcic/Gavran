@@ -61,7 +61,7 @@ export async function startDemo(): Promise<boolean> {
 
 export async function resetDemo(): Promise<void> {
   await fetch('/api/demo/reset', { method: 'POST' });
-  location.assign('/');
+  location.assign(withBase('/'));
 }
 
 // Chrome sends downloads past the service worker, so links to API files are fetched here and saved from memory

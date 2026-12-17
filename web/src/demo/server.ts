@@ -9,7 +9,6 @@ import { destructive, Session, splitStatements } from './query';
 import { readView, saveView, type ViewBody } from './views';
 import { DemoUsers, type UserBody } from './users';
 
-const SERVER_NAME = 'Demo';
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const none = () => new Response(null, { status: 204 });
 
@@ -21,7 +20,6 @@ export interface Answer {
 }
 
 export class DemoServer {
-  private loggedOut = false;
   private users = new DemoUsers();
 
   constructor(public engine: Engine) {}
@@ -43,10 +41,6 @@ export class DemoServer {
     }
   }
 
-  private session() {
-    return { user: 'demo', server: SERVER_NAME, csrf: 'demo' };
-  }
-
   private async body<T>(req: Request): Promise<T> {
     try {
       return (await req.json()) as T;
@@ -60,18 +54,6 @@ export class DemoServer {
     const m = req.method;
     const e = this.engine;
     if (path === '/healthz') return json(200, { status: 'ok', version: 'demo' });
-    if (path === '/api/config') return json(200, { mode: 'fixed', servers: [], sso: false });
-    if (path === '/api/login' && m === 'POST') {
-      this.loggedOut = false;
-      return json(200, this.session());
-    }
-    if (path === '/api/demo/reset' && m === 'POST') return json(200, { ok: true });
-    if (this.loggedOut) return json(401, { error: 'auth.required' });
-    if (path === '/api/session') return json(200, this.session());
-    if (path === '/api/logout' && m === 'POST') {
-      this.loggedOut = true;
-      return none();
-    }
     if (path === '/api/server') return json(200, { server: { flavor: 'mysql', version: '8.4.0', major: 8, minor: 4, patch: 0 }, name: 'MySQL 8.4.0', account: 'demo@%' });
     if (path === '/api/server/info') {
       const server = {

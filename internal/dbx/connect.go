@@ -60,6 +60,8 @@ type Connector struct {
 	Guard        bool
 	AllowPrivate bool
 	Lookup       LookupFunc
+	// Dial replaces the network for PostgreSQL, whose server runs in the browser in the demo.
+	Dial func(ctx context.Context, network, addr string) (net.Conn, error)
 	// MaxConns caps the pool of one session.
 	MaxConns int
 }
@@ -177,7 +179,9 @@ func (c *Connector) postgresConfig(t Target, user, password string) (*pgx.ConnCo
 			cfg.Fallbacks = []*pgconn.FallbackConfig{{Host: cfg.Host, Port: cfg.Port}}
 		}
 	}
-	if c.Guard {
+	if c.Dial != nil {
+		cfg.DialFunc = c.Dial
+	} else if c.Guard {
 		lookup := c.Lookup
 		if lookup == nil {
 			lookup = systemLookup

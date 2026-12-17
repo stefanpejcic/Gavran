@@ -17,8 +17,13 @@
   let server = $state(remembered.server ?? '');
   let host = $state(remembered.host ?? '');
   let port = $state(remembered.port ? String(remembered.port) : '');
-  let user = $state(remembered.user ?? '');
-  let password = $state('');
+  // The demo comes with its account filled in, on either server. Any password does there; this one is long and unique
+  // because browsers warn about simple ones found in leaks.
+  const [demo, demoPassword] = import.meta.env.MODE === 'demo' ? ['demo', 'raven-nest-27-quiet-harbor'] : ['', ''];
+  let Picker = $state<typeof import('./demo/ServerPicker.svelte').default>();
+  if (import.meta.env.MODE === 'demo') void import('./demo/ServerPicker.svelte').then((m) => (Picker = m.default));
+  let user = $state(remembered.user || demo);
+  let password = $state(demoPassword);
   let busy = $state(false);
   // kept as the raw error so the message follows a language switch
   let failure = $state<unknown>(null);
@@ -55,7 +60,7 @@
         password,
       });
       saveRemembered({ server, host: host.trim(), port: p, user });
-      password = '';
+      password = demoPassword;
     } catch (err) {
       failure = err;
     } finally {
@@ -75,7 +80,9 @@
       <h1>{t('login.title')}</h1>
     </div>
 
-    {#if mode === 'list'}
+    {#if mode === 'list' && Picker}
+      <Picker label={t('login.server')} {servers} bind:value={server} />
+    {:else if mode === 'list'}
       <label>
         <span>{t('login.server')}</span>
         <select bind:value={server} name="server" data-testid="login-server">

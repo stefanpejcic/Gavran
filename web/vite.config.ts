@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, join } from 'node:path';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
+import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 
@@ -18,9 +21,28 @@ const demo = defineConfig({
   build: { outDir: 'dist-demo', emptyOutDir: true, assetsInlineLimit: 0 },
 });
 
+// The PostgreSQL half of the demo: Gavran's Go API built for the browser, and PostgreSQL itself from PGlite. They are
+// gzipped here because static hosts do not compress every file type.
+const postgresDemo = (): Plugin => ({
+  name: 'postgres-demo',
+  resolveId: (id) => (id === 'virtual:wasm-exec' ? join(execFileSync('go', ['env', 'GOROOT'], { encoding: 'utf8' }).trim(), 'lib/wasm/wasm_exec.js') : undefined),
+  // PGlite names its files next to its module; the worker passes them in, so they must not be inlined as well
+  transform: (code, id) => (id.includes('@electric-sql/pglite') ? { code: code.replace(/new URL\((["'`])[^"'`]*\1,\s*import\.meta\.url\)/g, "new URL('about:blank')").replaceAll('import.meta.url', "''"), map: null } : undefined),
+  closeBundle() {
+    const tmp = mkdtempSync(join(tmpdir(), 'gavran-demo-'));
+    const api = join(tmp, 'gavran.wasm');
+    execFileSync('go', ['build', '-trimpath', '-ldflags', '-s -w', '-o', api, './cmd/gavran-demo'], { cwd: '..', stdio: 'inherit', env: { ...process.env, GOOS: 'js', GOARCH: 'wasm' } });
+    const pglite = 'node_modules/@electric-sql/pglite/dist';
+    for (const file of [api, ...['pglite.wasm', 'initdb.wasm', 'pglite.data'].map((f) => join(pglite, f))]) {
+      writeFileSync(join('dist-demo', `${basename(file)}.gz`), gzipSync(readFileSync(file), { level: 9 }));
+    }
+    rmSync(tmp, { recursive: true });
+  },
+});
+
 // one classic script with everything inlined, since a service worker cannot share the app's chunks
 const demoWorker = defineConfig({
-  plugins: [svelte()],
+  plugins: [svelte(), postgresDemo()],
   build: {
     outDir: 'dist-demo',
     emptyOutDir: false,

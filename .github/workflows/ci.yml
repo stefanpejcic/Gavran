@@ -171,6 +171,10 @@ jobs:
           cache-dependency-path: |
             web/package-lock.json
             e2e/package-lock.json
+      # the PostgreSQL half of the demo is Gavran's own Go code
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
       - name: build the demo
         working-directory: web
         run: |

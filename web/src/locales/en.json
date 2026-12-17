@@ -156,7 +156,7 @@
   "sql.explain": "Explain",
   "sql.cancel": "Cancel query",
   "sql.running": "Running… {seconds} s",
-  "sql.hint": "Statements run as your MySQL account, one after another.",
+  "sql.hint": "Statements run as your database account, one after another.",
   "sql.confirm_title": "Run destructive statements?",
   "sql.confirm_text": "These statements drop, truncate or change every row:",
   "sql.run_anyway": "Run anyway",

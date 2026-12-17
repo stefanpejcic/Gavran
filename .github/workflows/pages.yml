@@ -9,6 +9,8 @@ on:
       - site/**
       # the demo is the app itself, built for the browser
       - web/**
+      - cmd/gavran-demo/**
+      - internal/**
       - VERSION
       - web/src/theme/**
       - .github/workflows/pages.yml
@@ -84,6 +86,10 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: web/package-lock.json
+      # the PostgreSQL half of the demo is Gavran's own Go code
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
       - run: npm ci
       # served from the demo repo's folder of the Pages address
       - run: DEMO_BASE="/${DEMO_REPO#*/}/" npm run build:demo
