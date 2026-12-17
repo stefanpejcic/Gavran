@@ -106,8 +106,8 @@ All three clients read the same MySQL 8.4 on the same server: a table of 10,000,
 
 | | Gavran 0.1.0 | phpMyAdmin 5.2.3 | Adminer 6.3.1 |
 |---|---|---|---|
-| Image download (amd64) | **5.8 MB** | 197 MB | 54.3 MB |
-| Image unpacked | **14.3 MB** | 589 MB | 175 MB |
+| Image download (amd64) | **6.9 MB**³ | 197 MB | 54.3 MB |
+| Image unpacked | **18.5 MB**³ | 589 MB | 175 MB |
 | RAM at idle | **3.6 MB** | 26 MB | 22 MB |
 | Peak RAM, 10 users | **10 MB** | 104 MB | 26 MB |
 | First 50 rows of the 10M-row table, 10 users | **313 req/s**, 31 ms | 45 req/s, 218 ms | 50 req/s, 197 ms |
@@ -121,6 +121,8 @@ All three clients read the same MySQL 8.4 on the same server: a table of 10,000,
 ¹ phpMyAdmin's default time limit ends the export with "Maximum execution time of 600 seconds exceeded", written into the file. Its peak RAM was 55 MB.
 
 ² 0.1.0 asks for the database's table list again and again while a table is open. That is fixed since 0.1.1: the same session is 244 KB in 25 requests.
+
+³ Image sizes are of Gavran 0.2.0, the first release with PostgreSQL; the other rows were measured on 0.1.0.
 
 Gavran **streams exports and page results** instead of building them in memory, so a dump of any size takes the same few megabytes, and it **keeps no PHP process per request**, so memory stays flat as users are added.
 
