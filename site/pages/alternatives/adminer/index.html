@@ -1,0 +1,140 @@
+<!--meta {"title":"Gavran vs Adminer","description":"Gavran or Adminer: how the two lightweight database clients compare on features, memory, speed, exports and setup, and how to switch.","nav":"-"} -->
+      <header class="page-head waves">
+        <div class="wrap">
+          <h1>Gavran vs Adminer</h1>
+          <p>Adminer is a full database client in a single PHP file. Gavran shares the idea of keeping it small, without PHP. Here is an honest comparison.</p>
+        </div>
+      </header>
+
+      <section class="b-stats" aria-label="Gavran compared with Adminer">
+        <div class="wrap b-stats-grid">
+          <div><strong>9×</strong><span>smaller image to download</span></div>
+          <div><strong>6×</strong><span>less memory at idle</span></div>
+          <div><strong>6×</strong><span>more pages per second</span></div>
+          <div><strong>4×</strong><span>faster export of 10M rows</span></div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="wrap split even">
+          <div>
+            <h2>Choose Gavran if</h2>
+            <ul class="checklist">
+              <li><span><strong>You want no PHP.</strong> One Go binary in a container, with nothing else to install or keep up to date.</span></li>
+              <li><span><strong>You export large PostgreSQL tables.</strong> Gavran streams them in 18 MB of memory, where Adminer needs 2.2 GB for 10 million rows.</span></li>
+              <li><span><strong>Your users need a friendlier interface,</strong> with autocomplete, inline editing, themes, a phone layout and the SQL of every change.</span></li>
+              <li><span><strong>You sign users in from a panel.</strong> Single sign-on is built in.</span></li>
+            </ul>
+          </div>
+          <div>
+            <h2>Choose Adminer if</h2>
+            <ul class="checklist">
+              <li><span><strong>You have a server with PHP</strong> and want to drop in one file.</span></li>
+              <li><span><strong>You use other databases.</strong> Adminer also works with SQLite, MS SQL, Oracle and more.</span></li>
+              <li><span><strong>Every kilobyte to the browser counts.</strong> Adminer's pages are the smallest of all we measured.</span></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="section alt">
+        <div class="wrap">
+          <h2>Measured side by side</h2>
+          <p class="intro">Gavran 0.1.0 and Adminer 6.3.1 reading the same MySQL 8.4 on the same server, each from its official image. Bars are drawn to scale.</p>
+          <div class="bars" style="margin-top: 2rem">
+            <figure>
+              <figcaption>Image download <span>smaller is better</span></figcaption>
+              <ul>
+                <li class="us" style="--v: 10.7%"><span class="app"><img src="/favicon.svg" alt="" width="20" height="20" />Gavran</span><span class="bar"></span><b>5.8 MB</b></li>
+                <li style="--v: 100.0%"><span class="app">Adminer</span><span class="bar"></span><b>54.3 MB</b></li>
+              </ul>
+            </figure>
+            <figure>
+              <figcaption>Table pages per second <span>bigger is better</span></figcaption>
+              <ul>
+                <li class="us" style="--v: 100.0%"><span class="app"><img src="/favicon.svg" alt="" width="20" height="20" />Gavran</span><span class="bar"></span><b>313</b></li>
+                <li style="--v: 16.0%"><span class="app">Adminer</span><span class="bar"></span><b>50</b></li>
+              </ul>
+            </figure>
+            <figure>
+              <figcaption>SQL export of 10 million rows <span>smaller is better</span></figcaption>
+              <ul>
+                <li class="us" style="--v: 25.5%"><span class="app"><img src="/favicon.svg" alt="" width="20" height="20" />Gavran</span><span class="bar"></span><b>27 s</b></li>
+                <li style="--v: 100.0%"><span class="app">Adminer</span><span class="bar"></span><b>106 s</b></li>
+              </ul>
+            </figure>
+          </div>
+          <div class="table-wrap" style="margin-top: 1.5rem">
+            <table class="num">
+              <thead><tr><th scope="col"></th><th scope="col"><span class="app"><img src="/favicon.svg" alt="" width="20" height="20" />Gavran</span></th><th scope="col">Adminer</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Image download</th><td class="best">5.8 MB</td><td>54.3 MB</td></tr>
+                <tr><th scope="row">Image unpacked</th><td class="best">14.3 MB</td><td>175 MB</td></tr>
+                <tr><th scope="row">Memory at idle</th><td class="best">3.6 MB</td><td>22 MB</td></tr>
+                <tr><th scope="row">Peak memory, 10 users</th><td class="best">10 MB</td><td>26 MB</td></tr>
+                <tr><th scope="row">First 50 rows of 10 million, 10 users</th><td class="best">313 req/s, 31 ms</td><td>50 req/s, 197 ms</td></tr>
+                <tr><th scope="row">SQL export of 10 million rows, MySQL</th><td class="best">27 s, 16 MB of memory</td><td>106 s, 33 MB of memory</td></tr>
+                <tr><th scope="row">SQL export of 10 million rows, PostgreSQL</th><td class="best">31 s, 18 MB of memory</td><td>102 s, 2.2 GB of memory</td></tr>
+                <tr><th scope="row">Login page download</th><td>227 KB</td><td class="best">23 KB</td></tr>
+                <tr><th scope="row">Sign in to the start page</th><td>143 ms</td><td class="best">130 ms</td></tr>
+                <tr><th scope="row">Open the 10M-row table</th><td>105 ms</td><td class="best">71 ms</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="fine">Adminer ran on PHP's own web server, as its image does. 0.2.0, with PostgreSQL, is 6.9 MB to download. <a href="https://github.com/stefanpejcic/Gavran#benchmarks">Method and scripts</a>.</p>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="wrap">
+          <h2>Features</h2>
+          <p class="intro">What each client offers out of the box.</p>
+          <div class="table-wrap" style="margin-top: 1.5rem">
+            <table class="compare">
+              <thead><tr><th scope="col"></th><th scope="col"><span class="app"><img src="/favicon.svg" alt="" width="20" height="20" />Gavran</span></th><th scope="col">Adminer</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">MySQL, MariaDB, PostgreSQL</th><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+                <tr><th scope="row">Other databases</th><td class="no">No</td><td class="yes">SQLite, MS SQL, Oracle and more</td></tr>
+                <tr><th scope="row">Browse, edit, SQL, structure</th><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+                <tr><th scope="row">Autocomplete in the SQL editor</th><td class="yes">Yes</td><td class="some">With a plugin</td></tr>
+                <tr><th scope="row">Export</th><td class="yes">SQL, CSV, JSON, Markdown, Excel</td><td class="yes">SQL, CSV, TSV</td></tr>
+                <tr><th scope="row">Users and privileges</th><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+                <tr><th scope="row">Designer, charts, query builder</th><td class="yes">On MySQL and MariaDB</td><td class="some">Schema diagram</td></tr>
+                <tr><th scope="row">Single sign-on</th><td class="yes">Built in</td><td class="some">With a plugin</td></tr>
+                <tr><th scope="row">Runs on</th><td>Any container host</td><td>Any web server with PHP</td></tr>
+                <tr><th scope="row">Languages</th><td>{{languages}}</td><td class="best">Many more</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="section alt">
+        <div class="wrap split even">
+          <div>
+            <h2>Switching from Adminer</h2>
+            <p class="intro">Your data stays on the database server, so nothing moves. Run both side by side for as long as you like.</p>
+          </div>
+          <ol class="steps">
+            <li><strong>Start Gavran</strong> with the same database server. <a href="/docs/installation/">Installation</a></li>
+            <li><strong>Pick how servers are chosen:</strong> one server, a list, or any host as in Adminer. <a href="/docs/servers/">Servers</a></li>
+            <li><strong>Let users sign in</strong> with the same database accounts.</li>
+            <li><strong>Remove the PHP file</strong> when everyone has moved over.</li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="wrap narrow">
+          <h2>Questions</h2>
+          <details>
+            <summary>Is Gavran as small as Adminer?</summary>
+            <p>The Adminer file itself is smaller, but it needs PHP and a web server around it. As containers, Gavran is a ninth of the download.</p>
+          </details>
+          <details>
+            <summary>Can users type any server, as in Adminer?</summary>
+            <p>Yes, with <code>GAVRAN_DB_MODE=any</code>. Private and cloud metadata addresses are refused unless you allow them.</p>
+          </details>
+          <p class="fine">Gavran is not affiliated with or endorsed by the Adminer project.</p>
+        </div>
+      </section>

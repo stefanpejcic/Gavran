@@ -1,6 +1,6 @@
 ---
 name: gavran-dev
-description: Use when working on Gavran (github.com/stefanpejcic/Gavran), the Go web client for MySQL and MariaDB (phpMyAdmin alternative): plan, v0 scope, architecture, SSO with temporary MySQL users, code conventions, testing, CI and GHCR release workflow.
+description: Use when working on Gavran (github.com/stefanpejcic/Gavran), the Go web client for MySQL, MariaDB and PostgreSQL (phpMyAdmin alternative): plan, v0 scope, architecture, SSO with temporary MySQL users, code conventions, testing, CI and GHCR release workflow.
 ---
 
 # Gavran development
@@ -17,7 +17,7 @@ Gavran (Serbian for *raven*) is a lightweight, stateless web client for MySQL an
 ## Hard rules
 
 1. **Comments are single-line only**, short, human, explaining why. No AI tells, no emoji, no exhaustive docstrings. Exported Go identifiers get a one-line doc comment.
-2. **Panel-agnostic.** Do not name any specific hosting panel in code, docs or commits.
+2. **Panel-agnostic core.** Code under `internal/` and `web/` names no hosting panel. The README and the site name cPanel and OpenPanel, which have an integration (the user's decision, 2026-12-17).
 3. **Minimal, targeted changes.** One concern per commit.
 4. **Test first.** Failing Go test or Playwright test first, then the smallest code that passes.
 5. **Stateless.** No database of its own, no files written at runtime, all config via env, restart safe at any time. Settings, query history and saved queries live in the browser (localStorage), never on the server.
@@ -155,6 +155,11 @@ Conventional style, English, short subject: `feat(auth): add SSO temporary users
 - The panel proxies `/gavran/mysql/` and `/gavran/postgresql/` to the container with X-Gavran-Embed-* headers; secrets in `/etc/openpanel/gavran/gavran.env`. The admin panel starts the container when the module is on and removes it when it is off.
 - Known: the SQL editor's draft is shared between the MySQL and PostgreSQL pages of one panel, and the SQL page says "your MySQL account" on PostgreSQL too.
 - The user does not want a custom logo option (2026-12-17).
+
+**README, site and demo (2026-12-17):** modelled on Golub. Docs are Markdown in `site/docs` (order in `_Sidebar.md`) with a search; comparisons with phpMyAdmin, pgAdmin and Adminer use only our own benchmark numbers. The demo starts at the login form with both servers:
+- MySQL is still the SQLite stand-in (`web/src/demo/server.ts`).
+- PostgreSQL is real: PGlite plus Gavran's Go API built as WebAssembly (`cmd/gavran-demo`, `internal/demopg`, `web/src/demo/postgres.ts`), about 11 MB, fetched only when picked. A new PostgreSQL feature needs no stand-in. One process serves one database, so changing the database restarts it on the same files.
+- `npm run build:demo` needs Go. Screenshots: `node e2e/screenshots/site.mjs` against a served demo.
 
 **cPanel plugin (2026-12-07): done and pushed** (917d4b1, 29b8c0d, f2e6e00). `integrations/cpanel/` (install.sh, PHP proxy in 3rdparty, WHM page, gavran-update, chkservd), embedded mode in `internal/httpapi/embed.go` (`GAVRAN_EMBED_SECRET`, X-Gavran-Embed-* headers), `?source=` on servers for cPanel's PostgreSQL PAM login from 127.0.0.200, release job building `gavran-linux-{amd64,arm64}.tar.gz`. Installed on the cPanel test server teamrs.devnet.rs (account aleksandar); the user liked it. Still on that server and to restore when the user says so: Openpanel feature list (mysql, phpmyadmin turned on; original in /root/gavran-restore), test databases aleksandar_gavran and aleksandar_gavranpg, Gavran itself (`uninstall.sh --purge`). **Next:** the OpenPanel plugin.
 

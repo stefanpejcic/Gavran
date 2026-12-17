@@ -22,7 +22,7 @@
     <meta property="og:image" content="{{origin}}{{og}}" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Gavran, a lightweight web client for MySQL and MariaDB, with a screenshot of a table" />
+    <meta property="og:image:alt" content="Gavran, a lightweight web client for MySQL, MariaDB and PostgreSQL, with a screenshot of a table" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="{{origin}}{{og}}" />
     {{head}}
@@ -82,7 +82,7 @@
       <div class="wrap foot-grid">
         <div class="foot-about">
           <a class="brand" href="/"><img src="/favicon.svg" alt="" width="24" height="24" /><span>Gavran</span></a>
-          <p>A lightweight web client for MySQL and MariaDB. Gavran is Serbian for <em>raven</em>.</p>
+          <p>A lightweight web client for MySQL, MariaDB and PostgreSQL. Gavran is Serbian for <em>raven</em>.</p>
           <div class="themes" role="radiogroup" aria-label="Theme">
             <button type="button" role="radio" data-value="system" aria-label="Match the system" title="Match the system"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="8" rx="1" /><path d="M6 14h4M8 11v3" /></svg></button>
             <button type="button" role="radio" data-value="light" aria-label="Light" title="Light"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" /><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1" /></svg></button>
@@ -92,28 +92,33 @@
         <nav aria-label="Gavran">
           <h2>Gavran</h2>
           <a href="/about/">About</a>
+          <a href="/screenshots/">Screenshots</a>
           <a href="/download/">Download</a>
           <a href="https://demo.gavrandb.com/" target="_blank" rel="noopener">Live demo</a>
-          <a href="/alternatives/phpmyadmin/">Compared with phpMyAdmin</a>
         </nav>
         <nav aria-label="Community">
           <h2>Community</h2>
           <a href="/support/">Support</a>
+          <a href="/contribute/">Contribute</a>
           <a href="https://github.com/stefanpejcic/Gavran/issues/new">Report a bug</a>
           <a href="https://github.com/stefanpejcic/Gavran">Source code</a>
-          <a href="https://golubmail.com/">Golub webmail</a>
+        </nav>
+        <nav aria-label="Compare">
+          <h2>Compare</h2>
+          <a href="/alternatives/phpmyadmin/">Gavran vs phpMyAdmin</a>
+          <a href="/alternatives/pgadmin/">Gavran vs pgAdmin</a>
+          <a href="/alternatives/adminer/">Gavran vs Adminer</a>
         </nav>
         <nav aria-label="Resources">
           <h2>Resources</h2>
           <a href="/docs/">Documentation</a>
-          <a href="/docs/#configuration">Configuration</a>
-          <a href="/docs/#single-sign-on">Single sign-on</a>
-          <a href="https://github.com/stefanpejcic/Gavran#benchmarks">Benchmarks</a>
+          <a href="/news/">News</a>
           <a href="https://github.com/stefanpejcic/Gavran/releases.atom">Releases feed</a>
+          <a href="/license/">License</a>
         </nav>
       </div>
       <div class="wrap foot-bottom">
-        <span>Gavran {{version}} · Free software under <a href="https://github.com/stefanpejcic/Gavran/blob/main/LICENSE">GPL-3.0-or-later</a></span>
+        <span>Gavran {{version}} · Free software under <a href="/license/">GPL-3.0-or-later</a></span>
         <span>No cookies, no analytics, no third-party requests on this site.</span>
       </div>
     </footer>

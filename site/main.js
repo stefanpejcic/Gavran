@@ -567,3 +567,17 @@ if (lostPath) {
   }
   lostPath.textContent = p.length > 48 ? p.slice(0, 47) + '…' : p;
 }
+
+// the last word of the hero goes through the databases; all of them share one grid cell, so nothing moves
+const rotate = document.querySelector('[data-rotate]');
+if (rotate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const words = [...rotate.children];
+  let at = 0;
+  setInterval(() => {
+    if (document.hidden) return;
+    words[at].className = 'was';
+    at = (at + 1) % words.length;
+    words[at].className = 'on';
+    for (const [i, w] of words.entries()) if (i !== at && i !== (at + words.length - 1) % words.length) w.className = '';
+  }, 2600);
+}

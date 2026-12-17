@@ -1,30 +1,144 @@
-<!--meta {"title":"Gavran compared with phpMyAdmin","description":"How Gavran and phpMyAdmin differ: deployment, state, access control and what each one covers today."} -->
+<!--meta {"title":"Gavran vs phpMyAdmin","description":"A lightweight phpMyAdmin alternative: how Gavran and phpMyAdmin compare on features, memory, speed and setup, and how to switch.","nav":"-"} -->
       <header class="page-head waves">
         <div class="wrap">
-          <h1>Gavran compared with phpMyAdmin</h1>
-          <p>phpMyAdmin is the long-standing web client for MySQL. Gavran covers the everyday work with a much smaller footprint. Here is an honest comparison.</p>
+          <h1>Gavran vs phpMyAdmin</h1>
+          <p>phpMyAdmin is the long-standing web client for MySQL. Gavran covers the same everyday work in one small container, and PostgreSQL too. Here is an honest comparison.</p>
         </div>
       </header>
 
-      <div class="section">
-        <div class="wrap narrow prose">
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th scope="col"></th><th scope="col">Gavran</th><th scope="col">phpMyAdmin</th></tr></thead>
+      <section class="b-stats" aria-label="Gavran compared with phpMyAdmin">
+        <div class="wrap b-stats-grid">
+          <div><strong>34×</strong><span>smaller image to download</span></div>
+          <div><strong>7×</strong><span>less memory at idle</span></div>
+          <div><strong>6×</strong><span>more pages per second</span></div>
+          <div><strong>27 s</strong><span>to export 10 million rows</span></div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="wrap split even">
+          <div>
+            <h2>Choose Gavran if</h2>
+            <ul class="checklist">
+              <li><span><strong>You want little to run.</strong> One 7 MB container, no PHP, no web server, nothing to back up.</span></li>
+              <li><span><strong>You have large tables.</strong> Exports and imports are streamed and need a few megabytes, whatever the size.</span></li>
+              <li><span><strong>You also run PostgreSQL.</strong> One client for MySQL, MariaDB and PostgreSQL.</span></li>
+              <li><span><strong>You sign users in from a panel.</strong> Single sign-on with temporary database users is built in.</span></li>
+            </ul>
+          </div>
+          <div>
+            <h2>Choose phpMyAdmin if</h2>
+            <ul class="checklist">
+              <li><span><strong>You need one of its extras,</strong> such as change tracking, bookmarks shared through the server, or its many other export formats.</span></li>
+              <li><span><strong>Your language is not English or Serbian.</strong> phpMyAdmin is translated into many more.</span></li>
+              <li><span><strong>You already run it</strong> and it does what your users need.</span></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="section alt">
+        <div class="wrap">
+          <h2>Measured side by side</h2>
+          <p class="intro">Gavran 0.1.0 and phpMyAdmin 5.2.3 reading the same MySQL 8.4 on the same server, each from its official image. Bars are drawn to scale.</p>
+          <div class="bars" style="margin-top: 2rem">
+            <figure>
+              <figcaption>Image download <span>smaller is better</span></figcaption>
+              <ul>
+                <li class="us" style="--v: 2.9%"><span class="app"><img src="/favicon.svg" alt="" width="20" height="20" />Gavran</span><span class="bar"></span><b>5.8 MB</b></li>
+                <li style="--v: 100.0%"><span class="app">phpMyAdmin</span><span class="bar"></span><b>197 MB</b></li>
+              </ul>
+            </figure>
+            <figure>
+              <figcaption>Memory at idle <span>smaller is better</span></figcaption>
+              <ul>
+                <li class="us" style="--v: 13.8%"><span class="app"><img src="/favicon.svg" alt="" width="20" height="20" />Gavran</span><span class="bar"></span><b>3.6 MB</b></li>
+                <li style="--v: 100.0%"><span class="app">phpMyAdmin</span><span class="bar"></span><b>26 MB</b></li>
+              </ul>
+            </figure>
+            <figure>
+              <figcaption>Table pages per second <span>bigger is better</span></figcaption>
+              <ul>
+                <li class="us" style="--v: 100.0%"><span class="app"><img src="/favicon.svg" alt="" width="20" height="20" />Gavran</span><span class="bar"></span><b>313</b></li>
+                <li style="--v: 14.4%"><span class="app">phpMyAdmin</span><span class="bar"></span><b>45</b></li>
+              </ul>
+            </figure>
+          </div>
+          <div class="table-wrap" style="margin-top: 1.5rem">
+            <table class="num">
+              <thead><tr><th scope="col"></th><th scope="col"><span class="app"><img src="/favicon.svg" alt="" width="20" height="20" />Gavran</span></th><th scope="col">phpMyAdmin</th></tr></thead>
               <tbody>
-                <tr><th scope="row">Runs as</th><td>One Go binary in a 13 MB container</td><td>A PHP application on a web server</td></tr>
-                <tr><th scope="row">State on the server</th><td>None; encrypted cookie session</td><td>PHP sessions, optional configuration storage database</td></tr>
-                <tr><th scope="row">Browse, edit, SQL, structure</th><td>Yes</td><td>Yes</td></tr>
-                <tr><th scope="row">Export and import</th><td>Export to SQL, CSV, JSON, Markdown and Excel; import from SQL, CSV, JSON and Excel; streamed</td><td>Many formats</td></tr>
-                <tr><th scope="row">Single sign-on</th><td>Signed token, temporary MySQL user scoped to listed databases</td><td>Signon auth with a PHP session or script</td></tr>
-                <tr><th scope="row">Users, privileges, server status</th><td>Yes: accounts, roles, privileges down to columns, status, processes and variables</td><td>Yes</td></tr>
-                <tr><th scope="row">Designer, charts, routines editor</th><td>Yes</td><td>Yes</td></tr>
-                <tr><th scope="row">Query builder</th><td>Query by example and a visual builder</td><td>Yes</td></tr>
-                <tr><th scope="row">Change tracking</th><td>No; it would need storage on the server</td><td>Yes, with configuration storage</td></tr>
+                <tr><th scope="row">Image download</th><td class="best">5.8 MB</td><td>197 MB</td></tr>
+                <tr><th scope="row">Image unpacked</th><td class="best">14.3 MB</td><td>589 MB</td></tr>
+                <tr><th scope="row">Memory at idle</th><td class="best">3.6 MB</td><td>26 MB</td></tr>
+                <tr><th scope="row">Peak memory, 10 users</th><td class="best">10 MB</td><td>104 MB</td></tr>
+                <tr><th scope="row">First 50 rows of 10 million, 10 users</th><td class="best">313 req/s, 31 ms</td><td>45 req/s, 218 ms</td></tr>
+                <tr><th scope="row">Small table, 10 users</th><td class="best">266 req/s, 37 ms</td><td>53 req/s, 186 ms</td></tr>
+                <tr><th scope="row">SQL export of 10 million rows</th><td class="best">27 s</td><td>stopped after 600 s</td></tr>
+                <tr><th scope="row">Sign in to the start page</th><td class="best">143 ms</td><td>243 ms</td></tr>
+                <tr><th scope="row">Open the 10M-row table</th><td class="best">105 ms</td><td>394 ms</td></tr>
               </tbody>
             </table>
           </div>
-          <p>Choose Gavran when you want a small, stateless client that is easy to run next to a database or inside a hosting panel. Choose phpMyAdmin when you need something only it has, such as change tracking or one of its many other import and export formats.</p>
+          <p class="fine">phpMyAdmin ran on Apache with its defaults; its time limit ended the export at row 6,998,443. 0.2.0, with PostgreSQL, is 6.9 MB to download. <a href="https://github.com/stefanpejcic/Gavran#benchmarks">Method and scripts</a>.</p>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="wrap">
+          <h2>Features</h2>
+          <p class="intro">What each client offers out of the box.</p>
+          <div class="table-wrap" style="margin-top: 1.5rem">
+            <table class="compare">
+              <thead><tr><th scope="col"></th><th scope="col"><span class="app"><img src="/favicon.svg" alt="" width="20" height="20" />Gavran</span></th><th scope="col">phpMyAdmin</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">MySQL and MariaDB</th><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+                <tr><th scope="row">PostgreSQL</th><td class="yes">Yes</td><td class="no">No</td></tr>
+                <tr><th scope="row">Browse, edit, SQL, structure</th><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+                <tr><th scope="row">Export</th><td class="yes">SQL, CSV, JSON, Markdown, Excel</td><td class="yes">Many formats</td></tr>
+                <tr><th scope="row">Import</th><td class="yes">SQL, CSV, JSON, Excel</td><td class="yes">Many formats</td></tr>
+                <tr><th scope="row">Users, privileges, server status</th><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+                <tr><th scope="row">Designer, charts, routines, query builder</th><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+                <tr><th scope="row">Single sign-on</th><td class="yes">Signed token, temporary user</td><td class="some">Signon with a PHP session or script</td></tr>
+                <tr><th scope="row">Change tracking</th><td class="no">No</td><td class="yes">With its configuration storage</td></tr>
+                <tr><th scope="row">State on the server</th><td>None</td><td>PHP sessions, optional database</td></tr>
+                <tr><th scope="row">Languages</th><td>{{languages}}</td><td class="best">Many more</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="section alt">
+        <div class="wrap split even">
+          <div>
+            <h2>Switching from phpMyAdmin</h2>
+            <p class="intro">Your data stays on the database server, so nothing moves. Run both side by side for as long as you like.</p>
+          </div>
+          <ol class="steps">
+            <li><strong>Start Gavran</strong> with the same database server phpMyAdmin uses. <a href="/docs/installation/">Installation</a></li>
+            <li><strong>Let users sign in</strong> with the same user name and password. They see the same databases, with the same privileges.</li>
+            <li><strong>Keep the queries you need.</strong> Bookmarks do not carry over; run a query once in Gavran and save it.</li>
+            <li><strong>Point your panel's link</strong> at Gavran, or use <a href="/docs/single-sign-on/">single sign-on</a>. On cPanel and OpenPanel it is <a href="/docs/cpanel/">already</a> <a href="/docs/openpanel/">done</a>.</li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="wrap narrow">
+          <h2>Questions</h2>
+          <details>
+            <summary>Is Gavran a drop-in replacement for phpMyAdmin?</summary>
+            <p>For browsing, editing, SQL, structure, import, export and user accounts, yes. Extras that need storage on the server, such as change tracking, are left out on purpose.</p>
+          </details>
+          <details>
+            <summary>Can both run on the same server?</summary>
+            <p>Yes. Both are only clients of the database server.</p>
+          </details>
+          <details>
+            <summary>Why is Gavran so much smaller and faster?</summary>
+            <p>It is one Go binary with no PHP runtime or web server, and it streams results instead of building them in memory.</p>
+          </details>
           <p class="fine">phpMyAdmin is a registered trademark of Software Freedom Conservancy. Gavran is not affiliated with or endorsed by the phpMyAdmin project.</p>
         </div>
-      </div>
+      </section>

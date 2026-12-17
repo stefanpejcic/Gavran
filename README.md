@@ -1,136 +1,100 @@
-<h1 align="center">Gavran: self-hosted MySQL and MariaDB web client in Go</h1>
+<p align="center">
+  <img src="web/public/favicon.svg" alt="Gavran logo, a raven" width="96">
+</p>
+
+<h1 align="center">Gavran: self-hosted MySQL, MariaDB and PostgreSQL web client in Go</h1>
 
 <p align="center">
-  A lightweight phpMyAdmin alternative in one small container: no PHP, no database of its own, no tracking.
+  Free, open-source database client for the browser.<br>
+  A lightweight phpMyAdmin and pgAdmin alternative in one small container: no PHP, no database of its own, no tracking.
+</p>
+
+<p align="center">
+  <a href="https://github.com/stefanpejcic/Gavran/releases"><img alt="Release" src="https://img.shields.io/github/v/release/stefanpejcic/Gavran"></a>
+  <a href="https://github.com/stefanpejcic/Gavran/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/stefanpejcic/Gavran/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Go version" src="https://img.shields.io/github/go-mod/go-version/stefanpejcic/Gavran">
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/stefanpejcic/Gavran"></a>
 </p>
 
 ---
 
-> **Status: 0.1.0 is out**, as a signed image at `ghcr.io/stefanpejcic/gavran` for amd64 and arm64. It is young: expect changes before 1.0. The roadmap below shows what is done and what comes next.
+**Gavran is a free, open-source web client for MySQL, MariaDB and PostgreSQL, written in Go.** It lets people browse and edit data, run SQL, change table structure, manage users and privileges, and export or import databases from the browser. It is a lightweight alternative to phpMyAdmin and Adminer, and to the everyday part of pgAdmin.
 
-**[Try the live demo](https://stefanpejcic.github.io/gavran-demo/)**: made-up data in your browser, nothing is sent anywhere. **[Website](https://stefanpejcic.github.io/Gavran/)**
-
-**Gavran is a free, open-source web client for MySQL and MariaDB, written in Go.** It lets people browse and edit data, run SQL, change table structure, and export or import databases from the browser. It ships as one small container, with nothing to install next to it and nothing written to disk.
+It runs as one small container: no PHP, no web server, nothing written to disk. Restart it whenever you like; there is nothing to migrate. On [cPanel](#control-panels) it installs as a plugin, and [OpenPanel](#control-panels) has it built in.
 
 The name is Serbian for *raven*. Gavran is a sister project of [Golub](https://github.com/stefanpejcic/Golub), the Go webmail client.
 
-## Goals
+**[Try the live demo](https://stefanpejcic.github.io/gavran-demo/)**: the real interface with made-up data, running entirely in your browser. Pick MySQL or PostgreSQL at sign-in. More on the [website](https://stefanpejcic.github.io/Gavran/).
 
-- **One small container.** A single Go binary with the interface built in. No PHP, no web server, no extensions.
-- **Stateless.** No configuration storage database and no files written at runtime. Sessions live in an encrypted cookie; preferences, query history and saved queries stay in the browser. Restart it whenever you like.
-- **MySQL decides who sees what.** Every query runs as a real MySQL account, so access is limited by MySQL's own privileges, not by the web interface.
-- **Single sign-on for hosting panels.** A host app signs a short-lived token with the list of databases a user may open; Gavran creates a temporary MySQL user limited to exactly those databases and drops it on logout or expiry.
-- **Fast on big tables.** Paging, sorting and filtering happen on the server, results stream to the browser, and long queries can be cancelled.
-- **Safe by default.** Strict Content Security Policy, CSRF protection, login rate limiting, and every value escaped on screen.
+![The rows of a table in Gavran, with sorting and filters](site/screens/table-light.jpg)
+
+<table>
+  <tr>
+    <td><img src="site/screens/pg-sql.jpg" alt="A query on jsonb and arrays in Gavran's SQL editor, on PostgreSQL"></td>
+    <td><img src="site/screens/pg-table.jpg" alt="The rows of a PostgreSQL table with arrays and jsonb"></td>
+  </tr>
+  <tr>
+    <td align="center">SQL editor, on PostgreSQL</td>
+    <td align="center">A PostgreSQL table with arrays and jsonb</td>
+  </tr>
+  <tr>
+    <td><img src="site/screens/table-dark.jpg" alt="The rows of a MySQL table in the dark theme"></td>
+    <td><img src="site/screens/designer.jpg" alt="A diagram of a database's tables and the foreign keys between them"></td>
+  </tr>
+  <tr>
+    <td align="center">Dark theme</td>
+    <td align="center">Designer</td>
+  </tr>
+</table>
+
+## Safe by design
+
+A database client can read and change everything, so Gavran is built to add no access of its own and to keep nothing.
+
+- **The database server decides who sees what.** Every query runs as the user's own MySQL account or PostgreSQL role. Gavran never parses SQL to hide things; the server's grants are the only limit.
+- **Nothing stored on the server.** No configuration database and no files written at runtime. The session lives in an encrypted cookie; settings, query history and saved queries stay in the browser.
+- **No tracking, no analytics, no third-party requests.** Everything the page loads comes from Gavran itself.
+- **Asks before it hurts.** DROP, TRUNCATE, and DELETE or UPDATE without WHERE need a confirmation that shows the exact statement.
 - **Shows its SQL.** Every action in the interface shows the statement it ran, so you can learn from it and copy it.
-- Dark mode, a mobile layout, keyboard shortcuts, English and Serbian.
+- **Careful with addresses.** When users may type any server, private and cloud metadata addresses are refused, checked on every connection.
+- **Strict defaults.** A strict Content Security Policy, CSRF protection, login rate limiting, and every value escaped on screen.
 
-## Roadmap
+## Features
 
-### 0.1: first usable release
-
-**Login and connections**
-- [x] Log in with a MySQL username and password
-- [x] One fixed server (default), a list of named servers, or any server the user types (private addresses blocked unless allowed)
-- [x] Single sign-on with temporary MySQL users scoped to the databases in the token
-- [x] TLS to the database server, with a custom CA
-- [x] Optional HTTPS with certificate reload, `/healthz`
-
-**Navigation**
-- [x] Database list with sizes; create and drop databases
-- [x] Table and view list with row counts, sizes, engine and collation
-- [x] Quick filter for databases and tables
-
-**Browse and edit data**
-- [x] Server-side paging, sorting and per-column filters
-- [x] Insert, edit inline, duplicate and delete rows
-- [x] Select many rows to delete or export
-- [x] Foreign key values link to the referenced row
-- [x] Correct handling of NULL, BLOB, BIT, JSON, ENUM/SET and large numbers
-- [x] Download BLOB values
+**Browse and edit**
+- Server-side paging, sorting and filters on every column, fast on tables with millions of rows
+- Insert, edit inline, duplicate and delete rows; select many to delete or export
+- Foreign key values link to the row they point at, and are picked from a list in the form
+- Correct handling of NULL, BLOB, BIT, JSON, ENUM, arrays, `jsonb` and large numbers
+- Search for a value in every table of a database; find and replace in a column
 
 **SQL editor**
-- [x] Syntax highlighting and autocomplete for databases, tables and columns
-- [x] Run several statements at once, with one result per statement
-- [x] Affected rows, warnings and timing
-- [x] EXPLAIN
-- [x] Cancel a running query; query time limit
+- Syntax highlighting and autocomplete for databases, tables and columns
+- Several statements at once, with one result per statement, affected rows, warnings and timing
+- EXPLAIN, cancel of a running query, and a time limit
+- Query history and saved queries, kept in the browser
+- Charts and map previews from results
 
 **Structure**
-- [x] Columns, indexes, foreign keys and triggers at a glance
-- [x] Create, rename, copy, truncate and drop tables
-- [x] Add, change, drop and reorder columns
-- [x] Add and drop indexes and foreign keys
-- [x] Change engine, charset and collation
+- Create, rename, copy, move, empty and drop tables; columns, indexes and foreign keys
+- Views; on MySQL and MariaDB also procedures, functions, triggers, events, partitions and table maintenance
+- Designer: a diagram of tables and relations, saved as SVG
+- Query builder: by example, or tables dragged onto a canvas
 
 **Export and import**
-- [x] Export a database, several tables or one table as SQL or CSV
-- [x] Structure only, data only, or both
-- [x] Import SQL and CSV files, gzip compressed or not
-- [x] Streaming in both directions, so large databases work at constant memory
-- [x] Import progress, and the exact statement where an import failed
+- Export as SQL, CSV, JSON, Markdown and Excel; import SQL, CSV, JSON and Excel, gzip compressed or not
+- Streamed in both directions, so large databases work at constant memory
+- Import progress, and the exact statement or row where an import failed
 
-**Interface**
-- [x] Light and dark themes
-- [x] English and Serbian
-- [x] Keyboard shortcuts
-- [x] Mobile layout
+**Users and server**
+- MySQL and MariaDB accounts and PostgreSQL roles: create, edit, lock and drop, with privileges down to columns
+- Server overview, running sessions with stop and kill, settings, statistics and replication
 
-### 0.2: database objects and operations
-
-- [x] Views: create, edit and drop
-- [x] Stored procedures and functions: create, edit, drop and execute
-- [x] Triggers and events: create, edit and drop
-- [x] Table maintenance: check, analyze, optimize and repair
-- [x] Rename and copy databases
-- [x] Search for a value in all tables of a database
-- [x] Find and replace in a column
-- [x] Choose a display column for foreign keys and pick values from a dropdown
-- [x] Query history and saved queries, kept in the browser
-- [x] Export as JSON, Markdown and XLSX
-- [x] Published benchmarks against phpMyAdmin and Adminer: memory, image size, page and export times, with the method ([Benchmarks](#benchmarks))
-
-### 0.3: server
-
-- [x] Server overview: version, uptime, connections and traffic
-- [x] Running processes, with kill
-- [x] Server variables and status variables, with search
-- [x] Character sets, collations, storage engines and plugins
-- [x] Binary log viewer
-- [x] Replication status (read only)
-
-### 0.4: users and privileges
-
-- [x] User accounts: create, edit, lock and drop
-- [x] Global, database, table and column privileges
-- [x] Roles (MySQL 8 and MariaDB)
-- [x] Change your own password
-
-### Later
-
-- [x] Designer: diagram of tables and relations, export as SVG
-- [x] Charts from query results
-- [x] Partitions: view, maintain, partition by HASH or KEY, remove partitioning (RANGE and LIST start as an example in the SQL editor)
-- [x] Spatial data preview: geometry from browse and SQL results drawn as SVG, without a background map
-- [x] Query by example: columns, criteria and sorting, joined along foreign keys
-- [x] Visual query builder: tables dragged onto a canvas, columns picked by clicking, joins drawn between columns
-- [x] Import from XLSX and JSON into a table
-- [x] PostgreSQL support, in three steps:
-  - [x] Basics: login in every connection mode, databases, schemas and tables, browse and edit rows by primary key, SQL editor with cancel, read-only structure, export to CSV, JSON and XLSX; MySQL-only pages hidden
-  - [x] Changes: structure editing (columns, indexes, keys), import of CSV, JSON and XLSX, SQL export
-  - [x] Admin: roles and privileges, server pages (activity, settings), SSO with temporary roles
-  - [x] Published benchmarks against pgAdmin, Adminer and pgweb ([Benchmarks](#gavran-pgadmin-adminer-and-pgweb-on-postgresql))
-- [x] cPanel plugin: next to phpMyAdmin and phpPgAdmin, signed in with the cPanel session, settings and updates in WHM ([Control panels](#control-panels))
-
-### Not planned
-
-Some phpMyAdmin features do not fit a stateless tool or are better done elsewhere:
-
-- **Configuration storage database** (bookmarks, tracking, central columns, favorites on the server). Gavran keeps nothing on the server; history and saved queries live in the browser.
-- **Change tracking of tables.** Use the binary log or audit plugins.
-- **Normalization wizard.**
-- **Setup script.** Configuration is environment variables only.
-- **Browser transformations plugins.** Common cases (images, hex, JSON) are shown built in.
+**For hosting**
+- One server, a list to pick from, any server, or a unix socket per account
+- Single sign-on from a control panel, with temporary database users limited to the databases in a signed token
+- Plugin for cPanel & WHM, built into OpenPanel
+- Light and dark themes, a mobile layout, English and Serbian
 
 ## Benchmarks
 
@@ -156,7 +120,7 @@ All three clients read the same MySQL 8.4 on the same server: a table of 10,000,
 
 ¹ phpMyAdmin's default time limit ends the export with "Maximum execution time of 600 seconds exceeded", written into the file. Its peak RAM was 55 MB.
 
-² 0.1.0 asks for the database's table list again and again while a table is open. That is fixed after the release: the same session is 244 KB in 25 requests.
+² 0.1.0 asks for the database's table list again and again while a table is open. That is fixed since 0.1.1: the same session is 244 KB in 25 requests.
 
 Gavran **streams exports and page results** instead of building them in memory, so a dump of any size takes the same few megabytes, and it **keeps no PHP process per request**, so memory stays flat as users are added.
 
@@ -166,7 +130,7 @@ How it was measured, on 3 December 2026: a 4-core VPS with 9 GB of RAM that also
 
 **Smallest image, least memory, and an SQL export of 10 million rows in 18 MB of RAM. pgweb, which only browses and runs SQL, serves pages more than three times as fast as Gavran**; Gavran serves them 30 times as fast as pgAdmin and 20 times as fast as Adminer.
 
-All four clients read the same PostgreSQL 17 on the same server: a table of 10,000,000 rows (1.4 GB on disk) and a small table of 5 rows. Gavran has no release with PostgreSQL yet; it is built from `main` at fa73d29. The best value in each row is in bold.
+All four clients read the same PostgreSQL 17 on the same server: a table of 10,000,000 rows (1.4 GB on disk) and a small table of 5 rows. Gavran was built from `main` at fa73d29, before 0.2.0, the first release with PostgreSQL. The best value in each row is in bold.
 
 | | Gavran (main) | pgAdmin 9.19 | Adminer 6.3.1 | pgweb 0.17.0 |
 |---|---|---|---|---|
@@ -194,16 +158,39 @@ pgweb is the fastest because a page is one query. Gavran also reads the table's 
 
 How it was measured, on 7 December 2026: the same server as above, PostgreSQL 17.12, and each client's official image with its defaults: pgAdmin in server mode with its own sign-in, Adminer on PHP's own web server, pgweb with `--sessions` so that each user signs in with their own role. The load rows come from ten sessions per client, each opening the page 200 times one after another, where a page is every request the client's own table view makes, from a small Python driver (pgAdmin needs several requests per page, which ApacheBench cannot do). The other rows were measured as for MySQL. The setup and scripts are in [`e2e/bench`](e2e/bench): `compose-pg.yml`, `pg-big.sql`, `pg-bench.py` and `pg-pages.mjs`.
 
+Side-by-side comparisons are on the website: [Gavran vs phpMyAdmin](https://stefanpejcic.github.io/Gavran/alternatives/phpmyadmin/), [Gavran vs pgAdmin](https://stefanpejcic.github.io/Gavran/alternatives/pgadmin/) and [Gavran vs Adminer](https://stefanpejcic.github.io/Gavran/alternatives/adminer/).
+
+## Documentation
+
+The [documentation](https://stefanpejcic.github.io/Gavran/docs/) covers installation, every configuration option, single sign-on, control panels, and every part of the interface.
+
 ## Quick start
 
-```sh
-docker run -d --name gavran -p 8080:8080 \
-  -e GAVRAN_SECRET_KEY="$(openssl rand -base64 32)" \
-  -e GAVRAN_DB_HOST=db.example.internal \
-  ghcr.io/stefanpejcic/gavran:stable
+Point Gavran at your database server:
+
+```yaml
+services:
+  gavran:
+    image: ghcr.io/stefanpejcic/gavran:stable
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      GAVRAN_DB_HOST: db.example.internal
+      # GAVRAN_DB_ENGINE: postgres      # for a PostgreSQL server
+      GAVRAN_SECRET_KEY: "..."          # required, create with: openssl rand -base64 32
 ```
 
-Open `http://localhost:8080` and sign in with a MySQL or MariaDB account. Keep the same `GAVRAN_SECRET_KEY` across restarts and replicas, or everyone is signed out. Put Gavran behind HTTPS, either its own (`GAVRAN_TLS_CERT` and `GAVRAN_TLS_KEY`) or a reverse proxy.
+Or offer several servers at sign-in, MySQL and PostgreSQL side by side:
+
+```yaml
+      GAVRAN_DB_MODE: list
+      GAVRAN_DB_HOSTS: "MySQL=mysql.example.internal:3306,PostgreSQL=postgres://pg.example.internal:5432"
+```
+
+Open `http://localhost:8080` and sign in with an account of the database server. Keep the same `GAVRAN_SECRET_KEY` across restarts and replicas, or everyone is signed out. Put Gavran behind HTTPS, either its own (`GAVRAN_TLS_CERT` and `GAVRAN_TLS_KEY`) or a reverse proxy.
+
+Images are published for `linux/amd64` and `linux/arm64`, signed with cosign and carry an SBOM and build provenance. `GET /healthz` reports the running version. More ways to install, the image tags and how to check the signature are on the [download page](https://stefanpejcic.github.io/Gavran/download/).
 
 ## Control panels
 
@@ -216,9 +203,11 @@ tar xzf gavran-linux-amd64.tar.gz && sh cpanel/install.sh
 
 ![Gavran next to phpMyAdmin and phpPgAdmin in cPanel's Databases section](site/screens/cpanel-databases.png)
 
-See [cPanel](https://gavrandb.com/docs/#cpanel) in the documentation and [integrations/cpanel](integrations/cpanel) for how it works.
+See [cPanel](https://stefanpejcic.github.io/Gavran/docs/cpanel/) in the documentation and [integrations/cpanel](integrations/cpanel) for how it works.
 
-**Other panels** can sign their users in with [single sign-on](#single-sign-on), or embed Gavran under their own session with `GAVRAN_EMBED_SECRET`, as the cPanel plugin does.
+**OpenPanel.** [OpenPanel](https://openpanel.com) has Gavran built in as a module from version 2.0.37, for MySQL, MariaDB and PostgreSQL. Turn it on in OpenAdmin under Settings > Modules, and users open it from **MySQL > Gavran** and **PostgreSQL > Gavran**, inside their panel and already signed in. See [OpenPanel](https://stefanpejcic.github.io/Gavran/docs/openpanel/) in the documentation.
+
+**Other panels** can sign their users in with [single sign-on](#single-sign-on), or embed Gavran under their own session with `GAVRAN_EMBED_SECRET`, as the two above do.
 
 ## Configuration
 
@@ -267,20 +256,9 @@ Single sign-on with temporary roles: the temporary role becomes a member of the 
 
 Not on PostgreSQL yet: the designer, the query builder, routines and triggers pages, and server-to-server transfer. A connection to PostgreSQL belongs to one database, so Gavran keeps a small pool per database a user opens.
 
-## Keyboard shortcuts
-
-| Keys | Where | Does |
-| --- | --- | --- |
-| `/` | anywhere | Focus the database or table filter in the sidebar |
-| `Ctrl+Enter` | SQL editor | Run everything, or the selection |
-| `Ctrl+Shift+Enter` | SQL editor | Run the statement under the cursor |
-| `Ctrl+Space` | SQL editor | Suggest keywords, tables and columns |
-| Double-click | table grid | Edit a cell; `Enter` saves, `Esc` cancels |
-| `Enter` | column filter | Apply the filters |
-
 ## Single sign-on
 
-A host app (a control panel, for example) can open Gavran for a user without asking for a MySQL password. There are two ways, chosen by whether an admin account is configured.
+A host app (a control panel, for example) can open Gavran for a user without asking for a database password. There are two ways, chosen by whether an admin account is configured.
 
 ### Temporary users
 
@@ -326,8 +304,71 @@ where `server` is a server name from the current mode (in `socket` mode, the nam
 
 `GAVRAN_DB_MODE=socket` with `GAVRAN_DB_SOCKETS=/home/*/sockets/mysqld/mysqld.sock` reaches one server per account through unix sockets, for hosts that give every account its own MySQL or MariaDB. The name in place of `*` is the server name: letters, digits, `.`, `_` and `-`, never a path. Mount the socket directories into the container read-only. For accounts with both MySQL and PostgreSQL, name each socket: `GAVRAN_DB_SOCKETS=MySQL=/home/*/sockets/mysqld/mysqld.sock,PostgreSQL=/home/*/sockets/postgres/.s.PGSQL.5432`. The server is then `MySQL:alice` or `PostgreSQL:alice`, and a socket named `.s.PGSQL.<port>` is PostgreSQL's.
 
+## Keyboard shortcuts
+
+| Keys | Where | Does |
+| --- | --- | --- |
+| `/` | anywhere | Focus the database or table filter in the sidebar |
+| `Ctrl+Enter` | SQL editor | Run everything, or the selection |
+| `Ctrl+Shift+Enter` | SQL editor | Run the statement under the cursor |
+| `Ctrl+Space` | SQL editor | Suggest keywords, tables and columns |
+| Double-click | table grid | Edit a cell; `Enter` saves, `Esc` cancels |
+| `Enter` | column filter | Apply the filters |
+
+## Updating
+
+Gavran keeps no state, so updating is pulling a newer image and recreating the container. Pin an exact version in production and check `/healthz` after the update.
+
+## Development
+
+```sh
+cd web && npm ci && npm run build && cd ..
+go test -race ./...
+go run ./cmd/gavran
+```
+
+The frontend is Svelte and builds into `internal/ui/dist`, which the Go binary embeds. `npm run build:demo` builds the static demo into `web/dist-demo`: the same app, with the API answered by a service worker. On MySQL that is a stand-in over SQLite (`web/src/demo`); on PostgreSQL it is Gavran's own API and PostgreSQL itself ([PGlite](https://pglite.dev)), both as WebAssembly (`cmd/gavran-demo`). The website lives in [`site/`](site): plain HTML pages and Markdown docs in a shared layout, built with `node site/build.mjs`, checked with `node site/check.mjs` and previewed with `node site/serve.mjs`. End-to-end tests run Playwright against real servers in containers; see [`e2e/`](e2e). The screenshots are made by `e2e/screenshots/site.mjs` from the demo.
+
+Gavran follows [semantic versioning](https://semver.org).
+
+## Translations
+
+Gavran ships in English and Serbian (Latin). Each language is one JSON file in [`web/src/locales`](web/src/locales), keyed by message id, with English (`en.json`) as the source. `npm run check:locales` in `web/` reports missing keys and plural forms. How to fix a translation or add a language is in the [documentation](https://stefanpejcic.github.io/Gavran/docs/languages/); send the change as a pull request.
+
+## FAQ
+
+**What is Gavran?**
+A self-hosted web client for databases: a web app for browsing and editing data, running SQL, changing tables, and moving databases in and out. It connects to an existing MySQL, MariaDB or PostgreSQL server; it is not a database itself.
+
+**Is Gavran a phpMyAdmin alternative?**
+Yes. It covers the everyday work and the administration pages in a single Go binary instead of a PHP application, and uses far less memory (see [Benchmarks](#benchmarks)). A few features that would need storage on the server, such as change tracking, are left out on purpose.
+
+**Is Gavran a pgAdmin alternative?**
+For looking at data, running SQL, changing tables, managing roles, and import and export, yes. For debugging functions, graphical query plans and full backups, pgAdmin does more.
+
+**Which servers does it work with?**
+MySQL 8.0 and 8.4, MariaDB 10.11 and 11.4, and PostgreSQL 16 and 17 are tested on every change.
+
+**Does Gavran need a database of its own?**
+No. The session lives in an encrypted cookie, and settings and history stay in the browser.
+
+**Can a control panel or app log users in automatically?**
+Yes, with [single sign-on](#single-sign-on). On cPanel and OpenPanel it already works that way.
+
+**Is Gavran free?**
+Yes. It is open source under GPL-3.0-or-later, with no paid edition and no telemetry.
+
+## Roadmap
+
+Gavran is young: expect changes before 1.0. Next:
+
+- PostgreSQL: the designer, the query builder, and pages for functions and triggers
+- More languages
+
+Not planned, because they do not fit a stateless tool or are better done elsewhere: a configuration database on the server (bookmarks, tracking, central columns), change tracking of tables, a normalization wizard, and a setup script.
+
 ## License
 
 Gavran is free software under the [GNU General Public License v3.0 or later](LICENSE).
 
-Gavran is not affiliated with or endorsed by the phpMyAdmin project. phpMyAdmin is a trademark of Software Freedom Conservancy.
+Gavran is not affiliated with or endorsed by the phpMyAdmin, pgAdmin or Adminer projects. phpMyAdmin is a trademark of Software Freedom Conservancy.

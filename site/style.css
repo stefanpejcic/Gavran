@@ -2795,3 +2795,35 @@ a.b-card {
     grid-template-columns: 1fr;
   }
 }
+
+/* the hero's headline fits one line on a desktop; its last word changes */
+.b-hero h1 {
+  max-inline-size: none;
+  font-size: clamp(1.9rem, 4.1vw, 3.25rem);
+}
+@media (min-width: 900px) {
+  .b-hero h1 {
+    white-space: nowrap;
+  }
+}
+.b-rotate {
+  display: inline-grid;
+  overflow: clip;
+  overflow-clip-margin: 0.1em;
+  vertical-align: bottom;
+  color: var(--color-accent);
+}
+.b-rotate span {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transform: translateY(60%);
+}
+.b-rotate .on {
+  opacity: 1;
+  transform: none;
+  transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.3, 1), opacity 0.3s;
+}
+.b-rotate .was {
+  transform: translateY(-60%);
+  transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.3, 1), opacity 0.25s;
+}

@@ -1,8 +1,8 @@
-<!--meta {"title":"About","description":"What Gavran is, how it connects to MySQL and MariaDB, how it keeps access with the server, security, requirements and license.","nav":"about"} -->
+<!--meta {"title":"About","description":"What Gavran is, how it connects to MySQL, MariaDB and PostgreSQL, how it keeps access with the server, security, requirements and license.","nav":"about"} -->
       <header class="page-head waves">
         <div class="wrap">
           <h1>About Gavran</h1>
-          <p>Gavran is a free, open-source web client for MySQL and MariaDB, written in Go. It puts a fast, modern database tool in the browser without a PHP stack next to it.</p>
+          <p>Gavran is a free, open-source web client for MySQL, MariaDB and PostgreSQL, written in Go. It puts a fast, modern database tool in the browser without a PHP stack next to it.</p>
         </div>
       </header>
 
@@ -19,23 +19,25 @@
         <div class="wrap with-toc">
           <nav class="toc" aria-label="On this page">
             <a href="#how">How it works</a>
-            <a href="#access">Access stays with MySQL</a>
+            <a href="#access">Access stays with the server</a>
             <a href="#stateless">Stateless</a>
             <a href="#learn">It shows its SQL</a>
             <a href="#streaming">Large databases</a>
             <a href="#security">Security</a>
             <a href="#languages">Languages</a>
+            <a href="#panels">Control panels</a>
             <a href="#requirements">Requirements</a>
             <a href="#license">License</a>
             <a href="#name">The name</a>
           </nav>
           <div class="prose">
             <h2 id="how">How it works</h2>
-            <p>Gavran is a web client, not a database. It sits between the browser and a MySQL or MariaDB server you already run. People sign in with a MySQL account, and Gavran opens a small pool of connections for that session.</p>
+            <p>Gavran is a web client, not a database. It sits between the browser and a MySQL, MariaDB or PostgreSQL server you already run. People sign in with their database account, and Gavran opens a small pool of connections for that session.</p>
             <p>The admin picks how servers are reached: one fixed server, a list of named servers to choose from, or any server the user types, with private and cloud metadata addresses refused unless allowed.</p>
 
-            <h2 id="access">Access stays with MySQL</h2>
-            <p>Everything a user does runs as their own MySQL account. Gavran never parses SQL to decide what someone may see; the server's grants are the only limit. A user who cannot read a database in the <code>mysql</code> client cannot read it in Gavran either.</p>
+            <h2 id="access">Access stays with the server</h2>
+            <p>Everything a user does runs as their own MySQL account or PostgreSQL role. Gavran never parses SQL to decide what someone may see; the server's grants are the only limit. A user who cannot read a database in the <code>mysql</code> or <code>psql</code> client cannot read it in Gavran either.</p>
+            <p>On PostgreSQL, Gavran shows the databases the role may connect to and the schemas it may use. See <a href="/docs/postgresql/">PostgreSQL</a>.</p>
             <p>With single sign-on, Gavran creates a temporary account limited to the databases in the token, uses it for the session and drops it afterwards.</p>
 
             <h2 id="stateless">Stateless</h2>
@@ -60,15 +62,22 @@
             <h2 id="languages">Languages</h2>
             <p>The interface is in English and Serbian, follows the browser's language, and can be switched at any time.</p>
 
+            <h2 id="panels">Control panels</h2>
+            <ul>
+              <li><a href="/docs/cpanel/">cPanel &amp; WHM</a>: a plugin next to phpMyAdmin and phpPgAdmin, signed in with the cPanel session.</li>
+              <li><a href="/docs/openpanel/">OpenPanel</a>: built in as a module from version 2.0.37, for MySQL and PostgreSQL.</li>
+              <li>Other panels: <a href="/docs/single-sign-on/">single sign-on</a>.</li>
+            </ul>
+
             <h2 id="requirements">Requirements</h2>
             <ul>
               <li>Docker or any OCI container runtime, on amd64 or arm64.</li>
-              <li>MySQL 8.0 or newer, or MariaDB 10.11 or newer. Older versions may work but are not tested.</li>
+              <li>MySQL 8.0 or newer, MariaDB 10.11 or newer, or PostgreSQL 16 or newer. Older versions may work but are not tested.</li>
               <li>A current browser: Chrome, Edge, Firefox or Safari.</li>
             </ul>
 
             <h2 id="license">License</h2>
-            <p>Gavran is free software under the <a href="https://github.com/stefanpejcic/Gavran/blob/main/LICENSE">GNU General Public License, version 3 or later</a>. There is no paid edition and no telemetry.</p>
+            <p>Gavran is free software under the <a href="/license/">GNU General Public License, version 3 or later</a>. There is no paid edition and no telemetry.</p>
 
             <h2 id="name">The name</h2>
             <p>Gavran is Serbian for <em>raven</em>, a bird known for remembering where it put things. Its sister project <a href="https://golubmail.com/">Golub</a>, the pigeon, is webmail built the same way.</p>
