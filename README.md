@@ -158,7 +158,7 @@ pgweb is the fastest because a page is one query. Gavran also reads the table's 
 
 How it was measured, on 7 December 2026: the same server as above, PostgreSQL 17.12, and each client's official image with its defaults: pgAdmin in server mode with its own sign-in, Adminer on PHP's own web server, pgweb with `--sessions` so that each user signs in with their own role. The load rows come from ten sessions per client, each opening the page 200 times one after another, where a page is every request the client's own table view makes, from a small Python driver (pgAdmin needs several requests per page, which ApacheBench cannot do). The other rows were measured as for MySQL. The setup and scripts are in [`e2e/bench`](e2e/bench): `compose-pg.yml`, `pg-big.sql`, `pg-bench.py` and `pg-pages.mjs`.
 
-Side-by-side comparisons are on the website: [Gavran vs phpMyAdmin](https://stefanpejcic.github.io/Gavran/alternatives/phpmyadmin/), [Gavran vs pgAdmin](https://stefanpejcic.github.io/Gavran/alternatives/pgadmin/) and [Gavran vs Adminer](https://stefanpejcic.github.io/Gavran/alternatives/adminer/).
+Side-by-side comparisons are on the website: [Gavran vs phpMyAdmin](https://stefanpejcic.github.io/Gavran/alternatives/phpmyadmin/), [Gavran vs pgAdmin](https://stefanpejcic.github.io/Gavran/alternatives/pgadmin/), [Gavran vs Adminer](https://stefanpejcic.github.io/Gavran/alternatives/adminer/) and [Gavran vs pgweb](https://stefanpejcic.github.io/Gavran/alternatives/pgweb/).
 
 ## Documentation
 

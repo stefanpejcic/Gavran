@@ -1,0 +1,141 @@
+<!--meta {"title":"Gavran vs pgweb","description":"Gavran or pgweb: how the two Go web clients for PostgreSQL compare on features, memory, speed, exports and setup, and how to switch.","nav":"-"} -->
+      <header class="page-head waves">
+        <div class="wrap">
+          <h1>Gavran vs pgweb</h1>
+          <p>pgweb is a small web client for PostgreSQL, written in Go like Gavran. It is the fastest at showing a page of rows; Gavran does more with each page, and works with MySQL too. Here is an honest comparison.</p>
+        </div>
+      </header>
+
+      <section class="b-stats" aria-label="Gavran compared with pgweb">
+        <div class="wrap b-stats-grid">
+          <div><strong>10×</strong><span>smaller image to download</span></div>
+          <div><strong>2×</strong><span>less memory at idle</span></div>
+          <div><strong>3×</strong><span>less to download in a session</span></div>
+          <div><strong>3</strong><span>database servers: MySQL, MariaDB, PostgreSQL</span></div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="wrap split even">
+          <div>
+            <h2>Choose Gavran if</h2>
+            <ul class="checklist">
+              <li><span><strong>You want to change things, not only look.</strong> Edit rows in place, change tables, columns, indexes and keys, manage roles and privileges, import CSV, JSON and Excel.</span></li>
+              <li><span><strong>You also run MySQL or MariaDB.</strong> One client for all three.</span></li>
+              <li><span><strong>You run a control panel.</strong> Single sign-on with temporary roles, a cPanel plugin, and OpenPanel has it built in.</span></li>
+              <li><span><strong>Memory counts.</strong> 3.3 MB at idle and an export of 10 million rows in 18 MB.</span></li>
+            </ul>
+          </div>
+          <div>
+            <h2>Choose pgweb if</h2>
+            <ul class="checklist">
+              <li><span><strong>You only browse and run SQL</strong> and want the fastest pages: pgweb served 1,425 pages a second where Gavran served 418.</span></li>
+              <li><span><strong>You want a pg_dump export,</strong> which writes faster COPY blocks.</span></li>
+              <li><span><strong>You connect over SSH tunnels</strong> or keep bookmarks of servers on disk.</span></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="section alt">
+        <div class="wrap">
+          <h2>Measured side by side</h2>
+          <p class="intro">Gavran (built from main at fa73d29) and pgweb 0.17.0 reading the same PostgreSQL 17 on the same server, each from its official image. Bars are drawn to scale.</p>
+          <div class="bars" style="margin-top: 2rem">
+            <figure>
+              <figcaption>Image download <span>smaller is better</span></figcaption>
+              <ul>
+                <li class="us" style="--v: 9.9%"><span class="app"><img src="/favicon.svg" alt="" width="20" height="20" />Gavran</span><span class="bar"></span><b>6.8 MB</b></li>
+                <li style="--v: 100.0%"><span class="app">pgweb</span><span class="bar"></span><b>68.7 MB</b></li>
+              </ul>
+            </figure>
+            <figure>
+              <figcaption>Memory at idle <span>smaller is better</span></figcaption>
+              <ul>
+                <li class="us" style="--v: 42.3%"><span class="app"><img src="/favicon.svg" alt="" width="20" height="20" />Gavran</span><span class="bar"></span><b>3.3 MB</b></li>
+                <li style="--v: 100.0%"><span class="app">pgweb</span><span class="bar"></span><b>7.8 MB</b></li>
+              </ul>
+            </figure>
+            <figure>
+              <figcaption>Table pages per second <span>bigger is better</span></figcaption>
+              <ul>
+                <li class="us" style="--v: 29.3%"><span class="app"><img src="/favicon.svg" alt="" width="20" height="20" />Gavran</span><span class="bar"></span><b>418</b></li>
+                <li style="--v: 100.0%"><span class="app">pgweb</span><span class="bar"></span><b>1,425</b></li>
+              </ul>
+            </figure>
+          </div>
+          <div class="table-wrap" style="margin-top: 1.5rem">
+            <table class="num">
+              <thead><tr><th scope="col"></th><th scope="col"><span class="app"><img src="/favicon.svg" alt="" width="20" height="20" />Gavran</span></th><th scope="col">pgweb</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Image download</th><td class="best">6.8 MB</td><td>68.7 MB</td></tr>
+                <tr><th scope="row">Image unpacked</th><td class="best">18.4 MB</td><td>182 MB</td></tr>
+                <tr><th scope="row">Memory at idle</th><td class="best">3.3 MB</td><td>7.8 MB</td></tr>
+                <tr><th scope="row">Peak memory, 10 users</th><td class="best">10 MB</td><td>15 MB</td></tr>
+                <tr><th scope="row">First page of 10 million rows, 10 users</th><td>418 pages/s, 24 ms</td><td class="best">1,425 pages/s, 7 ms</td></tr>
+                <tr><th scope="row">Small table, 10 users</th><td>441 pages/s, 22 ms</td><td class="best">1,480 pages/s, 7 ms</td></tr>
+                <tr><th scope="row">SQL export of 10 million rows</th><td>31 s, 18 MB of memory</td><td class="best">20 s, 44 MB of memory</td></tr>
+                <tr><th scope="row">Login page download</th><td class="best">229 KB</td><td>784 KB</td></tr>
+                <tr><th scope="row">Sign in to the start page</th><td>152 ms</td><td class="best">150 ms</td></tr>
+                <tr><th scope="row">Open the 10M-row table</th><td>130 ms</td><td class="best">72 ms</td></tr>
+                <tr><th scope="row">Whole session download</th><td class="best">246 KB</td><td>861 KB</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="fine">pgweb ran with <code>--sessions</code>, so each user signs in with their own role. A pgweb page is one query; Gavran also reads the columns, keys and row count, so every page can be edited in place. pgweb exports with <code>pg_dump</code>, Gavran writes <code>INSERT</code> statements. 0.2.0, with PostgreSQL, is 6.9 MB to download. <a href="https://github.com/stefanpejcic/Gavran#benchmarks">Method and scripts</a>.</p>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="wrap">
+          <h2>Features</h2>
+          <p class="intro">What each client offers out of the box.</p>
+          <div class="table-wrap" style="margin-top: 1.5rem">
+            <table class="compare">
+              <thead><tr><th scope="col"></th><th scope="col"><span class="app"><img src="/favicon.svg" alt="" width="20" height="20" />Gavran</span></th><th scope="col">pgweb</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">PostgreSQL</th><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+                <tr><th scope="row">MySQL and MariaDB</th><td class="yes">Yes</td><td class="no">No</td></tr>
+                <tr><th scope="row">Browse rows and run SQL</th><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+                <tr><th scope="row">Edit rows in place</th><td class="yes">Yes</td><td class="no">No</td></tr>
+                <tr><th scope="row">Change tables, columns, indexes, keys</th><td class="yes">Yes</td><td class="some">With SQL</td></tr>
+                <tr><th scope="row">Roles and privileges</th><td class="yes">Yes</td><td class="some">With SQL</td></tr>
+                <tr><th scope="row">Import</th><td class="yes">SQL, CSV, JSON, Excel</td><td class="no">No</td></tr>
+                <tr><th scope="row">Export</th><td class="yes">SQL, CSV, JSON, Markdown, Excel</td><td class="yes">pg_dump, CSV, JSON, XML</td></tr>
+                <tr><th scope="row">Single sign-on</th><td class="yes">Built in</td><td class="no">No</td></tr>
+                <tr><th scope="row">Languages</th><td class="best">{{languages}}</td><td>English</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="section alt">
+        <div class="wrap split even">
+          <div>
+            <h2>Switching from pgweb</h2>
+            <p class="intro">Your data stays on the database server, so nothing moves. Run both side by side for as long as you like.</p>
+          </div>
+          <ol class="steps">
+            <li><strong>Start Gavran</strong> with <code>GAVRAN_DB_ENGINE=postgres</code> and your server. <a href="/docs/installation/">Installation</a></li>
+            <li><strong>Sign in with the same role</strong> you use in pgweb.</li>
+            <li><strong>Add more servers</strong> to the list if you have several. <a href="/docs/servers/">Servers</a></li>
+            <li><strong>Keep pgweb</strong> for quick looks, if you like. Both are only clients of the server.</li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="wrap narrow">
+          <h2>Questions</h2>
+          <details>
+            <summary>Why is pgweb faster at showing rows?</summary>
+            <p>A pgweb page is one query. Gavran also reads the columns, keys and the row count, so a page can be edited in place and paged to the end.</p>
+          </details>
+          <details>
+            <summary>Can I try Gavran without installing?</summary>
+            <p>Yes. The <a href="https://demo.gavrandb.com/">live demo</a> runs a real PostgreSQL in your browser; pick PostgreSQL at sign-in.</p>
+          </details>
+          <p class="fine">Gavran is not affiliated with or endorsed by the pgweb project.</p>
+        </div>
+      </section>
