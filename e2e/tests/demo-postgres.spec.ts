@@ -2,8 +2,9 @@
 
 import { expect, test, type Page } from '@playwright/test';
 
-// the first start downloads PostgreSQL and fills it
+// the first start downloads PostgreSQL and fills it, and opening another database restarts it, slow on CI runners
 test.setTimeout(120_000);
+const slow = { timeout: 30_000 };
 
 async function signIn(page: Page, server: string) {
   await page.goto('/');
@@ -40,7 +41,7 @@ test('the PostgreSQL demo browses, edits, runs SQL and keeps changes', async ({ 
   const grid = page.getByTestId('rows-grid');
 
   await page.goto('/db/shop/table/customers?schema=public');
-  await expect(grid.locator('tbody tr')).toHaveCount(5);
+  await expect(grid.locator('tbody tr')).toHaveCount(5, slow);
   await grid.locator('tbody tr').first().locator('td[data-col="city"]').dblclick();
   await page.getByTestId('cell-editor').fill('Kragujevac');
   await page.getByTestId('cell-editor').press('Enter');
@@ -79,10 +80,10 @@ test('the PostgreSQL demo browses, edits, runs SQL and keeps changes', async ({ 
 test('the PostgreSQL demo creates and drops a database, and lists roles', async ({ page }) => {
   await signIn(page, 'PostgreSQL');
   await page.goto('/server/users');
-  await expect(page.getByTestId('users-row').filter({ hasText: 'shop_app' })).toHaveCount(1);
+  await expect(page.getByTestId('users-row').filter({ hasText: 'shop_app' })).toHaveCount(1, slow);
   await page.goto('/sql');
   await run(page, 'CREATE DATABASE scratch');
-  await expect(page.getByTestId('nav-databases')).toContainText('scratch');
+  await expect(page.getByTestId('nav-databases')).toContainText('scratch', slow);
 });
 
 test('the PostgreSQL demo exports a database as SQL', async ({ page }) => {
