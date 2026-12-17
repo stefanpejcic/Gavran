@@ -147,11 +147,16 @@ sw.addEventListener('activate', (e) => e.waitUntil(sw.clients.claim()));
 // a hard reload leaves the page uncontrolled; the page asks to be taken over again
 sw.addEventListener('message', (e) => e.waitUntil(sw.clients.claim()));
 
+// the folder the demo is published in, such as /gavran-demo on GitHub Pages; the API is answered as if at the root
+const base = new URL(sw.registration.scope).pathname.replace(/\/$/, '');
+
 sw.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (url.origin !== sw.location.origin) return;
-  if (url.pathname.startsWith('/api/') || url.pathname === '/healthz') {
-    const run = queue.then(() => answer(e.request));
+  const path = base && url.pathname.startsWith(base + '/') ? url.pathname.slice(base.length) : url.pathname;
+  if (path.startsWith('/api/') || path === '/healthz') {
+    const req = path === url.pathname ? e.request : new Request(url.origin + path + url.search, e.request);
+    const run = queue.then(() => answer(req));
     queue = run.catch((err) => console.error(err));
     const mine = ++requests;
     e.waitUntil(queue.then(() => persist(mine)));
@@ -159,7 +164,7 @@ sw.addEventListener('fetch', (e) => {
     return;
   }
   // app routes like /db/shop have no file behind them on a static host
-  if (e.request.mode === 'navigate' && !/\.[a-z0-9]+$/i.test(url.pathname)) {
+  if (e.request.mode === 'navigate' && !/\.[a-z0-9]+$/i.test(path)) {
     e.respondWith(fetch(sw.registration.scope));
   }
 });
