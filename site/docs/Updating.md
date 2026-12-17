@@ -20,7 +20,7 @@ Signed-in users stay signed in as long as `GAVRAN_SECRET_KEY` is the same. `GET 
 | `stable` | The newest release |
 | `beta` | The newest beta or release candidate |
 
-Pin an exact version in production. What changed in each release is in the [news](/news/).
+Pin an exact version in production. What changed in each release is in the [changelog](/changelog/).
 
 ## On a control panel
 

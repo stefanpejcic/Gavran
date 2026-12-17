@@ -2,7 +2,6 @@
 // Builds gavrandb.com into ../_site: wraps each page in the shared layout and fills in releases from the repo.
 // node site/build.mjs [outDir]
 
-import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -19,52 +18,29 @@ const demoUrl = process.env.DEMO_URL ?? 'https://stefanpejcic.github.io/gavran-d
 const rebase = (s) => s.replace(/\b(href|src)="\/(?!\/)/g, `$1="${base}/`).replaceAll('https://demo.gavrandb.com/', demoUrl);
 const github = 'https://github.com/stefanpejcic/Gavran';
 
-const git = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim();
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+// the latest release first; a section called Unreleased is left out
 function releases() {
-  const tags = git('tag', '--list', 'v*', '--sort=-version:refname').split('\n').filter((t) => /^v\d+\.\d+\.\d+$/.test(t));
-  return tags.map((tag, i) => {
-    const prev = tags[i + 1];
-    const subjects = git('log', '--no-merges', '--format=%s', prev ? `${prev}..${tag}` : tag).split('\n').filter(Boolean);
-    const groups = { feat: [], fix: [], perf: [] };
-    for (const s of subjects) {
-      const m = /^(feat|fix|perf)(\([^)]*\))?!?:\s*(.+)$/.exec(s);
-      if (m) groups[m[1]].push(m[3].charAt(0).toUpperCase() + m[3].slice(1));
-    }
-    return { tag, version: tag.slice(1), date: git('log', '-1', '--format=%cs', tag), count: subjects.length, groups };
-  });
+  const source = readFileSync(join(repo, 'CHANGELOG.md'), 'utf8');
+  return [...source.matchAll(/^## (\d+\.\d+\.\d+) \((\d{4}-\d\d-\d\d)\)\n([\s\S]*?)(?=^## |(?![\s\S]))/gm)].map((m) => ({
+    tag: `v${m[1]}`,
+    version: m[1],
+    date: m[2],
+    notes: m[3].trim(),
+  }));
 }
 
 function date(d) {
   return new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
-function releaseHtml(r, limit, latest = false) {
-  const titles = { feat: 'New', fix: 'Fixed', perf: 'Faster' };
-  let body = '';
-  for (const [k, list] of Object.entries(r.groups)) {
-    if (!list.length) continue;
-    const shown = list.slice(0, limit);
-    const more = list.length - shown.length;
-    body += `<h4>${titles[k]}</h4><ul>${shown.map((s) => `<li>${esc(s)}</li>`).join('')}${more > 0 ? `<li class="muted">and ${more} more</li>` : ''}</ul>`;
-  }
-  if (!body) body = '<p class="muted">Maintenance release: tests, documentation and build updates.</p>';
+function releaseHtml(r, latest = false) {
   return `<article class="release" id="v${r.version}">
   <header><h3><a href="${github}/releases/tag/${r.tag}">Gavran ${r.version}</a>${latest ? '<span class="latest">Latest</span>' : ''}</h3><time datetime="${r.date}">${date(r.date)}</time></header>
-  ${body}
-  <p class="release-links"><a href="${github}/releases/tag/${r.tag}">Release notes</a><span aria-hidden="true">·</span><code>ghcr.io/stefanpejcic/gavran:${r.version}</code></p>
+  ${new Marked().parse(r.notes.replace(/^### /gm, '#### '))}
+  <p class="release-links"><a href="${github}/releases/tag/${r.tag}">Release on GitHub</a><span aria-hidden="true">·</span><code>ghcr.io/stefanpejcic/gavran:${r.version}</code></p>
 </article>`;
-}
-
-function newsList(list, n) {
-  return `<ul class="news-list">${list
-    .slice(0, n)
-    .map((r) => {
-      const first = r.groups.feat[0] ?? r.groups.perf[0] ?? r.groups.fix[0] ?? 'Maintenance release';
-      return `<li><a href="/news/#v${r.version}"><span class="news-title">Gavran ${r.version}</span><span class="news-text">${esc(first)}</span></a><time datetime="${r.date}">${date(r.date)}</time></li>`;
-    })
-    .join('')}</ul>`;
 }
 
 function languages() {
@@ -113,6 +89,7 @@ async function stars() {
 }
 
 const starCount = await stars();
+const { Marked } = await import(pathToFileURL(join(repo, 'web/node_modules/marked/lib/marked.esm.js')).href);
 const rel = releases();
 // before the first release the version comes from the VERSION file
 const langs = languages();
@@ -134,7 +111,7 @@ const vars = {
   languages: String(langs.length),
   'language-names': langs.map((l) => l.english).join(', ').replace(/, ([^,]*)$/, ' and $1'),
   'language-table': languageTable(langs),
-  'news-all': rel.map((r, i) => releaseHtml(r, 12, i === 0)).join('\n'),
+  changelog: rel.map((r, i) => releaseHtml(r, i === 0)).join('\n'),
   // the license page shows the LICENSE file itself, so the two can never differ
   'license-text': esc(readFileSync(join(repo, 'LICENSE'), 'utf8')),
   origin,
@@ -146,7 +123,6 @@ const vars = {
 const fill = (s) => s.replace(/\{\{([a-z-]+)\}\}/g, (m, k) => vars[k] ?? m);
 
 // docs: the markdown in site/docs, rendered into the same layout
-const { Marked } = await import(pathToFileURL(join(repo, 'web/node_modules/marked/lib/marked.esm.js')).href);
 const docsDir = join(here, 'docs');
 const docSlug = (name) => (name === 'Home' ? '' : name.toLowerCase());
 const headingId = (text) =>

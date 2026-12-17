@@ -12,6 +12,7 @@ on:
       - cmd/gavran-demo/**
       - internal/**
       - VERSION
+      - CHANGELOG.md
       - web/src/theme/**
       - .github/workflows/pages.yml
   workflow_dispatch:

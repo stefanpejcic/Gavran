@@ -68,6 +68,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: ./scripts/check-spdx.sh
+      - name: the version has its section in CHANGELOG.md
+        run: grep -qF "## $(cat VERSION) (" CHANGELOG.md
 
   docker:
     runs-on: ubuntu-latest

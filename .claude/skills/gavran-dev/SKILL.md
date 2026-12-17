@@ -143,7 +143,7 @@ Track in the README roadmap; tick items there.
 
 ## CI and release
 
-Same as Golub: `gofmt`, `go vet`, `golangci-lint`, `go test -race`, `govulncheck`, frontend build and lint, locale and SPDX checks, docker build, compose matrix, Playwright, perf budgets. Release on tag `v*`: multi-arch buildx to GHCR, tags `X.Y.Z`, `X.Y`, `stable`/`beta`, SBOM, provenance, cosign keyless, changelog from commits, version via `-ldflags "-X main.version=..."` shown in `/healthz`.
+Same as Golub: `gofmt`, `go vet`, `golangci-lint`, `go test -race`, `govulncheck`, frontend build and lint, locale and SPDX checks, docker build, compose matrix, Playwright, perf budgets. Release on tag `v*`: multi-arch buildx to GHCR, tags `X.Y.Z`, `X.Y`, `stable`/`beta`, SBOM, provenance, cosign keyless, release notes from the version's section of `CHANGELOG.md` (written for users before tagging, also the website's changelog; CI checks that `VERSION` has one), version via `-ldflags "-X main.version=..."` shown in `/healthz`.
 
 ## Commits
 

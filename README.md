@@ -317,7 +317,7 @@ where `server` is a server name from the current mode (in `socket` mode, the nam
 
 ## Updating
 
-Gavran keeps no state, so updating is pulling a newer image and recreating the container. Pin an exact version in production and check `/healthz` after the update.
+Gavran keeps no state, so updating is pulling a newer image and recreating the container. Pin an exact version in production and check `/healthz` after the update. What changed in each version is in the [changelog](CHANGELOG.md).
 
 ## Development
 
