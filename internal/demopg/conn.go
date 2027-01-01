@@ -9,6 +9,7 @@ import (
 	"errors"
 	"io"
 	"net"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -35,22 +36,38 @@ const (
 
 var errStartup = errors.New("demopg: unexpected startup packet")
 
-// Conn is the client's side of a connection. Writes run on the backend at once, so reads never wait for long.
+// Conn is the client's side of a connection. Writes run on the backend at once. A read with no answer to give waits
+// like a socket does: pgx reads ahead while a write is slow, and would take an end of file for a closed connection.
 type Conn struct {
-	backend        Backend
-	mu             sync.Mutex
-	in, out        bytes.Buffer
-	started, gone  bool
+	backend Backend
+
+	writing        sync.Mutex // held for a whole write, which may take as long as its query
+	in             bytes.Buffer
+	started        bool
 	database, user string
+
+	mu       sync.Mutex // guards what reads use, never held while the backend works
+	changed  *sync.Cond
+	out      bytes.Buffer
+	gone     bool
+	deadline time.Time
+	timer    *time.Timer
 }
 
 // New returns a connection that has not sent its startup packet yet.
-func New(b Backend) *Conn { return &Conn{backend: b} }
+func New(b Backend) *Conn {
+	c := &Conn{backend: b}
+	c.changed = sync.NewCond(&c.mu)
+	return c
+}
 
 func (c *Conn) Write(p []byte) (int, error) {
+	c.writing.Lock()
+	defer c.writing.Unlock()
 	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.gone {
+	gone := c.gone
+	c.mu.Unlock()
+	if gone {
 		return 0, net.ErrClosed
 	}
 	c.in.Write(p)
@@ -85,7 +102,7 @@ func (c *Conn) startup() error {
 	c.in.Next(n)
 	if code == cancelRequest {
 		// a statement holds the page's only thread, so by the time this runs there is nothing left to cancel
-		c.gone = true
+		c.hangUp()
 		return nil
 	}
 	if code>>16 != protocol3>>16 {
@@ -106,6 +123,7 @@ func (c *Conn) startup() error {
 			return err
 		}
 		c.message('E', "SFATAL\x00VFATAL\x00C"+se.Code+"\x00M"+se.Message+"\x00\x00")
+		c.hangUp()
 		return nil
 	}
 	c.started = true
@@ -133,7 +151,7 @@ func (c *Conn) forward() error {
 			}
 			switch b[at] {
 			case 'X':
-				c.gone = true
+				c.hangUp()
 				return nil
 			case 'Q', 'S', 'F', 'H':
 				ready = true
@@ -143,33 +161,52 @@ func (c *Conn) forward() error {
 		answer, err := c.backend.Exec(c.database, c.user, bytes.Clone(b[:at]))
 		c.in.Next(at)
 		if err != nil {
-			c.gone = true
+			c.hangUp()
 			return err
 		}
-		c.out.Write(answer)
+		c.answer(answer)
 	}
 }
 
 func (c *Conn) message(kind byte, body string) {
-	c.out.WriteByte(kind)
-	_ = binary.Write(&c.out, binary.BigEndian, uint32(len(body)+4)) //nolint:gosec // a few short strings
-	c.out.WriteString(body)
+	b := binary.BigEndian.AppendUint32([]byte{kind}, uint32(len(body)+4)) //nolint:gosec // a few short strings
+	c.answer(append(b, body...))
+}
+
+func (c *Conn) answer(b []byte) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.out.Write(b)
+	c.changed.Broadcast()
+}
+
+// hangUp ends the connection; what was already answered can still be read.
+func (c *Conn) hangUp() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.gone = true
+	c.changed.Broadcast()
 }
 
 func (c *Conn) Read(p []byte) (int, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.out.Len() == 0 {
-		return 0, io.EOF
+	for {
+		switch {
+		case !c.deadline.IsZero() && !time.Now().Before(c.deadline):
+			return 0, os.ErrDeadlineExceeded
+		case c.out.Len() > 0:
+			return c.out.Read(p)
+		case c.gone:
+			return 0, io.EOF
+		}
+		c.changed.Wait()
 	}
-	return c.out.Read(p)
 }
 
 // Close ends the connection; the backend goes on for the others.
 func (c *Conn) Close() error {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.gone = true
+	c.hangUp()
 	return nil
 }
 
@@ -184,11 +221,28 @@ func (c *Conn) LocalAddr() net.Addr { return addr{} }
 // RemoteAddr is this page too.
 func (c *Conn) RemoteAddr() net.Addr { return addr{} }
 
-// SetDeadline does nothing: a write has run by the time it returns.
-func (c *Conn) SetDeadline(time.Time) error { return nil }
+// SetDeadline is for reads only: a write has run by the time it returns.
+func (c *Conn) SetDeadline(t time.Time) error { return c.SetReadDeadline(t) }
 
-// SetReadDeadline does nothing.
-func (c *Conn) SetReadDeadline(time.Time) error { return nil }
+// SetReadDeadline wakes a waiting read when t comes.
+func (c *Conn) SetReadDeadline(t time.Time) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.timer != nil {
+		c.timer.Stop()
+		c.timer = nil
+	}
+	c.deadline = t
+	if !t.IsZero() {
+		c.timer = time.AfterFunc(time.Until(t), func() {
+			c.mu.Lock()
+			defer c.mu.Unlock()
+			c.changed.Broadcast()
+		})
+	}
+	c.changed.Broadcast()
+	return nil
+}
 
 // SetWriteDeadline does nothing.
 func (c *Conn) SetWriteDeadline(time.Time) error { return nil }

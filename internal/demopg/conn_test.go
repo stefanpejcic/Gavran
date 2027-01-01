@@ -7,8 +7,11 @@ import (
 	"database/sql"
 	"encoding/binary"
 	"errors"
+	"io"
 	"net"
+	"os"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -16,7 +19,10 @@ import (
 )
 
 // fake answers every query with one row holding "database/user".
-type fake struct{ queries int }
+type fake struct {
+	queries int
+	slow    time.Duration
+}
 
 func (f *fake) Start(_, user string) error {
 	if user == "nobody" {
@@ -32,6 +38,7 @@ func msg(kind byte, body string) []byte {
 
 func (f *fake) Exec(database, user string, _ []byte) ([]byte, error) {
 	f.queries++
+	time.Sleep(f.slow)
 	v := database + "/" + user
 	var out []byte
 	out = append(out, msg('T', "\x00\x01who\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x19\xff\xff\xff\xff\xff\xff\x00\x00")...)
@@ -90,4 +97,47 @@ func TestMessagesSplitAcrossWrites(t *testing.T) {
 	if f.queries != 1 {
 		t.Fatalf("backend ran %d queries", f.queries)
 	}
+}
+
+// pgx starts reading ahead when a write takes longer than 15 ms; an end of file there made it close the connection
+func TestSlowQueriesKeepTheConnection(t *testing.T) {
+	db := open(t, &fake{slow: 20 * time.Millisecond}, "demo")
+	for i := range 20 {
+		var who string
+		if err := db.QueryRowContext(t.Context(), "SELECT 1").Scan(&who); err != nil || who != "shop/demo" {
+			t.Fatalf("query %d: got %q, %v", i, who, err)
+		}
+	}
+}
+
+func TestReadWaitsForAnAnswer(t *testing.T) {
+	read := func(c *Conn) chan error {
+		done := make(chan error, 1)
+		go func() { _, err := c.Read(make([]byte, 8)); done <- err }()
+		return done
+	}
+	wait := func(what string, done chan error, want error) {
+		t.Helper()
+		select {
+		case err := <-done:
+			if !errors.Is(err, want) {
+				t.Errorf("%s: got %v, want %v", what, err, want)
+			}
+		case <-time.After(5 * time.Second):
+			t.Errorf("%s: still reading", what)
+		}
+	}
+	c := New(&fake{})
+	done := read(c)
+	select {
+	case err := <-done:
+		t.Fatalf("read returned %v with nothing to read", err)
+	case <-time.After(30 * time.Millisecond):
+	}
+	_ = c.SetReadDeadline(time.Now().Add(20 * time.Millisecond))
+	wait("deadline", done, os.ErrDeadlineExceeded)
+	_ = c.SetDeadline(time.Time{})
+	done = read(c)
+	_ = c.Close()
+	wait("closed", done, io.EOF)
 }
