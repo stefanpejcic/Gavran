@@ -97,6 +97,8 @@ const latest = rel[0] ?? { version: readFileSync(join(repo, 'VERSION'), 'utf8').
 const cta = readFileSync(join(here, 'cta.html'), 'utf8').replace(/^<!--.*-->\n/gm, '');
 // the mascot's shapes, used on the home page and the 404 page
 const raven = readFileSync(join(here, 'raven.html'), 'utf8').replace(/^<!--.*-->\n/gm, '');
+// the big drawing of the home page hero
+const hero = readFileSync(join(here, 'hero.html'), 'utf8').replace(/^<!--.*-->\n/gm, '');
 // the footer's Ask AI links open each assistant with this question already typed
 const aiQuestion = `What is Gavran (${github}), what are its main features, and how does it compare to phpMyAdmin, pgAdmin and Adminer?`;
 const askAI = readFileSync(join(here, 'ask-ai.html'), 'utf8').replace(/^<!--.*-->\n/gm, '').replaceAll('{{ai-question}}', encodeURIComponent(aiQuestion));
@@ -117,6 +119,7 @@ const vars = {
   origin,
   minor: latest.version.split('.').slice(0, 2).join('.'),
   'ask-ai': askAI,
+  hero,
   raven,
   stars: starCount === null ? 'GitHub' : `★ ${starCount.toLocaleString('en-US')}`,
 };
@@ -342,7 +345,7 @@ for (const [i, d] of allDocs.entries()) {
     prev ? `<a class="prev" href="${docUrl(prev)}">${arrow('prev')}<span><small>Previous</small>${esc(prev.title)}</span></a>` : '<span></span>'
   }${next ? `<a class="next" href="${docUrl(next)}"><span><small>Next</small>${esc(next.title)}</span>${arrow('next')}</a>` : ''}</nav>`;
   searchIndex.push({ url: base + path, title: d.title, headings: heads.map((h) => ({ id: h.id, text: h.text })), text: text(fill(d.html)).replace(/^(## |- )/gm, '').replace(/\s+/g, ' ').slice(0, 4000) });
-  const content = `      <header class="page-head waves">
+  const content = `      <header class="page-head plain">
         <div class="wrap">
           <h1>${esc(d.title)}</h1>
           ${crumbs(d)}
