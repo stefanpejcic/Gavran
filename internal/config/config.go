@@ -137,6 +137,7 @@ type Config struct {
 	DefaultLocale    string
 	DefaultTheme     string
 	LogLevel         string
+	Brand            Brand
 }
 
 // HTTPS reports whether Gavran terminates TLS itself.
@@ -441,6 +442,7 @@ func Load(getenv func(string) string, lookup LookupFunc) (*Config, error) {
 	if !slices.Contains([]string{"debug", "info", "warn", "error"}, c.LogLevel) {
 		bad("GAVRAN_LOG_LEVEL", "must be one of debug, info, warn, error")
 	}
+	c.Brand = loadBrand(get, bad)
 
 	if len(errs) > 0 {
 		return nil, errors.Join(errs...)

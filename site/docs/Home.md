@@ -12,6 +12,7 @@ Gavran is a web client for MySQL, MariaDB and PostgreSQL. It runs as one small c
 - [Configuration](Configuration): every environment variable
 - [Single sign-on](Single-sign-on): sign users in from your own app or control panel
 - [cPanel](cPanel) and [OpenPanel](OpenPanel): Gavran inside the control panel
+- [Branding](Branding): your own name, logo and accent colour
 - [Updating](Updating) and [Troubleshooting](Troubleshooting)
 
 ## Use it

@@ -94,6 +94,7 @@ A database client can read and change everything, so Gavran is built to add no a
 - One server, a list to pick from, any server, or a unix socket per account
 - Single sign-on from a control panel, with temporary database users limited to the databases in a signed token
 - Plugin for cPanel & WHM, built into OpenPanel
+- Branding with your own name, logo and accent colour
 - Light and dark themes, a mobile layout, English and Serbian
 
 ## Benchmarks
@@ -237,6 +238,9 @@ Everything is set with environment variables, checked at startup: a wrong or con
 | `GAVRAN_IMPORT_MAX_SIZE` | `512M` | Largest file an import accepts |
 | `GAVRAN_DEFAULT_LOCALE` | `en` | `en` or `sr-Latn`, until the browser or user picks |
 | `GAVRAN_DEFAULT_THEME` | `system` | `system`, `light` or `dark` |
+| `GAVRAN_BRAND_NAME` | `Gavran` | Name in the browser tab and on the login page |
+| `GAVRAN_BRAND_LOGO`, `GAVRAN_BRAND_LOGO_DARK` | | Paths to `.png`, `.jpg`, `.svg` or `.webp` logos up to 512 KB, the second for dark surfaces |
+| `GAVRAN_BRAND_ACCENT` | | Accent colour, like `#2563eb` |
 | `GAVRAN_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
 
 ## PostgreSQL

@@ -8,6 +8,7 @@
 - [Single sign-on](Single-sign-on)
 - [cPanel](cPanel)
 - [OpenPanel](OpenPanel)
+- [Branding](Branding)
 - [Updating](Updating)
 - [Troubleshooting](Troubleshooting)
 

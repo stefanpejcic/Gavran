@@ -94,6 +94,7 @@ async function answer(req: Request): Promise<Response> {
   }
   // the login form offers both servers, like any server list
   if (path === '/api/config') return json(200, { mode: 'list', servers: [MYSQL, POSTGRES], sso: false });
+  if (path === '/api/brand') return json(200, { name: 'Gavran', accent: '', logo: false, logoDark: false });
   let target = s.server;
   if (path === '/api/login' && req.method === 'POST') {
     const form = (await req.clone().json()) as { server?: string; user?: string };

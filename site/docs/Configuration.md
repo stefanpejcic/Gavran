@@ -1,6 +1,6 @@
 # Configuration
 
-<!-- description: Every Gavran environment variable with its default: servers, TLS, sessions, single sign-on, limits, language, theme and logging. -->
+<!-- description: Every Gavran environment variable with its default: servers, TLS, sessions, single sign-on, limits, language, theme, branding and logging. -->
 
 Everything is set with environment variables, checked at startup: a wrong or contradictory value stops Gavran with a message naming the variable.
 
@@ -26,6 +26,9 @@ Everything is set with environment variables, checked at startup: a wrong or con
 | `GAVRAN_IMPORT_MAX_SIZE` | `512M` | Largest file an import accepts |
 | `GAVRAN_DEFAULT_LOCALE` | `en` | `en` or `sr-Latn`, until the browser or user picks |
 | `GAVRAN_DEFAULT_THEME` | `system` | `system`, `light` or `dark` |
+| `GAVRAN_BRAND_NAME` | `Gavran` | Name in the browser tab and on the login page |
+| `GAVRAN_BRAND_LOGO`, `GAVRAN_BRAND_LOGO_DARK` | | Paths to `.png`, `.jpg`, `.svg` or `.webp` logos up to 512 KB, the second for dark surfaces; see [Branding](Branding) |
+| `GAVRAN_BRAND_ACCENT` | | Accent colour, like `#2563eb` |
 | `GAVRAN_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
 
 `gavran -check` validates the configuration without starting, and names every variable that is wrong.

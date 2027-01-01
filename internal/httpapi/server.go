@@ -52,6 +52,8 @@ type Options struct {
 	EmbedSecret string
 	// EmbedFrom are panel addresses besides loopback allowed to send embedded requests
 	EmbedFrom []netip.Prefix
+	// Brand is the admin's own name, logo and accent colour
+	Brand config.Brand
 }
 
 const appCSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; " +
@@ -64,6 +66,7 @@ func New(o Options) http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok", "version": o.Version})
 	})
+	brandRoutes(mux, o.Brand)
 	if o.Codec != nil {
 		a := newAuthAPI(o)
 		mux.HandleFunc("GET /api/config", a.config)

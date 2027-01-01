@@ -54,7 +54,7 @@ export class DemoServer {
     const m = req.method;
     const e = this.engine;
     if (path === '/healthz') return json(200, { status: 'ok', version: 'demo' });
-    if (path === '/api/server') return json(200, { server: { flavor: 'mysql', version: '8.4.0', major: 8, minor: 4, patch: 0 }, name: 'MySQL 8.4.0', account: 'demo@%' });
+    if (path === '/api/server') return json(200, { server: { flavor: 'mysql', version: '8.4.0', major: 8, minor: 4, patch: 0 }, name: 'MySQL', account: 'demo@%' });
     if (path === '/api/server/info') {
       const server = {
         version: '8.4.0-gavran-demo', comment: 'In-browser demo database', hostname: 'your-browser', port: 3306, protocol: 10, user: 'demo@localhost', account: 'demo@%',

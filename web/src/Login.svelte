@@ -5,6 +5,7 @@
   import LanguageSelect from './LanguageSelect.svelte';
   import DbArt from './DbArt.svelte';
   import { i18n } from './lib/locale.svelte';
+  import { brand } from './lib/brand.svelte';
   import { session } from './lib/session.svelte';
   import { errorMessage } from './lib/errors';
   import { ApiError } from './lib/api';
@@ -72,7 +73,7 @@
 
 <div class="page">
   <div class="side">
-    <div class="brand"><Logo /><span>{t('app.name')}</span></div>
+    <div class="brand"><Logo />{#if !brand.logo}<span>{brand.name}</span>{/if}</div>
     <div class="middle">
   <form onsubmit={submit} data-testid="login-form">
     <h1>{t('login.title')}<span class="stop" class:bad={failure} aria-hidden="true">.</span></h1>
@@ -215,7 +216,7 @@
     color: var(--color-danger);
   }
   .message {
-    min-block-size: 1.7rem;
+    min-block-size: 3.2rem;
     line-height: 1.6rem;
   }
   .error {
@@ -282,6 +283,14 @@
     gap: var(--space-2);
     align-items: center;
     justify-content: space-between;
+  }
+  .foot :global(select) {
+    padding-block: 0.35rem;
+    margin-inline-start: -0.5rem;
+    color: var(--color-text-muted);
+    background: transparent;
+    border-color: transparent;
+    cursor: pointer;
   }
   .stage {
     position: sticky;

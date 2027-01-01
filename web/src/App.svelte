@@ -15,6 +15,7 @@
   import NoticeBar from './NoticeBar.svelte';
   import Dock from './Dock.svelte';
   import { i18n } from './lib/locale.svelte';
+  import { brand } from './lib/brand.svelte';
   import { session } from './lib/session.svelte';
   import { nav } from './lib/nav.svelte';
   import { router } from './lib/router.svelte';
@@ -96,7 +97,7 @@
           }}
         >
           <Logo />
-          <span class="name">{t('app.name')}</span>
+          {#if !brand.logo}<span class="name">{brand.name}</span>{/if}
         </a>
       </div>
       <div class="trail"><Breadcrumb {route} /></div>

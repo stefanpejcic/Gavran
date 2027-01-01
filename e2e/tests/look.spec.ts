@@ -38,3 +38,25 @@ test.describe('phone', () => {
     await expect(page.getByTestId('database-view')).toBeVisible();
   });
 });
+
+test('the admin\'s brand replaces the name, logo and colours before and after login', async ({ page }) => {
+  let logoDark = true;
+  await page.route('**/api/brand', (r) => r.fulfill({ json: { name: 'Example DB', accent: '#14213d', logo: true, logoDark } }));
+  await page.route(/\/brand\/logo(-dark)?$/, (r) =>
+    r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="16"/>' }),
+  );
+  await page.goto('/');
+  await expect(page).toHaveTitle('Example DB');
+  await expect(page.locator('img[src$="/brand/logo"]')).toBeVisible();
+  await expect(page.locator('img[src$="/brand/logo-dark"]')).toBeHidden();
+  await expect(page.getByTestId('login-submit')).toHaveCSS('background-color', 'rgb(20, 33, 61)');
+
+  await login(page);
+  const top = page.getByRole('banner');
+  await expect(top.locator('img[src$="/brand/logo-dark"]')).toBeVisible();
+  await expect(top.locator('img[src$="/brand/logo"]')).toBeHidden();
+
+  logoDark = false;
+  await page.reload();
+  await expect(top.locator('img[src$="/brand/logo"]')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+});

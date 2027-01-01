@@ -110,6 +110,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) erro
 		MaxRows:       cfg.MaxRows,
 		ImportMaxSize: cfg.ImportMaxSize,
 		TrustProxy:    cfg.TrustProxy,
+		Brand:         cfg.Brand,
 	}
 	if cfg.SSOEnabled() && cfg.SSOMode == config.SSOCredentials {
 		opts.SSO = auth.NewSSOVerifier(cfg.SSOSecret)

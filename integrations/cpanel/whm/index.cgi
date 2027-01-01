@@ -61,6 +61,16 @@ my @groups = (
             [ 'GAVRAN_LOG_LEVEL',      'Log level', 'select', 'info',   [qw(debug info warn error)] ],
         ]
     ],
+    [
+        'Branding',
+        'Put logos in /etc/gavran/: Gavran cannot read files under /home.',
+        [
+            [ 'GAVRAN_BRAND_NAME',      'Name',          'text', '', 'Gavran when empty' ],
+            [ 'GAVRAN_BRAND_LOGO',      'Logo file',     'text', '', '.png, .jpg, .svg or .webp, up to 512 KB' ],
+            [ 'GAVRAN_BRAND_LOGO_DARK', 'Logo on dark',  'text', '', 'Optional, for the top bar and the dark theme' ],
+            [ 'GAVRAN_BRAND_ACCENT',    'Accent colour', 'text', '', 'Like #2563eb' ],
+        ]
+    ],
 );
 
 sub esc {
