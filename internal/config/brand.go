@@ -23,13 +23,15 @@ type Brand struct {
 	Logo   Logo
 	// LogoDark replaces Logo on dark surfaces
 	LogoDark Logo
+	// Icon is the icon in the browser tab
+	Icon Logo
 }
 
 const maxLogo = 512 << 10
 
 var (
 	accentRe  = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
-	logoTypes = map[string]string{".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml", ".webp": "image/webp"}
+	logoTypes = map[string]string{".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml", ".webp": "image/webp", ".ico": "image/x-icon"}
 )
 
 func loadBrand(get func(string, string) string, bad func(string, string, ...any)) Brand {
@@ -45,6 +47,7 @@ func loadBrand(get func(string, string) string, bad func(string, string, ...any)
 	}
 	b.Logo = loadLogo(get, bad, "GAVRAN_BRAND_LOGO")
 	b.LogoDark = loadLogo(get, bad, "GAVRAN_BRAND_LOGO_DARK")
+	b.Icon = loadLogo(get, bad, "GAVRAN_BRAND_ICON")
 	if get("GAVRAN_BRAND_LOGO_DARK", "") != "" && get("GAVRAN_BRAND_LOGO", "") == "" {
 		bad("GAVRAN_BRAND_LOGO", "required when GAVRAN_BRAND_LOGO_DARK is set")
 	}
@@ -58,7 +61,7 @@ func loadLogo(get func(string, string) string, bad func(string, string, ...any),
 	}
 	ct, ok := logoTypes[strings.ToLower(filepath.Ext(path))]
 	if !ok {
-		bad(name, "must be a .png, .jpg, .svg or .webp file")
+		bad(name, "must be a .png, .jpg, .svg, .webp or .ico file")
 		return Logo{}
 	}
 	data, err := os.ReadFile(path) //nolint:gosec // the admin names the file

@@ -22,6 +22,11 @@ func brandRoutes(mux *http.ServeMux, b config.Brand) {
 	})
 	mux.HandleFunc("GET /brand/logo", serveLogo(b.Logo))
 	mux.HandleFunc("GET /brand/logo-dark", serveLogo(b.LogoDark))
+	// the tab icon has its address in the built page
+	if len(b.Icon.Data) > 0 {
+		mux.HandleFunc("GET /favicon.svg", serveLogo(b.Icon))
+		mux.HandleFunc("GET /favicon.ico", serveLogo(b.Icon))
+	}
 }
 
 func serveLogo(l config.Logo) http.HandlerFunc {

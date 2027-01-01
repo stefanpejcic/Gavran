@@ -28,6 +28,7 @@ Everything is set with environment variables, checked at startup: a wrong or con
 | `GAVRAN_DEFAULT_THEME` | `system` | `system`, `light` or `dark` |
 | `GAVRAN_BRAND_NAME` | `Gavran` | Name in the browser tab and on the login page |
 | `GAVRAN_BRAND_LOGO`, `GAVRAN_BRAND_LOGO_DARK` | | Paths to `.png`, `.jpg`, `.svg` or `.webp` logos up to 512 KB, the second for dark surfaces; see [Branding](Branding) |
+| `GAVRAN_BRAND_ICON` | | Path to the icon for the browser tab, same formats and `.ico` |
 | `GAVRAN_BRAND_ACCENT` | | Accent colour, like `#2563eb` |
 | `GAVRAN_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
 
