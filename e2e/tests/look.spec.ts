@@ -8,10 +8,10 @@ test.describe('dark system theme', () => {
   test('follows the system before and after login', async ({ page }) => {
     await page.goto('/');
     const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(await bg()).toBe('rgb(21, 20, 27)');
+    expect(await bg()).toBe('rgb(22, 22, 22)');
     await login(page);
     await page.getByRole('banner').getByTestId('theme-select').locator('[data-value="light"]').click();
-    expect(await bg()).toBe('rgb(255, 255, 255)');
+    expect(await bg()).toBe('rgb(247, 247, 245)');
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   });
@@ -32,7 +32,7 @@ test.describe('phone', () => {
   test('the menu shows the sidebar', async ({ page }) => {
     await login(page);
     await expect(page.getByTestId('nav-databases')).toBeHidden();
-    await page.getByRole('button', { name: 'Menu' }).click();
+    await page.getByTestId('dock-menu').click();
     await expect(page.getByTestId('nav-databases')).toBeVisible();
     await page.getByTestId('nav-databases').getByRole('link', { name: 'shop' }).click();
     await expect(page.getByTestId('database-view')).toBeVisible();

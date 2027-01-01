@@ -2,9 +2,11 @@
 <script lang="ts">
   import SettingsPanels from './SettingsPanels.svelte';
   import ServerInfo from './ServerInfo.svelte';
+  import ServerHero from './ServerHero.svelte';
 </script>
 
 <section class="home" data-testid="home-view">
+  <div class="wide"><ServerHero /></div>
   <div class="col"><SettingsPanels /></div>
   <div class="col"><ServerInfo /></div>
 </section>
@@ -19,7 +21,11 @@
   .col {
     min-inline-size: 0;
   }
-  @media (max-width: 48rem) {
+  .wide {
+    grid-column: 1 / -1;
+    min-inline-size: 0;
+  }
+  @media (max-width: 62rem) {
     .home {
       grid-template-columns: minmax(0, 1fr);
     }

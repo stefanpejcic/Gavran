@@ -36,23 +36,34 @@
   .tabs {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-1);
-    /* the tabs sit close under the header, inside the page's top padding */
-    margin-block: calc(var(--space-2) - var(--space-4)) var(--space-3);
-    border-block-end: 1px solid var(--color-border);
+    gap: 2px;
+    /* the tabs sit close to the top edge of the panel, inside the page's padding */
+    margin-block: calc(-1 * var(--space-2)) var(--space-3);
+    margin-inline: -0.25rem;
   }
   a {
-    padding: var(--space-1) var(--space-3);
+    padding: 0.45rem 0.85rem;
+    font-weight: 500;
     color: var(--color-text-muted);
     text-decoration: none;
-    border-block-end: 2px solid transparent;
     white-space: nowrap;
+    border-radius: var(--radius);
+    transition: background-color 0.15s ease;
   }
   a:hover {
     color: var(--color-text);
+    background: var(--color-hover);
   }
   a[aria-current='page'] {
-    color: var(--color-text);
-    border-block-end-color: var(--color-accent);
+    color: var(--color-primary-text);
+    background: var(--color-primary);
+  }
+  /* one row to swipe through instead of half a screen of tabs */
+  @media (max-width: 48rem) {
+    .tabs {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
   }
 </style>

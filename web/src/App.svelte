@@ -13,6 +13,7 @@
   import TableView from './TableView.svelte';
   import Dialog from './Dialog.svelte';
   import NoticeBar from './NoticeBar.svelte';
+  import Dock from './Dock.svelte';
   import { i18n } from './lib/locale.svelte';
   import { session } from './lib/session.svelte';
   import { nav } from './lib/nav.svelte';
@@ -55,15 +56,17 @@
     router.go({}, true);
   }
 
-  // "/" jumps to the sidebar filter, unless the user is typing somewhere
+  // Ctrl+K jumps to the sidebar filter, "/" too unless the user is typing somewhere
   function shortcut(e: KeyboardEvent) {
-    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k';
+    if (!k && (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey)) return;
     const el = e.target as HTMLElement | null;
-    if (el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.closest('.cm-editor'))) return;
+    if (!k && el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.closest('.cm-editor'))) return;
     const filter = document.querySelector<HTMLInputElement>('[data-testid="nav-filter"]');
-    if (!filter) return;
+    if (!filter || document.querySelector('dialog[open]')) return;
     e.preventDefault();
     filter.focus();
+    filter.select();
   }
 </script>
 
@@ -73,7 +76,7 @@
   <Login />
 {:else if session.status === 'authenticated' && session.info}
   <div class="shell" class:menu-open={menuOpen}>
-    <header>
+    <header class="on-dark">
       <div class="brand">
         <button
           class="menu"
@@ -104,10 +107,9 @@
             <span class="version" data-testid="server-version">{nav.server.name} {nav.server.server.version}</span>
           {/if}
         </span>
-        <LanguageSelect />
-        <ThemeSwitch />
+        <span class="extras"><LanguageSelect /><ThemeSwitch /></span>
         {#if !session.info.temp && !session.info.embedded}
-          <button type="button" class="btn" onclick={() => (changingPassword = true)} data-testid="own-password-open">{t('users.own_password')}</button>
+          <button type="button" class="btn password" onclick={() => (changingPassword = true)} data-testid="own-password-open">{t('users.own_password')}</button>
         {/if}
         {#if !session.info.embedded}
           <button type="button" class="btn" onclick={logout} data-testid="logout">{t('session.logout')}</button>
@@ -148,6 +150,7 @@
         {/key}
       {/if}
     </main>
+    <Dock {menuOpen} ontoggle={() => (menuOpen = !menuOpen)} />
   </div>
   <Dialog />
   {#if changingPassword}
@@ -156,12 +159,18 @@
 {/if}
 
 <style>
+  /* one dark frame around the page, the content is a light panel set into it */
   .shell {
     display: grid;
-    grid-template-columns: var(--sidebar-width) 1fr;
-    grid-template-rows: var(--header-height) 1fr;
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+    grid-template-rows: var(--header-height) minmax(0, 1fr);
     grid-template-areas: 'header header' 'sidebar main';
     block-size: 100%;
+    padding-block-end: var(--gap);
+    padding-inline-end: var(--gap);
+    background:
+      var(--shell-light),
+      var(--shell);
   }
   header {
     grid-area: header;
@@ -169,9 +178,7 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
-    padding-inline: var(--space-3);
-    border-block-end: 1px solid var(--color-border);
-    background: var(--color-surface-raised);
+    padding-inline: 1rem var(--space-1);
   }
   .shell > :global(.sidebar) {
     grid-area: sidebar;
@@ -181,7 +188,8 @@
     min-inline-size: 0;
     padding: var(--space-4);
     overflow: auto;
-    background: var(--color-surface);
+    background: var(--color-bg);
+    border-radius: var(--radius-panel);
   }
   .brand {
     display: flex;
@@ -189,28 +197,35 @@
     align-items: center;
     gap: var(--space-2);
     /* as wide as the sidebar, so the trail starts where the page does */
-    inline-size: calc(var(--sidebar-width) - var(--space-3));
+    inline-size: calc(var(--sidebar-width) - 1rem);
   }
   .trail {
     flex: 1;
     min-inline-size: 0;
-    /* the header gap already gives part of the page padding */
-    padding-inline-start: calc(var(--space-4) - var(--space-2));
+    padding-inline-start: var(--space-2);
   }
   .home {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    color: var(--color-text);
+    gap: 0.7rem;
+    color: #fafafa;
     text-decoration: none;
+  }
+  .home :global(.logo) {
+    inline-size: 2.3rem;
+    block-size: 2.3rem;
   }
   .name {
     font-weight: 600;
-    font-size: 1.05rem;
+    font-size: 1.2rem;
+    letter-spacing: -0.02em;
   }
   .menu {
     display: none;
-    padding: var(--space-1);
+    place-items: center;
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    padding: 0;
     color: var(--color-text);
     background: none;
     border: none;
@@ -224,25 +239,46 @@
   }
   .who {
     overflow: hidden;
-    color: var(--color-text-muted);
+    padding: 0.55rem 0.85rem;
+    font-weight: 500;
+    color: var(--color-text);
     text-overflow: ellipsis;
     white-space: nowrap;
+    background: rgb(255 255 255 / 0.07);
+    border-radius: 11px;
+  }
+  .extras {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
   }
   .version {
     margin-inline-start: var(--space-2);
-    padding-block: 0.1rem;
-    padding-inline: 0.4rem;
-    font-size: 0.8rem;
-    background: var(--color-hover);
-    border-radius: var(--radius);
+    font-weight: 400;
+    color: var(--color-text-muted);
+  }
+  @media (max-width: 75rem) {
+    .version {
+      display: none;
+    }
+  }
+  @media (max-width: 62rem) {
+    .who {
+      display: none;
+    }
   }
   @media (max-width: 48rem) {
     .shell {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       grid-template-areas: 'header' 'main';
+      padding: 0;
+    }
+    header {
+      padding-inline: var(--space-2);
     }
     .shell > :global(.sidebar) {
       display: none;
+      padding-block-end: 6rem;
     }
     .shell.menu-open {
       grid-template-areas: 'header' 'sidebar';
@@ -253,8 +289,12 @@
     .shell.menu-open main {
       display: none;
     }
+    main {
+      padding: var(--space-3) var(--space-3) 7.5rem;
+      border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+    }
     .menu {
-      display: block;
+      display: grid;
     }
     .brand {
       inline-size: auto;
@@ -262,7 +302,9 @@
     .trail {
       display: none;
     }
-    .who {
+    /* the home page has these too */
+    .extras,
+    .password {
       display: none;
     }
   }

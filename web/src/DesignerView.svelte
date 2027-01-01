@@ -92,7 +92,7 @@
 <section class="view" data-testid="designer-view">
   <div class="head">
     <div>
-      <h1>{t('designer.title', { name: db })}</h1>
+      <h1 class="page-title">{t('designer.title', { name: db })}</h1>
       <p class="muted">{t('designer.hint')}</p>
     </div>
     <div class="head-actions">

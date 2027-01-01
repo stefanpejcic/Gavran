@@ -153,15 +153,17 @@
     gap: var(--space-2);
     inline-size: 13rem;
     margin: 0;
-    padding: var(--space-2);
+    padding: var(--space-3) var(--space-4) var(--space-4);
     background: var(--color-surface-raised);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
   }
   .n {
+    /* floated so it sits in the card, not on its border */
+    float: inline-start;
     padding: 0;
-    font-size: 0.8rem;
-    color: var(--color-text-muted);
+    font-weight: 600;
   }
   .options {
     display: flex;
@@ -179,7 +181,8 @@
     font-family: var(--font-mono);
     background: var(--color-surface-raised);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
   }
   .muted {
     margin: 0;

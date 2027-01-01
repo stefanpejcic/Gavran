@@ -115,7 +115,8 @@
     padding: var(--space-2) var(--space-3);
     background: var(--color-surface-raised);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
   }
   .sql {
     margin: var(--space-2) 0 0;

@@ -3,6 +3,7 @@
   import Logo from './Logo.svelte';
   import ThemeSwitch from './ThemeSwitch.svelte';
   import LanguageSelect from './LanguageSelect.svelte';
+  import DbArt from './DbArt.svelte';
   import { i18n } from './lib/locale.svelte';
   import { session } from './lib/session.svelte';
   import { errorMessage } from './lib/errors';
@@ -70,14 +71,16 @@
 </script>
 
 <div class="page">
-  <div class="corner">
-    <LanguageSelect />
-    <ThemeSwitch />
-  </div>
-  <form class="card" onsubmit={submit} data-testid="login-form">
-    <div class="head">
-      <Logo />
-      <h1>{t('login.title')}</h1>
+  <div class="side">
+    <div class="brand"><Logo /><span>{t('app.name')}</span></div>
+    <div class="middle">
+  <form onsubmit={submit} data-testid="login-form">
+    <h1>{t('login.title')}<span class="stop" class:bad={failure} aria-hidden="true">.</span></h1>
+    <!-- the place of the message is always there, so the fields don't move -->
+    <div class="message">
+      {#if failure}
+        <p class="error" role="alert" data-testid="login-error">{errorMessage(t, failure)}</p>
+      {/if}
     </div>
 
     {#if mode === 'list' && Picker}
@@ -143,61 +146,88 @@
       <input bind:value={password} name="password" type="password" autocomplete="current-password" data-testid="login-password" />
     </label>
 
-    {#if failure}
-      <p class="error" role="alert" data-testid="login-error">{errorMessage(t, failure)}</p>
-    {/if}
-
-    <button type="submit" disabled={busy} data-testid="login-submit">
+    <button class="submit" type="submit" disabled={busy} data-testid="login-submit">
       {busy ? t('login.signing_in') : t('login.submit')}
     </button>
   </form>
+    </div>
+    <div class="foot">
+      <LanguageSelect />
+      <ThemeSwitch />
+    </div>
+  </div>
+  <!-- the server lights up bay by bay while someone signs in -->
+  <div class="stage on-dark">
+    <div class="scene"><DbArt lit={Math.min(8, password.length)} on={busy || password.length > 0} /></div>
+  </div>
 </div>
 
 <style>
   .page {
-    position: relative;
     display: grid;
-    place-items: center;
+    grid-template-columns: 42% minmax(0, 1fr);
     min-block-size: 100%;
-    padding: var(--space-3);
-    background: var(--color-surface);
+    background: var(--color-bg);
   }
-  .corner {
-    position: absolute;
-    inset-block-start: var(--space-3);
-    inset-inline-end: var(--space-3);
-    display: flex;
-    gap: var(--space-2);
-    align-items: center;
-  }
-  .card {
+  .side {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
-    inline-size: min(100%, 24rem);
-    padding: var(--space-4);
-    background: var(--color-surface-raised);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow);
+    min-inline-size: 0;
+    padding: 2.3rem clamp(1.75rem, 4vw, 4.5rem);
   }
-  .head {
+  .brand {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: 0.7rem;
+    font-size: 1.3rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .brand :global(.logo) {
+    inline-size: 34px;
+    block-size: 34px;
+  }
+  .middle {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    padding-block: 2rem;
+  }
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.3rem;
+    inline-size: 100%;
+    max-inline-size: 27rem;
   }
   h1 {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: clamp(2.6rem, 4.2vw, 3.9rem);
+    line-height: 1.02;
+    font-weight: 600;
+    letter-spacing: -0.05em;
+    text-wrap: balance;
+  }
+  .stop {
+    color: var(--color-accent);
+  }
+  .stop.bad {
+    color: var(--color-danger);
+  }
+  .message {
+    min-block-size: 1.7rem;
+    line-height: 1.6rem;
+  }
+  .error {
+    margin: 0;
+    padding-inline-start: 0.85rem;
+    border-inline-start: 2px solid var(--color-danger);
   }
   label {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
-  }
-  label span {
+    gap: 0.45rem;
     font-weight: 500;
-    color: var(--color-text-muted);
   }
   .row {
     display: flex;
@@ -205,19 +235,23 @@
   }
   .grow {
     flex: 1;
+    min-inline-size: 0;
   }
   .port {
     inline-size: 6rem;
   }
-  input,
-  select {
-    padding-block: 0.5rem;
-    padding-inline: 0.625rem;
+  form input,
+  form select {
+    inline-size: 100%;
+    block-size: 48px;
+    padding-inline: 0.85rem;
     font: inherit;
+    font-size: 1.07rem;
+    font-weight: 400;
     color: var(--color-text);
     background: var(--color-input-bg);
     border: 1px solid var(--color-input-border);
-    border-radius: var(--radius);
+    border-radius: 10px;
   }
   input:focus,
   select:focus {
@@ -225,25 +259,75 @@
     border-color: var(--color-focus);
     box-shadow: 0 0 0 3px var(--color-focus-ring);
   }
-  button {
-    padding-block: 0.55rem;
+  .submit {
+    block-size: 48px;
     font: inherit;
+    font-size: 1.07rem;
     font-weight: 600;
-    color: var(--color-accent-text);
-    background: var(--color-accent);
+    color: var(--color-primary-text);
+    background: var(--color-primary);
     border: none;
-    border-radius: var(--radius);
+    border-radius: 10px;
     cursor: pointer;
   }
-  button:disabled {
+  .submit:hover:not(:disabled) {
+    background: var(--color-primary-hover);
+  }
+  .submit:disabled {
     opacity: 0.7;
     cursor: progress;
   }
-  .error {
-    margin: 0;
-    padding: var(--space-2);
-    color: var(--color-danger);
-    background: color-mix(in srgb, var(--color-danger) 8%, transparent);
-    border-radius: var(--radius);
+  .foot {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    justify-content: space-between;
+  }
+  .stage {
+    position: sticky;
+    inset-block-start: var(--gap);
+    display: grid;
+    place-items: center;
+    block-size: calc(100svh - 2 * var(--gap));
+    margin: var(--gap);
+    margin-inline-start: 0;
+    overflow: hidden;
+    background: var(--stage);
+    border-radius: var(--radius-panel);
+  }
+  .scene {
+    inline-size: min(112%, 66rem);
+  }
+  .scene :global(.art) {
+    inline-size: 100%;
+    block-size: auto;
+  }
+  @media (max-width: 73rem) {
+    .page {
+      display: flex;
+      flex-direction: column-reverse;
+      justify-content: flex-end;
+    }
+    .side {
+      flex: 1;
+      padding: 1.5rem 1.7rem;
+    }
+    .middle {
+      align-items: flex-start;
+      padding-block: 1.75rem;
+    }
+    form {
+      max-inline-size: none;
+      gap: 1.1rem;
+    }
+    .stage {
+      position: relative;
+      inset: auto;
+      block-size: 15rem;
+      margin: var(--gap) var(--gap) 0;
+    }
+    .scene {
+      inline-size: 29rem;
+    }
   }
 </style>

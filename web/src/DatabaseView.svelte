@@ -23,6 +23,7 @@
   import ExportForm from './ExportForm.svelte';
   import ImportForm from './ImportForm.svelte';
   import PrivilegeHolders from './PrivilegeHolders.svelte';
+  import PageHead from './PageHead.svelte';
 
   let { db, tab = 'structure' }: { db: string; tab?: string } = $props();
 
@@ -110,20 +111,16 @@
 </script>
 
 <section class="view" data-testid="database-view">
-  <div class="head">
-    <div>
-      <h1>{db}</h1>
-      {#if tables}
-        <p class="muted">{t('db.summary', { count: tables.length, size: formatBytes(totalSize, i18n.locale) })}</p>
-      {/if}
-    </div>
+  <PageHead
+    title={db}
+    note={tables ? t('db.summary', { count: tables.length, size: formatBytes(totalSize, i18n.locale) }) : ''}
+    lit={tables?.length ?? 0}
+  >
     {#if tab === 'structure'}
-      <div class="head-actions">
-        <button class="btn btn-primary" type="button" onclick={() => (creating = true)} data-testid="table-create">{t('structure.create_table')}</button>
-        <button class="btn" type="button" onclick={() => (creatingView = true)} data-testid="view-create">{t('view.create')}</button>
-      </div>
+      <button class="btn btn-primary" type="button" onclick={() => (creating = true)} data-testid="table-create">{t('structure.create_table')}</button>
+      <button class="btn" type="button" onclick={() => (creatingView = true)} data-testid="view-create">{t('view.create')}</button>
     {/if}
-  </div>
+  </PageHead>
 
   {#if tab === 'search'}
     <SearchForm {db} onclose={() => router.go({ db })} />
@@ -318,8 +315,11 @@
     white-space: nowrap;
   }
   .row-actions a {
-    color: var(--color-link);
+    color: var(--color-text-muted);
     text-decoration: none;
+  }
+  .row-actions a:hover {
+    color: var(--color-text);
   }
   .row-actions a:hover,
   .link-btn:hover {
@@ -345,10 +345,11 @@
     flex-direction: column;
     align-items: flex-start;
     gap: var(--space-2);
-    padding: var(--space-3);
+    padding: 1.35rem 1.5rem;
     background: var(--color-surface-raised);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
   }
   .panel h2 {
     margin: 0;
@@ -368,7 +369,8 @@
     padding: var(--space-2) var(--space-3);
     background: var(--color-surface-raised);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
   }
   .report code {
     flex: 1;
@@ -383,33 +385,16 @@
   .pick {
     inline-size: 2rem;
   }
-  .head-actions {
-    display: flex;
-    gap: var(--space-2);
-  }
   .view {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
   }
-  .head {
-    display: flex;
-    gap: var(--space-3);
-    align-items: flex-start;
-    justify-content: space-between;
-  }
-  h1 {
-    margin: 0;
-    font-size: 1.3rem;
-    word-break: break-all;
-  }
-  .head p {
-    margin-block: var(--space-1) 0;
-  }
   .scroll {
     overflow: auto;
     background: var(--color-surface-raised);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
   }
 </style>

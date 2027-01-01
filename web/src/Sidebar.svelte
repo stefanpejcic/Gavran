@@ -9,6 +9,7 @@
 
   const t = $derived(i18n.t);
   const route = $derived(router.route);
+  const hint = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
   let filter = $state('');
 
   const needle = $derived(filter.trim().toLowerCase());
@@ -48,7 +49,7 @@
   }
 </script>
 
-<nav class="sidebar" aria-label={t('nav.label')} bind:this={el}>
+<nav class="sidebar on-dark" aria-label={t('nav.label')} bind:this={el}>
   <Resizer
     label={t('nav.resize')}
     testid="resize-sidebar"
@@ -73,14 +74,19 @@
       <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3h11v4h-11zM2.5 9h11v4h-11zM5 5h.01M5 11h.01" /></svg>
       {t('server.title')}
     </a>
-    <input
+    <div class="filter">
+      <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3" /></svg>
+      <input
       class="input"
       type="search"
       bind:value={filter}
+      aria-keyshortcuts="/ Control+K Meta+K"
       placeholder={route.db ? t('nav.filter_tables') : t('nav.filter_databases')}
       aria-label={route.db ? t('nav.filter_tables') : t('nav.filter_databases')}
       data-testid="nav-filter"
     />
+      <kbd aria-hidden="true">{hint}</kbd>
+    </div>
   </div>
   <ul data-testid={route.db ? 'nav-tables' : 'nav-databases'}>
     {#if route.db}
@@ -134,85 +140,108 @@
   .nsp {
     color: var(--color-text-muted);
   }
-  .sql-link {
-    display: flex;
-    gap: var(--space-2);
-    align-items: center;
-    padding: 0.35rem 0.5rem;
-    color: var(--color-text);
-    text-decoration: none;
-    border-radius: var(--radius);
-  }
-  .sql-link:hover {
-    background: var(--color-hover);
-  }
-  .sql-link.active {
-    color: var(--color-accent);
-    background: color-mix(in srgb, var(--color-accent) 10%, transparent);
-  }
   .sidebar {
     position: relative;
     display: flex;
     flex-direction: column;
     min-block-size: 0;
-    border-inline-end: 1px solid var(--color-border);
-    background: var(--color-surface-raised);
   }
   .top {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
-    padding: var(--space-3);
-    border-block-end: 1px solid var(--color-border);
+    gap: 2px;
+    padding: var(--space-1) 0.6rem 0.85rem;
+    border-block-end: 1px solid rgb(255 255 255 / 0.06);
+  }
+  .filter {
+    position: relative;
+    margin-block-start: 0.6rem;
+  }
+  .filter .icon {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 0.75rem;
+    transform: translateY(-50%);
+    color: var(--color-text-muted);
+    pointer-events: none;
+  }
+  .filter .input {
+    block-size: 2.6rem;
+    padding-inline: 2.3rem 3.9rem;
+  }
+  kbd {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-end: 0.5rem;
+    transform: translateY(-50%);
+    padding: 0.15rem 0.4rem;
+    font: 500 0.8rem var(--font-sans);
+    color: var(--color-text-muted);
+    background: rgb(255 255 255 / 0.08);
+    border-radius: 6px;
+    pointer-events: none;
+  }
+  .input:focus ~ kbd,
+  .input:not(:placeholder-shown) ~ kbd {
+    display: none;
   }
   .bottom {
     flex: none;
-    padding: var(--space-2);
-    border-block-start: 1px solid var(--color-border);
-  }
-  .back {
-    display: flex;
-    gap: var(--space-2);
-    align-items: center;
-    padding: 0.35rem 0.5rem;
-    color: var(--color-text);
-    text-decoration: none;
-    border-radius: var(--radius);
-  }
-  .back:hover {
-    background: var(--color-hover);
+    padding: 0.6rem;
+    border-block-start: 1px solid rgb(255 255 255 / 0.06);
   }
   ul {
+    display: flex;
     flex: 1;
+    flex-direction: column;
+    gap: 1px;
     margin: 0;
-    padding: var(--space-2);
+    padding: 0.6rem;
     overflow-y: auto;
     list-style: none;
+    scrollbar-color: #4a4a4a transparent;
   }
+  .sql-link,
+  .back,
   li a {
     display: flex;
-    gap: var(--space-2);
+    gap: 0.7rem;
     align-items: center;
-    padding-block: 0.3rem;
-    padding-inline: var(--space-2);
+    padding: 0.55rem 0.6rem;
     color: var(--color-text);
     text-decoration: none;
     border-radius: var(--radius);
+    transition: background-color 0.15s ease;
+  }
+  .sql-link {
+    font-weight: 500;
   }
   li a span {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  li a .icon {
+  .icon {
     flex: none;
     color: var(--color-text-muted);
   }
+  .sql-link:hover,
+  .back:hover,
   li a:hover {
     background: var(--color-hover);
   }
+  .sql-link.active,
   li a.active {
-    color: var(--color-accent);
-    background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+    font-weight: 600;
+    color: #fff;
+    background: var(--color-selected);
+  }
+  .active .icon {
+    color: #fff;
+  }
+  @media (pointer: coarse) {
+    kbd {
+      display: none;
+    }
   }
 </style>

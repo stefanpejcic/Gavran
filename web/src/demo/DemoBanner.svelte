@@ -71,6 +71,11 @@
   .badge:hover {
     background: var(--color-primary-hover);
   }
+  @media (max-width: 48rem) {
+    :global(body:has(.dock)) .demo {
+      inset-block-end: 92px;
+    }
+  }
   @media (max-width: 640px) {
     .note {
       display: none;

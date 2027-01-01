@@ -35,7 +35,6 @@
     gap: var(--space-2);
     min-inline-size: 0;
     overflow: hidden;
-    font-size: 0.9rem;
     color: var(--color-text-muted);
     white-space: nowrap;
   }
@@ -47,6 +46,12 @@
     flex: none;
   }
   a {
-    color: var(--color-link);
+    font-weight: 500;
+    color: var(--color-text);
+    text-decoration: none;
+  }
+  a:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
   }
 </style>

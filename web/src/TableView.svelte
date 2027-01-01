@@ -249,7 +249,7 @@
 
 <section class="view" data-testid="table-view">
   <div class="head">
-    <h1>{table}</h1>
+    <h1 class="page-title">{table}</h1>
   </div>
 
   {#if loadError && !page}
@@ -516,11 +516,6 @@
     align-items: center;
     justify-content: space-between;
   }
-  h1 {
-    margin: 0;
-    font-size: 1.3rem;
-    word-break: break-all;
-  }
   .toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -547,10 +542,11 @@
   }
   .grid-wrap {
     overflow: auto;
-    max-block-size: calc(100dvh - 15rem);
+    max-block-size: max(16rem, calc(100dvh - 21.5rem));
     background: var(--color-surface-raised);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
   }
   .grid-wrap.loading {
     opacity: 0.6;
@@ -606,7 +602,7 @@
     padding-inline: 0.3rem;
     font-size: 0.7rem;
     font-weight: 600;
-    color: var(--color-accent);
+    color: var(--color-link);
     background: color-mix(in srgb, var(--color-accent) 12%, transparent);
     border-radius: 0.25rem;
   }

@@ -8,6 +8,7 @@
   import { href } from './lib/route';
   import { errorMessage } from './lib/errors';
   import { formatBytes, formatCount } from './lib/format';
+  import PageHead from './PageHead.svelte';
 
   interface Collation {
     name: string;
@@ -51,12 +52,11 @@
 </script>
 
 <section class="view" data-testid="databases-view">
-  <div class="head">
-    <h1>{t('db.list_title')}</h1>
+  <PageHead title={t('db.list_title')} lit={nav.databases?.length ?? 0}>
     {#if !creating}
       <button class="btn btn-primary" type="button" onclick={startCreate} data-testid="db-create">{t('db.create')}</button>
     {/if}
-  </div>
+  </PageHead>
 
   {#if creating}
     <form class="create" onsubmit={create} data-testid="db-create-form">
@@ -127,16 +127,6 @@
     flex-direction: column;
     gap: var(--space-3);
   }
-  .head {
-    display: flex;
-    gap: var(--space-3);
-    align-items: center;
-    justify-content: space-between;
-  }
-  h1 {
-    margin: 0;
-    font-size: 1.3rem;
-  }
   .create {
     display: grid;
     grid-template-columns: 1fr 1fr auto;
@@ -145,7 +135,8 @@
     padding: var(--space-3);
     background: var(--color-surface-raised);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
   }
   .create label {
     display: flex;
@@ -163,7 +154,8 @@
     overflow: auto;
     background: var(--color-surface-raised);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
   }
   .main-col {
     min-inline-size: 0;

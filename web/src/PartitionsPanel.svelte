@@ -248,7 +248,8 @@
     overflow: auto;
     background: var(--color-surface-raised);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
   }
   .pick {
     inline-size: 2rem;
@@ -282,7 +283,8 @@
     padding: var(--space-2) var(--space-3);
     background: var(--color-surface-raised);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
   }
   .report code {
     flex: 1;

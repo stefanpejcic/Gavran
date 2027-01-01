@@ -65,7 +65,8 @@
     max-block-size: 70dvh;
     background: var(--color-surface-raised);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
   }
   td {
     max-inline-size: 40rem;

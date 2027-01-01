@@ -356,10 +356,11 @@
     flex-direction: column;
     align-items: flex-start;
     gap: var(--space-2);
-    padding: var(--space-3);
+    padding: 1.35rem 1.5rem;
     background: var(--color-surface-raised);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
   }
   .operations h2 {
     margin: 0;
@@ -384,6 +385,10 @@
   }
   .wrap {
     overflow-x: auto;
+    background: var(--color-surface-raised);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
   }
   .name {
     font-weight: 600;
@@ -396,7 +401,7 @@
     margin-inline-start: 0.4rem;
     padding-inline: 0.3rem;
     font-size: 0.7rem;
-    color: var(--color-accent);
+    color: var(--color-link);
     background: color-mix(in srgb, var(--color-accent) 12%, transparent);
     border-radius: 0.25rem;
   }

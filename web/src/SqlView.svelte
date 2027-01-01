@@ -183,7 +183,7 @@
 
 <section class="view" data-testid="sql-view">
   <div class="head">
-    <h1>{t('sql.title')}</h1>
+    <h1 class="page-title">{t('sql.title')}</h1>
     <select class="input db" value={db} onchange={changeDB} aria-label={t('sql.database')} data-testid="sql-database">
       <option value="">{t('sql.no_database')}</option>
       {#each nav.databases ?? [] as d (d.name)}<option value={d.name}>{d.name}</option>{/each}
@@ -321,10 +321,6 @@
     align-items: center;
     justify-content: space-between;
   }
-  h1 {
-    margin: 0;
-    font-size: 1.3rem;
-  }
   .db {
     inline-size: auto;
     min-inline-size: 12rem;
@@ -359,7 +355,8 @@
   .result {
     background: var(--color-surface-raised);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
   }
   .result.failed {
     border-inline-start: 3px solid var(--color-danger);

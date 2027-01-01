@@ -58,7 +58,7 @@
   }
   .themes button[aria-checked='true'] {
     color: var(--color-text);
-    background: var(--color-bg);
+    background: var(--color-surface-raised);
     box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
   }
 </style>

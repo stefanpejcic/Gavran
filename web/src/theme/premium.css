@@ -1,0 +1,145 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The look of the app, loaded after tokens.css, which the website uses on its own. */
+
+:root {
+  --color-bg: #f7f7f5;
+  --color-surface: #f1f1ee;
+  --color-surface-raised: #ffffff;
+  --color-hover: #eeeeeb;
+  --color-border: #e4e4e0;
+  --color-input-border: #d6d6d2;
+  --color-input-bg: #ffffff;
+  --color-text: #111111;
+  --color-text-muted: #5c5c59;
+  --color-accent: #059669;
+  --color-accent-text: #ffffff;
+  --color-link: #047857;
+  --color-primary: #111111;
+  --color-primary-hover: #2b2b2b;
+  --color-primary-text: #ffffff;
+  --color-focus: #111111;
+  --color-focus-ring: rgb(17 17 17 / 0.14);
+  --color-danger: #c92a2a;
+  --color-success: #047857;
+  --color-selected: #e6e6e2;
+  --color-syntax-keyword: #047857;
+  --color-syntax-string: #9a4d00;
+  --color-syntax-number: #1d5fb8;
+  --color-syntax-comment: #6f6f6b;
+  --color-syntax-name: #111111;
+  --color-syntax-type: #6b3fa0;
+  --color-selection: rgb(5 150 105 / 0.18);
+  --color-logo-bg: #111111;
+  --color-logo-fg: #f7f7f5;
+  --shadow-soft: 0 1px 2px rgb(20 20 15 / 0.04), 0 12px 32px -16px rgb(20 20 15 / 0.14);
+  --shadow: 0 1px 2px rgb(20 20 15 / 0.05), 0 24px 60px -16px rgb(20 20 15 / 0.25);
+  --font-sans: "Geist Variable", Geist, var(--font-system);
+  --radius: 9px;
+  --radius-lg: 14px;
+  --radius-panel: 18px;
+  --gap: 8px;
+  --header-height: 60px;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --shell: #0b0b0b;
+  --shell-light: radial-gradient(46rem 22rem at 30% -8rem, rgb(255 255 255 / 0.075), transparent);
+  --stage: radial-gradient(44rem 30rem at 70% 10%, #2b2b2b, transparent 72%), #0d0d0d;
+}
+
+/* Kept in sync with the system dark block below; one is for explicit choice, one for system. */
+:root[data-theme="dark"] {
+  --color-bg: #161616;
+  --color-surface: #111111;
+  --color-surface-raised: #1d1d1d;
+  --color-hover: #212121;
+  --color-border: #2b2b2b;
+  --color-input-border: #3a3a3a;
+  --color-input-bg: #1d1d1d;
+  --color-text: #fafafa;
+  --color-text-muted: #a3a3a3;
+  --color-accent: #34d399;
+  --color-accent-text: #0d0d0d;
+  --color-link: #6ee7b7;
+  --color-primary: #fafafa;
+  --color-primary-hover: #ffffff;
+  --color-primary-text: #0d0d0d;
+  --color-focus: #fafafa;
+  --color-focus-ring: rgb(250 250 250 / 0.16);
+  --color-danger: #f87171;
+  --color-success: #34d399;
+  --color-selected: #2c2c2c;
+  --color-syntax-keyword: #34d399;
+  --color-syntax-string: #fbbf72;
+  --color-syntax-number: #7cc4f5;
+  --color-syntax-comment: #8f8f8f;
+  --color-syntax-name: #fafafa;
+  --color-syntax-type: #c4b5fd;
+  --color-selection: rgb(52 211 153 / 0.24);
+  --color-logo-bg: #fafafa;
+  --color-logo-fg: #111111;
+  --shadow-soft: inset 0 1px rgb(255 255 255 / 0.04);
+  --shadow: 0 24px 60px rgb(0 0 0 / 0.5);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    --color-bg: #161616;
+    --color-surface: #111111;
+    --color-surface-raised: #1d1d1d;
+    --color-hover: #212121;
+    --color-border: #2b2b2b;
+    --color-input-border: #3a3a3a;
+    --color-input-bg: #1d1d1d;
+    --color-text: #fafafa;
+    --color-text-muted: #a3a3a3;
+    --color-accent: #34d399;
+    --color-accent-text: #0d0d0d;
+    --color-link: #6ee7b7;
+    --color-primary: #fafafa;
+    --color-primary-hover: #ffffff;
+    --color-primary-text: #0d0d0d;
+    --color-focus: #fafafa;
+    --color-focus-ring: rgb(250 250 250 / 0.16);
+    --color-danger: #f87171;
+    --color-success: #34d399;
+    --color-selected: #2c2c2c;
+    --color-syntax-keyword: #34d399;
+    --color-syntax-string: #fbbf72;
+    --color-syntax-number: #7cc4f5;
+    --color-syntax-comment: #8f8f8f;
+    --color-syntax-name: #fafafa;
+    --color-syntax-type: #c4b5fd;
+    --color-selection: rgb(52 211 153 / 0.24);
+    --color-logo-bg: #fafafa;
+    --color-logo-fg: #111111;
+    --shadow-soft: inset 0 1px rgb(255 255 255 / 0.04);
+    --shadow: 0 24px 60px rgb(0 0 0 / 0.5);
+  }
+}
+
+/* Parts that stay dark in both themes: the menu, the top bar, page heads and the drawing. */
+.on-dark {
+  color-scheme: dark;
+  --color-bg: #161616;
+  --color-surface: #111111;
+  --color-surface-raised: #1d1d1d;
+  --color-hover: #1f1f1f;
+  --color-border: rgb(255 255 255 / 0.09);
+  --color-input-border: rgb(255 255 255 / 0.1);
+  --color-input-bg: #1c1c1c;
+  --color-text: #ededed;
+  --color-text-muted: #a3a3a3;
+  --color-accent: #34d399;
+  --color-accent-text: #0d0d0d;
+  --color-link: #6ee7b7;
+  --color-primary: #fafafa;
+  --color-primary-hover: #ffffff;
+  --color-primary-text: #0d0d0d;
+  --color-focus: #fafafa;
+  --color-focus-ring: rgb(250 250 250 / 0.16);
+  --color-danger: #f87171;
+  --color-selected: #292929;
+  --color-logo-bg: #fafafa;
+  --color-logo-fg: #0d0d0d;
+  --shadow: 0 24px 60px rgb(0 0 0 / 0.5);
+  color: var(--color-text);
+}

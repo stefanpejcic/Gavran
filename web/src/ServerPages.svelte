@@ -364,10 +364,11 @@
     gap: var(--space-3);
   }
   .card {
-    padding: var(--space-3);
+    padding: 1.35rem 1.5rem;
     background: var(--color-surface-raised);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
   }
   .card h2 {
     margin: 0;
@@ -376,8 +377,11 @@
   }
   .big {
     margin: var(--space-1) 0 var(--space-2);
-    font-size: 1.5rem;
+    font-size: 2.6rem;
+    line-height: 1.1;
     font-weight: 600;
+    letter-spacing: -0.045em;
+    font-variant-numeric: tabular-nums;
   }
   dl {
     display: grid;
@@ -397,7 +401,8 @@
     padding: var(--space-3);
     background: var(--color-surface-raised);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
   }
   .bar {
     display: flex;

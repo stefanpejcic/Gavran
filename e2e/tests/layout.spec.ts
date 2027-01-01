@@ -80,3 +80,10 @@ test('opening a database keeps the sidebar links in place, with all databases at
   await page.getByTestId('nav-back').click();
   await expect(page.getByTestId('nav-databases')).toContainText('shop');
 });
+
+test('Ctrl+K goes to the sidebar filter', async ({ page }) => {
+  await login(page);
+  await expect(page.getByTestId('home-hero')).toContainText('MySQL');
+  await page.keyboard.press('Control+k');
+  await expect(page.getByTestId('nav-filter')).toBeFocused();
+});
