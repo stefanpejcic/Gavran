@@ -345,10 +345,13 @@ for (const [i, d] of allDocs.entries()) {
     prev ? `<a class="prev" href="${docUrl(prev)}">${arrow('prev')}<span><small>Previous</small>${esc(prev.title)}</span></a>` : '<span></span>'
   }${next ? `<a class="next" href="${docUrl(next)}"><span><small>Next</small>${esc(next.title)}</span>${arrow('next')}</a>` : ''}</nav>`;
   searchIndex.push({ url: base + path, title: d.title, headings: heads.map((h) => ({ id: h.id, text: h.text })), text: text(fill(d.html)).replace(/^(## |- )/gm, '').replace(/\s+/g, ' ').slice(0, 4000) });
-  const content = `      <header class="page-head plain">
-        <div class="wrap">
-          <h1>${esc(d.title)}</h1>
-          ${crumbs(d)}
+  const content = `      <header class="page-head g-stage">
+        <div class="wrap g-head">
+          <div>
+            <h1>${esc(d.title)}<span class="g-dot">.</span></h1>
+            ${crumbs(d)}
+          </div>
+          <img class="g-head-obj" src="/images/art/docs.svg" alt="" width="240" height="192" />
         </div>
       </header>
       <div class="section">

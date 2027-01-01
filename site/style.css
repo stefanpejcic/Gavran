@@ -2838,10 +2838,6 @@ a.b-card {
 .prose {
   min-inline-size: 0;
 }
-/* a docs page starts with its title, without a stage */
-.page-head.plain {
-  min-block-size: 0;
-}
 
 /* the closing call stands on a stage too, edge to edge on top of the footer, with only its upper corners rounded */
 .b-end.g-stage {
