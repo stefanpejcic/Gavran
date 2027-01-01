@@ -2,6 +2,12 @@
 
 What changed in each Gavran release, for the people who use and run it. The website's changelog and the release notes on GitHub are made from this file.
 
+## 0.3.0 (2027-01-01)
+
+### New
+- A new look: a dark frame around the page, an overview of the server on the first page and a new login page.
+- Your own name, logo and accent colour, set with `GAVRAN_BRAND_NAME`, `GAVRAN_BRAND_LOGO`, `GAVRAN_BRAND_LOGO_DARK` and `GAVRAN_BRAND_ACCENT`, or in WHM on cPanel.
+
 ## 0.2.1 (2026-12-17)
 
 ### Security
