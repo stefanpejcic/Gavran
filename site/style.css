@@ -1,20 +1,20 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Colours, radii and fonts come from the app's own tokens.css, so the site looks like Gavran itself. */
+/* Colours, radii and fonts come from the app's own tokens.css and premium.css, so the site looks like Gavran itself. */
 
 @font-face {
-  font-family: 'Inter Variable';
+  font-family: 'Geist Variable';
   font-style: normal;
   font-display: swap;
   font-weight: 100 900;
-  src: url(/fonts/inter-latin-wght-normal.woff2) format('woff2-variations');
+  src: url(/fonts/geist-latin-wght-normal.woff2) format('woff2-variations');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: 'Inter Variable';
+  font-family: 'Geist Variable';
   font-style: normal;
   font-display: swap;
   font-weight: 100 900;
-  src: url(/fonts/inter-latin-ext-wght-normal.woff2) format('woff2-variations');
+  src: url(/fonts/geist-latin-ext-wght-normal.woff2) format('woff2-variations');
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
@@ -183,11 +183,8 @@ code{
   stroke-linejoin: round;
 }
 
-/* the app's tokens name the accent differently than the site expects */
+/* tokens the site uses and the app doesn't */
 :root {
-  --color-primary: var(--color-accent);
-  --color-primary-hover: color-mix(in srgb, var(--color-accent) 85%, black);
-  --color-primary-text: var(--color-accent-text);
   --color-selected: color-mix(in srgb, var(--color-accent) 12%, transparent);
   --color-badge: var(--color-hover);
   --color-badge-text: var(--color-text-muted);
@@ -211,7 +208,7 @@ code{
   /* the colours meet on a slant, like the strokes of a slash */
   background: linear-gradient(
     135deg,
-    #5b4bd6 0 20%,
+    #059669 0 20%,
     #14b8a6 20% 40%,
     #8f82ff 40% 60%,
     #f43f5e 60% 80%,
@@ -267,8 +264,8 @@ code{
 }
 /* each menu item takes a colour from the band above the header: a line on hover, a darker one when open */
 .nav a{
-  --c: #5b4bd6;
-  --c-dark: #4335b8;
+  --c: #059669;
+  --c-dark: #047857;
   position: relative;
   padding: 0.4rem 0.7rem;
   color: var(--color-text);
@@ -752,7 +749,7 @@ table.compare thead th:first-child{
 /* the Gavran column is tinted in the logo's colour, top to bottom */
 table.compare th:nth-child(2),
 table.compare td:nth-child(2){
-  background: color-mix(in srgb, #5b4bd6 9%, transparent);
+  background: color-mix(in srgb, #059669 9%, transparent);
 }
 table.compare thead th:nth-child(2){
   color: var(--color-text);
@@ -911,7 +908,7 @@ ol.steps strong{
   font-size: 0.75rem;
   font-weight: 600;
   color: #ffffff;
-  background: #5b4bd6;
+  background: #059669;
   border-radius: 999px;
 }
 .release-links{
@@ -1713,7 +1710,7 @@ main:has(.notfound){
 /* ---- home page ---- */
 /* the key words of a heading, underlined in a colour of the band above the header */
 .b-mark {
-  --c: #5b4bd6;
+  --c: #059669;
   background: linear-gradient(var(--c), var(--c)) 0 100% / 100% 0.12em no-repeat;
   padding-block-end: 0.04em;
   box-decoration-break: clone;
@@ -1863,7 +1860,7 @@ main:has(.notfound){
 /* each tab has a colour of the band above the header; the open one is underlined like the menu,
    and while the slider plays the line fills up until the next screenshot */
 .b-stage .slider-tabs button {
-  --c: #5b4bd6;
+  --c: #059669;
   position: relative;
 }
 .b-stage .slider-tabs button:nth-child(5n + 2) {
@@ -1960,7 +1957,7 @@ a.b-card {
 }
 /* on hover a card gets a line in one of the colours of the band above the header, like the menu */
 .b-card {
-  --c: #5b4bd6;
+  --c: #059669;
   position: relative;
   overflow: hidden;
 }
@@ -2358,7 +2355,7 @@ a.b-card {
 .b-end{
   overflow: clip;
   padding-block: 3.5rem;
-  background: #231c4f;
+  background: var(--stage);
   color: #ffffff;
 }
 .b-end-inner{
@@ -2375,7 +2372,7 @@ a.b-card {
   color: #ffffff;
 }
 .b-end-title span{
-  color: #b3aaff;
+  color: #34d399;
   white-space: nowrap;
 }
 /* the lead-in is smaller, so "a better webmail." fits on one line */
@@ -2392,12 +2389,12 @@ a.b-card {
   gap: 1.25rem;
 }
 .b-end-btn{
-  color: #231c4f;
+  color: #0d0d0d;
   background: #ffffff;
   border-color: #ffffff;
 }
 .b-end-btn:hover{
-  background: #ece9ff;
+  background: #e6e6e2;
 }
 .b-end-btn .icon{
   transition: transform 0.15s ease;
@@ -2501,7 +2498,7 @@ a.b-card {
   block-size: 4px;
   background: linear-gradient(
     135deg,
-    #5b4bd6 0 20%,
+    #059669 0 20%,
     #14b8a6 20% 40%,
     #8f82ff 40% 60%,
     #f43f5e 60% 80%,
@@ -2778,7 +2775,7 @@ a.b-card {
   opacity: 0.55;
 }
 .bars li.us .bar{
-  background: linear-gradient(to right, #5b4bd6 max(var(--v), 0.5rem), var(--color-hover) max(var(--v), 0.5rem));
+  background: linear-gradient(to right, #059669 max(var(--v), 0.5rem), var(--color-hover) max(var(--v), 0.5rem));
   opacity: 1;
 }
 .bars b{

@@ -420,6 +420,7 @@ for (const [from, to] of [
   ['site/logos', 'logos'],
   ['site/images', 'images'],
   ['web/src/theme/tokens.css', 'tokens.css'],
+  ['web/src/theme/premium.css', 'premium.css'],
   ['web/public/favicon.svg', 'favicon.svg'],
 ]) {
   cpSync(join(repo, from), join(out, to), { recursive: true });
@@ -434,10 +435,10 @@ writeFileSync(join(out, 'main.js'), readFileSync(join(out, 'main.js'), 'utf8').r
 // the social image is the light table screenshot until a designed one exists
 cpSync(join(here, 'screens/table-light.jpg'), join(out, 'og.jpg'));
 
-const fonts = join(repo, 'web/node_modules/@fontsource-variable/inter/files');
+const fonts = join(repo, 'web/node_modules/@fontsource-variable/geist/files');
 if (!existsSync(fonts)) throw new Error('run npm ci in web first, the site uses the app font');
 mkdirSync(join(out, 'fonts'));
-for (const f of ['inter-latin-wght-normal.woff2', 'inter-latin-ext-wght-normal.woff2']) cpSync(join(fonts, f), join(out, 'fonts', f));
+for (const f of ['geist-latin-wght-normal.woff2', 'geist-latin-ext-wght-normal.woff2']) cpSync(join(fonts, f), join(out, 'fonts', f));
 
 const securityTxt = [
   `Contact: ${github}/security/advisories/new`,
